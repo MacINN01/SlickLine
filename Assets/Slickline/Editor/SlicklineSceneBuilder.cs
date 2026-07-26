@@ -150,8 +150,19 @@ namespace Slickline.EditorTools
 			oilField.ArenaSize = new Vector2(OilFieldSize, OilFieldSize);
 			oilField.CellSize = 0.5f;
 			oilField.OilColor = new Color(0.05f, 0.04f, 0.09f, 0.98f);
-			oilField.OilColorVariant = new Color(0.20f, 0.12f, 0.30f, 0.98f);
+			// Only a shade off the base colour, and sparse: enough to catch the eye as a wet sheen,
+			// not enough to break the slick into speckles.
+			oilField.OilColorVariant = new Color(0.11f, 0.08f, 0.18f, 0.98f);
+			oilField.VariantEveryNCells = 9;
 			oilField.SealedColor = new Color(0.35f, 0.85f, 0.70f, 0.30f);
+			// Creep: slow enough that a Hunter who keeps burning stays ahead of it, fast enough that
+			// ignoring a slick for twenty seconds costs ground.
+			oilField.CreepEnabled = true;
+			oilField.CreepInterval = 1f;
+			oilField.CreepChance = 0.14f;
+			oilField.CreepNeighboursRequired = 1;
+			oilField.BakeObstacles = true;
+			oilField.ObstacleLayers = 1 << ObstaclesLayer;
 		}
 
 		private static void BuildWalls()
@@ -232,7 +243,9 @@ namespace Slickline.EditorTools
 
 			AmmoTruck ammoTruck = truck.AddComponent<AmmoTruck>();
 			ammoTruck.Radius = 2.5f;
-			ammoTruck.RefillTime = 2f;
+			// Longer than before: with the flamethrower nerfed, ammo is a real budget, and standing
+			// still for three seconds in the open is the price of resetting it.
+			ammoTruck.RefillTime = 3f;
 		}
 
 		#endregion
@@ -297,9 +310,10 @@ namespace Slickline.EditorTools
 			character.CharacterDimension = Character.CharacterDimensions.Type2D;
 
 			CharacterMovement movement = characterObject.AddComponent<CharacterMovement>();
-			// Hunter: steady and grippy. Slick: quicker base speed, but its multipliers make dry
-			// ground slower than the Hunter and oil much faster (see SlickOil).
-			movement.WalkSpeed = isHunter ? 6f : 7f;
+			// Hunter: steady and grippy. Slick: slightly quicker base speed, but its multipliers
+			// make dry ground much slower than the Hunter and oil moderately faster (see SlickOil).
+			// The Slick used to top out at 9.4 u/s, which was uncatchable; 6.2 x 1.18 lands at ~7.3.
+			movement.WalkSpeed = isHunter ? 6f : 6.2f;
 			movement.Acceleration = isHunter ? 12f : 14f;
 			movement.Deceleration = isHunter ? 12f : 14f;
 			movement.InterpolateMovementSpeed = true;
@@ -324,6 +338,10 @@ namespace Slickline.EditorTools
 
 			if (isHunter)
 			{
+				// The Hunter loses grip in oil too - that is what makes the Slick's painting matter
+				// to it, and why burning a path is worth the ammo.
+				characterObject.AddComponent<OilTraction>();
+
 				HunterWeapon weapon = characterObject.AddComponent<HunterWeapon>();
 				weapon.UseMouseAim = true;
 				weapon.BlockingLayers = 1 << ObstaclesLayer;

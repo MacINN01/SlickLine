@@ -17,6 +17,13 @@ namespace Slickline
 		[Tooltip("Tank fuel spent per activation, on top of the cooldown.")]
 		public float TankCost = 25f;
 
+		[Header("Damage to Hunters in range")]
+		[Tooltip("Damage at the centre of the burst. The Slick's reliable chip damage - it is the only thing it can do to a Hunter without committing to a Charge.")]
+		public float Damage = 16f;
+
+		[Tooltip("Fraction of the damage still dealt at the very edge of the radius, so standing close is punished harder than clipping the rim.")]
+		[Range(0.1f, 1f)] public float DamageAtEdge = 0.4f;
+
 		[Header("Slow applied to Hunters in range")]
 		[Range(0.05f, 1f)] public float SlowMultiplier = 0.5f;
 
@@ -50,12 +57,19 @@ namespace Slickline
 			}
 
 			_oil?.SpendTank(TankCost);
-			SlowHuntersInRange(origin);
+			HitHuntersInRange(origin);
 
+			// Three staggered rings instead of one: a fast bright leading edge, the main wave, and
+			// a slow wide echo. Same sprite, three lifetimes - the shockwave reads as a shove.
+			EffectRing.Spawn(origin, 0.5f, Radius * 0.75f, 0.22f, new Color(1f, 1f, 1f, 0.7f), 0.35f);
 			EffectRing.Spawn(origin, 0.5f, Radius, 0.45f, RingColor);
+			EffectRing.Spawn(origin, Radius * 0.3f, Radius * 1.25f, 0.75f,
+				new Color(RingColor.r, RingColor.g, RingColor.b, 0.35f), 0.08f);
+
+			ArenaCamera.Shake(0.4f, 0.35f);
 		}
 
-		private void SlowHuntersInRange(Vector2 origin)
+		private void HitHuntersInRange(Vector2 origin)
 		{
 			RoundManager round = RoundManager.Instance;
 			if (round == null)
@@ -75,13 +89,22 @@ namespace Slickline
 					continue;
 				}
 
-				if ((player.Position - origin).sqrMagnitude > radiusSquared)
+				Vector2 toPlayer = player.Position - origin;
+				if (toPlayer.sqrMagnitude > radiusSquared)
 				{
 					continue;
 				}
 
 				SlowEffect slow = player.GetComponent<SlowEffect>();
 				slow?.ApplySlow(SlowMultiplier, SlowDuration);
+
+				if (Damage > 0f && player.Health != null)
+				{
+					float distance01 = Radius <= 0f ? 0f : Mathf.Clamp01(toPlayer.magnitude / Radius);
+					float damage = Damage * Mathf.Lerp(1f, DamageAtEdge, distance01);
+					Vector2 direction = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.right;
+					player.Health.Damage(damage, gameObject, 0.15f, 0.15f, direction);
+				}
 			}
 		}
 	}

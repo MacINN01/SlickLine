@@ -126,6 +126,8 @@ namespace Slickline
 			OilField.Instance?.SealArea(transform.position, Radius);
 
 			EffectRing.Spawn(transform.position, Radius * 0.4f, Radius * 1.3f, 0.6f, ActivatedColor);
+			EffectRing.Spawn(transform.position, 0.2f, Radius * 0.9f, 0.3f, new Color(1f, 1f, 1f, 0.8f), 0.4f);
+			ArenaCamera.Shake(0.5f, 0.45f);
 			UpdateVisuals();
 
 			RoundManager.Instance?.NotifyBeaconActivated(this);
@@ -169,7 +171,18 @@ namespace Slickline
 				color = IdleColor;
 			}
 
+			// A pulse while something is happening: slow while a Hunter channels, fast and urgent
+			// while a Slick is standing in the ring blocking it.
+			float pulse = 1f;
+			if (!IsActivated && (CurrentActivator != null || IsContested))
+			{
+				float rate = IsContested ? 9f : 3.5f;
+				pulse = 1f + Mathf.Sin(Time.time * rate) * 0.05f;
+				color.a *= 0.75f + Mathf.Abs(Mathf.Sin(Time.time * rate)) * 0.25f;
+			}
+
 			_ringRenderer.color = color;
+			_ringRenderer.transform.localScale = Vector3.one * (Radius * 2f * pulse);
 
 			// The inner disc grows with progress: the capture bar, drawn in world space.
 			float fillRadius = Radius * Mathf.Max(0.12f, ActivationProgress);

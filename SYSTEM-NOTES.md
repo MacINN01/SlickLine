@@ -7,14 +7,25 @@ reading the code.
 
 Oil is **not** made of GameObjects. The arena carries one `byte[]` grid — 88 × 88 cells of 0.5
 world units — drawn as a single `Texture2D` on a single `SpriteRenderer`. A cell is Dry (0), Oil
-(1) or Sealed (2, permanently cleaned by a beacon). The brief's acceptance bar is 200 simultaneous
+(1), Sealed (2, permanently cleaned by a beacon) or Blocked (3). The brief's acceptance bar is 200 simultaneous
 tiles above 30 fps; a GameObject-per-tile design pays a Transform, a renderer and a draw call per
 tile, and turns "am I on oil?" into a physics query. With a grid, `IsOiled(worldPosition)` is an
 array index, the entire oil layer is one draw call, and nothing is instantiated or destroyed at
 runtime. Every mutation (`AddOil`, `RemoveOil`, `RemoveOilInCone`, `SealArea`) walks the clamped
 cell bounding box of a circle with plain loops — no closures, so the system allocates nothing per
 frame. The texture is uploaded at most once per frame, and only when a cell actually changed.
-Measured in the shipped build: **2666 live cells, 300 fps, worst frame 3.4 ms.**
+Measured in the shipped build: **2305 live cells, 300 fps, worst frame 3.4 ms.**
+
+Oil also **creeps**. On a one-second timer, every dry cell touching oil gets a roll to be taken,
+weighted by how many of its four orthogonal neighbours are already oiled — so notches fill before
+edges bulge, and the front stays roughly round instead of growing dendritic fingers. Candidates are
+collected first and applied afterwards; without that double buffering a single pass cascades across
+the whole arena in one frame. Measured: **2.0 cells/s off an 82-cell blob**, so the front advances
+about half a world unit every ten seconds. Creep is what stops a Hunter from ignoring a slick it can't
+immediately reach, and it means the Hunter's ammo is spent holding ground rather than clearing it
+once. To keep it honest, cells standing inside a wall are baked **Blocked** at startup
+(`BakeBlockedCells`, one pass over the obstacle colliders' bounds rather than 7744 physics queries),
+so oil can never creep under a wall and reappear on the far side — verified in the self-test.
 
 ## Beacons (`Scripts/World/Beacon.cs`)
 
@@ -41,16 +52,34 @@ the way, and only damages a Hunter *standing in oil* — the oil condition is th
 Slick prepare ground instead of ramming freely. **Motion Sensor** is one use per round and its pings
 follow their target for the reveal duration rather than freezing at the activation position.
 
-## Slick movement (`Scripts/Characters/SlickOil.cs`)
+Both Slick abilities deal damage, which they did not originally: **Burst** hits for 16 at the centre
+falling to 40% of that at the rim (measured 11 at 2.5 m of a 4.5 m radius), and **Charge** hits for
+32 in oil or 12 on dry ground. The old design — damage only ever landing on an oiled Hunter — left
+the Slick with no answer at all to a Hunter that kept its feet clean, so it could be ignored while
+it painted. Oiled ground is still worth nearly three times a dry hit, so preparing the ground
+remains the point.
+
+## Slick movement and the oil tank (`Scripts/Characters/SlickOil.cs`, `OilTraction.cs`)
 
 Terrain speed is applied through `CharacterMovement.MovementSpeedMultiplier`, while temporary
 effects (the Burst slow) use the engine's separate `ContextSpeedStack`. The engine multiplies both,
 so the two channels never overwrite each other. Beyond raw speed, dry ground is *grippy* (high
 acceleration, stops dead) and oil is *slippery* (low acceleration, drifts) — that contrast is what
-makes the Slick feel unlike the Hunter. Measured: **5.95 u/s dry, 9.40 u/s on oil, a 58%
-difference** against the brief's 30% requirement; the Hunter is a flat 6.00 u/s, so the Slick is
-slower than its hunter off oil and clearly faster on it. Oil costs tank fuel per *newly* oiled cell,
-so retracing your own slick is free.
+makes the Slick feel unlike the Hunter. Measured: **4.46 u/s dry, 7.27 u/s on oil, a 63%
+difference** against the brief's 30% requirement. The Hunter runs 6.00 u/s dry, so the Slick at full
+tilt is only **21% faster than a dry Hunter** — it used to be 57%, which made it simply
+uncatchable and the chase pointless.
+
+The Hunter has the mirror component, `OilTraction`: standing in oil costs it speed and grip
+(measured **4.68 u/s, 22% slower**). Before it, oil did nothing whatsoever to the Hunter, so the
+Slick could cover the map and still be ignored.
+
+The tank is a **loop, not a trickle**. It refills only while the Slick is standing in oil — 13/s
+driving, 28.6/s parked — and **0/s on dry ground**, measured. Oil costs fuel per *newly* oiled cell,
+so retracing your own slick is free but expanding is not: the Slick has to come home to refuel
+before it can paint more, which is what gives burning a slick away any strategic value. The one
+exception is a 2.2/s trickle below 12% tank while dry, purely so a Slick burned out of every drop of
+oil can start a new puddle instead of being dead weight for the rest of the round.
 
 ## Hunter weapon (`Scripts/Weapons/HunterWeapon.cs`)
 
@@ -63,6 +92,16 @@ in one file. Both weapons are entries in a `WeaponMode` list (shape, rate, damag
 colour), so the Scatter Gun is a data entry rather than a second code path — adding a third weapon
 means adding a list element. Damage respects line of sight via a raycast against the Obstacles
 layer.
+
+The flamethrower is deliberately weaker than it was. It used to be a flat 45 dps over a 5 m, 44°
+cone that scrubbed every cell it touched — two seconds to kill, and a Hunter could erase a lane from
+safety. Now: 4.2 m range, 36° cone, and **25 dps point blank falling to 12.5 dps at the tip**
+(measured; time to kill a 90 hp Slick went from ~2 s to 3.6 s close, 7 s at range). More
+importantly the **burn reach is only 70% of the damage reach** — 2.9 m of 4.2 m, and 80% of the
+cone angle. The self-test asserts the consequence directly: burning from point blank clears the
+ground under the Slick, burning from 4 m does not. The hot inner cone drawn inside the flame is
+exactly that burn volume, so the limit is visible rather than a tooltip. Ammo dropped 120 → 90 and
+the truck refill went 2 s → 3 s, which makes holding ground cost something.
 
 ## Round flow (`Scripts/Core/RoundManager.cs`)
 
@@ -78,7 +117,11 @@ character to its `InputManager`.
 
 `ArenaCamera` frames every living player, zooming out as they separate and clamping to the arena
 edges — hand-written rather than Cinemachine so the project carries no Cinemachine dependency for
-60 lines of behaviour. The arena itself is generated by `Editor/SlicklineSceneBuilder.cs` rather
+60 lines of behaviour. It also owns the game's screen shake: a single static `ArenaCamera.Shake`
+that anything landing a hit can call without holding a reference, taking the strongest request
+rather than summing them so a held flamethrower rattles steadily instead of climbing into an
+unreadable wobble. The clamp now allows 4 units of overshoot past the arena edge; the view is nearly
+as wide as the map, so a hard clamp pinned any cornered player to the edge of the screen. The arena itself is generated by `Editor/SlicklineSceneBuilder.cs` rather
 than hand-authored, so the map layout is a readable list of numbers in version control instead of a
 binary blob, and any reviewer can regenerate it after a bad merge. Editing the saved scene by hand
 afterwards is fine — the builder is a starting point, not a runtime system.

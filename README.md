@@ -32,9 +32,15 @@ Gamepads work too: joystick 1 drives the Hunter, joystick 2 the Slick.
 | Ability 2 | — | `Right Shift` — Charge (10 s) |
 | Restart after a round | `R` or the Restart button | same |
 
-Hunter: stand next to the truck for 2 s to refill ammo. Stand in a beacon for 8 s to activate it.
-Slick: step into a beacon to halt the Hunter's channel. Drive to lay oil; you are ~58% faster on
-it and slower than the Hunter off it.
+Hunter: stand next to the truck for 3 s to refill ammo. Stand in a beacon for 8 s to activate it.
+The flamethrower only burns oil out to 70% of its range, so clearing ground means walking onto it,
+and you are 22% slower while standing in oil yourself.
+
+Slick: step into a beacon to halt the Hunter's channel. Drive to lay oil; you are 63% faster on it
+and slower than the Hunter off it. **The tank only refills while you are standing in oil** — fastest
+when parked in it, nothing at all on dry ground — so expanding the slick means returning to it to
+pay for the next stretch. Oil also creeps outward slowly on its own. Burst and Charge both damage
+the Hunter; Charge hits nearly three times harder if the Hunter is standing in oil when it lands.
 
 Round ends when one side is wiped out, or when all three beacons are activated.
 

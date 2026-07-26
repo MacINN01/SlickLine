@@ -23,6 +23,10 @@ namespace Slickline
 		[Header("Layout")]
 		public Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
 
+		[Header("Warnings")]
+		[Tooltip("Tank level below which the Slick's bar turns red and pulses.")]
+		[Range(0f, 1f)] public float LowTankWarning01 = 0.2f;
+
 		private class PlayerPanel
 		{
 			public SlicklinePlayer Player;
@@ -34,6 +38,7 @@ namespace Slickline
 			public List<AbilityChip> Chips = new List<AbilityChip>();
 			public HunterWeapon Weapon;
 			public SlickOil Oil;
+			public OilTraction Traction;
 		}
 
 		private class AbilityChip
@@ -155,7 +160,8 @@ namespace Slickline
 			{
 				Player = player,
 				Weapon = player.GetComponent<HunterWeapon>(),
-				Oil = player.GetComponent<SlickOil>()
+				Oil = player.GetComponent<SlickOil>(),
+				Traction = player.GetComponent<OilTraction>()
 			};
 
 			Vector2 anchor = leftSide ? new Vector2(0f, 0f) : new Vector2(1f, 0f);
@@ -302,13 +308,12 @@ namespace Slickline
 					panel.PrimaryFill.fillAmount = panel.Weapon.CurrentAmmo / maximum;
 					panel.PrimaryLabel.text = panel.Weapon.CurrentMode.Name + "   " +
 					                          panel.Weapon.CurrentAmmo + " / " + panel.Weapon.MaximumAmmo +
-					                          (panel.Weapon.State == HunterWeapon.WeaponState.Empty ? "   [EMPTY - FIND THE TRUCK]" : "");
+					                          (panel.Weapon.State == HunterWeapon.WeaponState.Empty ? "   [EMPTY - FIND THE TRUCK]" : "") +
+					                          (panel.Traction != null && panel.Traction.IsOnOil ? "   [IN OIL - SLIPPING]" : "");
 				}
 				else if (panel.Oil != null)
 				{
-					panel.PrimaryFill.fillAmount = panel.Oil.TankLevel01;
-					panel.PrimaryLabel.text = "OIL TANK " + Mathf.RoundToInt(panel.Oil.TankLevel01 * 100f) + "%" +
-					                          (panel.Oil.IsOnOil ? "   [ON OIL - FAST]" : "   [DRY - SLOW]");
+					UpdateTankBar(panel);
 				}
 
 				// Ability chips
@@ -338,6 +343,50 @@ namespace Slickline
 					chip.Label.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.5f);
 				}
 			}
+		}
+
+		/// <summary>
+		/// The tank bar carries the Slick's whole economy, so it says three things at once: how much
+		/// fuel is left, whether it is currently refuelling, and - by pulsing red - when the Slick
+		/// has to go find its own oil before it can paint any more.
+		/// </summary>
+		private void UpdateTankBar(PlayerPanel panel)
+		{
+			SlickOil oil = panel.Oil;
+			float level = oil.TankLevel01;
+			panel.PrimaryFill.fillAmount = level;
+
+			string state;
+			Color color;
+
+			if (oil.IsRefueling && oil.IsOnOil)
+			{
+				state = oil.CurrentRefillPerSecond > oil.RefillOnOilPerSecond
+					? "   [SOAKING - FAST REFUEL]"
+					: "   [ON OIL - REFUELLING]";
+				color = new Color(0.55f, 1f, 0.75f, 0.95f);
+			}
+			else if (oil.IsOnOil)
+			{
+				state = "   [ON OIL - FULL]";
+				color = new Color(0.55f, 1f, 0.75f, 0.95f);
+			}
+			else
+			{
+				state = "   [DRY - NO REFUEL]";
+				color = new Color(1f, 0.85f, 0.4f, 0.9f);
+			}
+
+			// Low and dry is the state the Slick has to react to, so it gets the loudest treatment.
+			if (level <= LowTankWarning01 && !oil.IsOnOil)
+			{
+				state = "   [EMPTY - GET BACK ON OIL]";
+				float pulse = 0.55f + Mathf.Abs(Mathf.Sin(Time.time * 7f)) * 0.45f;
+				color = new Color(1f, 0.3f, 0.32f, pulse);
+			}
+
+			panel.PrimaryFill.color = color;
+			panel.PrimaryLabel.text = "OIL TANK " + Mathf.RoundToInt(level * 100f) + "%" + state;
 		}
 
 		private void UpdateBeacons()

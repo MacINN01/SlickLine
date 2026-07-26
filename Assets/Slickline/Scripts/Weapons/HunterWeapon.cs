@@ -49,18 +49,26 @@ namespace Slickline
 			[Header("Rate & damage")]
 			[Tooltip("Seconds between damage ticks (Cone) or between shots (Spread).")]
 			public float TimeBetweenUses = 0.1f;
-			[Tooltip("Damage per tick (Cone) or per pellet (Spread).")]
-			public float Damage = 4.5f;
+			[Tooltip("Damage per tick (Cone) or per pellet (Spread), at point blank.")]
+			public float Damage = 2.5f;
+			[Tooltip("Fraction of the damage left at maximum range. 1 = no falloff. Keeps the flamethrower a close-range threat instead of a lane sweeper.")]
+			[Range(0.1f, 1f)] public float DamageAtMaximumRange = 0.45f;
+			[Tooltip("Fraction of the range that still deals full damage before falloff starts.")]
+			[Range(0f, 1f)] public float FullDamageRange01 = 0.45f;
 			[Tooltip("Pellets per shot. Spread only.")]
 			public int PelletCount = 5;
 
 			[Header("Ammo")]
-			public int AmmoCapacity = 120;
+			public int AmmoCapacity = 90;
 			public int AmmoPerUse = 1;
 
 			[Header("Behaviour")]
 			[Tooltip("Cone weapons burn the oil they touch. Spread weapons don't.")]
 			public bool BurnsOil = true;
+			[Tooltip("Fraction of the weapon's range that actually burns oil. Below 1 the flame kills what's at the Hunter's feet but cannot scrub a whole lane from safety.")]
+			[Range(0.2f, 1f)] public float BurnRange01 = 0.7f;
+			[Tooltip("Fraction of the weapon's cone angle that burns oil. Narrower than the damage cone, so clearing ground takes sweeping rather than one press.")]
+			[Range(0.2f, 1f)] public float BurnAngle01 = 0.8f;
 			[Tooltip("Semi-auto weapons need the trigger released between shots.")]
 			public bool SemiAuto = false;
 
@@ -76,17 +84,19 @@ namespace Slickline
 			new WeaponMode
 			{
 				Name = "FLAMETHROWER", Kind = WeaponKind.Cone,
-				Range = 5f, HalfAngle = 22f,
-				TimeBetweenUses = 0.1f, Damage = 4.5f,
-				AmmoCapacity = 120, AmmoPerUse = 1,
-				BurnsOil = true, SemiAuto = false,
-				Color = new Color(1f, 0.55f, 0.15f, 0.55f)
+				Range = 4.2f, HalfAngle = 18f,
+				TimeBetweenUses = 0.1f, Damage = 2.5f,
+				DamageAtMaximumRange = 0.45f, FullDamageRange01 = 0.45f,
+				AmmoCapacity = 90, AmmoPerUse = 1,
+				BurnsOil = true, BurnRange01 = 0.7f, BurnAngle01 = 0.8f, SemiAuto = false,
+				Color = new Color(1f, 0.58f, 0.18f, 0.8f)
 			},
 			new WeaponMode
 			{
 				Name = "SCATTER GUN", Kind = WeaponKind.Spread,
 				Range = 6.5f, HalfAngle = 13f,
 				TimeBetweenUses = 0.35f, Damage = 9f, PelletCount = 5,
+				DamageAtMaximumRange = 0.55f, FullDamageRange01 = 0.35f,
 				AmmoCapacity = 4, AmmoPerUse = 1,
 				BurnsOil = false, SemiAuto = true,
 				Color = new Color(1f, 0.9f, 0.5f, 0.5f)
@@ -107,12 +117,19 @@ namespace Slickline
 		public int MaximumAmmo => CurrentMode.AmmoCapacity;
 		public Vector2 AimDirection { get; private set; } = Vector2.right;
 
+		/// <summary>
+		/// Running total of oil cells this weapon has burned. Counted here rather than diffed from
+		/// the field's total, which now moves on its own as oil creeps.
+		/// </summary>
+		public int OilCellsBurned { get; private set; }
+
 		private int _modeIndex;
 		private float _nextUseTime;
 		private bool _triggerHeldSinceLastShot;
 		private Camera _camera;
 		private Transform _muzzle;
 		private SpriteRenderer _coneRenderer;
+		private SpriteRenderer _coreRenderer;
 		private SpriteRenderer _aimRenderer;
 		private float _coneVisibleUntil;
 
@@ -152,6 +169,15 @@ namespace Slickline
 			_coneRenderer.sortingOrder = 5;
 			_coneRenderer.enabled = false;
 
+			// The hot core doubles as a readout: it is exactly the part of the cone that burns oil,
+			// so a player can see where the flame stops cleaning ground without reading a tooltip.
+			GameObject core = new GameObject("FlameCore");
+			core.transform.SetParent(_muzzle, false);
+			_coreRenderer = core.AddComponent<SpriteRenderer>();
+			_coreRenderer.sprite = SlicklineShapes.Cone();
+			_coreRenderer.sortingOrder = 6;
+			_coreRenderer.enabled = false;
+
 			GameObject marker = new GameObject("AimMarker");
 			marker.transform.SetParent(_muzzle, false);
 			marker.transform.localPosition = new Vector3(1.1f, 0f, 0f);
@@ -168,9 +194,14 @@ namespace Slickline
 			_muzzle.rotation = Quaternion.Euler(0f, 0f, angle);
 
 			bool showCone = Time.time < _coneVisibleUntil;
+			bool showCore = showCone && CurrentMode.BurnsOil;
 			if (_coneRenderer.enabled != showCone)
 			{
 				_coneRenderer.enabled = showCone;
+			}
+			if (_coreRenderer.enabled != showCore)
+			{
+				_coreRenderer.enabled = showCore;
 			}
 
 			if (!showCone)
@@ -182,12 +213,28 @@ namespace Slickline
 			// The cone sprite is 1x1 with its pivot on the tip, so scaling by (range, width)
 			// makes it match the angles the damage code actually uses.
 			float width = 2f * mode.Range * Mathf.Tan(mode.HalfAngle * Mathf.Deg2Rad);
-			_coneRenderer.transform.localScale = new Vector3(mode.Range, width, 1f);
+			// Breathes a little each tick so a held trigger looks alive rather than stamped.
+			float pulse = Random.Range(0.93f, 1.06f);
+			_coneRenderer.transform.localScale = new Vector3(mode.Range * pulse, width * pulse, 1f);
 
 			Color color = mode.Color;
 			// Cheap flicker so a continuous beam doesn't look like a static triangle.
 			color.a *= Random.Range(0.75f, 1f);
 			_coneRenderer.color = color;
+
+			if (!_coreRenderer.enabled)
+			{
+				return;
+			}
+
+			float coreRange = mode.Range * mode.BurnRange01;
+			float coreWidth = 2f * coreRange * Mathf.Tan(mode.HalfAngle * mode.BurnAngle01 * Mathf.Deg2Rad);
+			_coreRenderer.transform.localScale =
+				new Vector3(coreRange * pulse, coreWidth * Random.Range(0.85f, 1.05f), 1f);
+
+			// Whiter and much denser than the outer cone: without the contrast the two cones blend
+			// into one flat brown triangle and the burn reach stops being readable.
+			_coreRenderer.color = new Color(1f, 0.95f, 0.78f, 0.85f * Random.Range(0.8f, 1f));
 		}
 
 		#endregion
@@ -320,11 +367,17 @@ namespace Slickline
 
 			if (mode.BurnsOil && OilField.Instance != null)
 			{
-				OilField.Instance.RemoveOilInCone(origin, AimDirection, mode.Range, mode.HalfAngle);
+				// Deliberately shorter and narrower than the damage cone: the flame protects the
+				// ground the Hunter is standing on, it does not clear a lane from across the room.
+				OilCellsBurned += OilField.Instance.RemoveOilInCone(origin, AimDirection,
+					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01);
 			}
 
-			DamagePlayersInCone(origin, mode.Range, mode.HalfAngle, mode.Damage);
+			DamagePlayersInCone(origin, mode);
 			_coneVisibleUntil = Time.time + mode.TimeBetweenUses * 1.6f;
+
+			SpawnMuzzleFlash(origin, mode, 0.5f);
+			ArenaCamera.Shake(0.045f, 0.09f);
 		}
 
 		private void FireSpread(WeaponMode mode)
@@ -338,17 +391,49 @@ namespace Slickline
 				float t = mode.PelletCount == 1 ? 0.5f : i / (float)(mode.PelletCount - 1);
 				float angle = Mathf.Lerp(-mode.HalfAngle, mode.HalfAngle, t);
 				Vector2 direction = Rotate(AimDirection, angle);
-				DamageFirstPlayerAlongRay(origin, direction, mode.Range, mode.Damage);
+				DamageFirstPlayerAlongRay(origin, direction, mode);
 			}
 
 			_coneVisibleUntil = Time.time + 0.08f;
+
+			SpawnMuzzleFlash(origin, mode, 1.35f);
+			ArenaCamera.Shake(0.32f, 0.22f);
+		}
+
+		/// <summary>
+		/// A single expanding ring at the nozzle. Throttled by the weapon's own fire rate, so the
+		/// flamethrower gets a steady flicker and the scatter gun gets one hard pop.
+		/// </summary>
+		private void SpawnMuzzleFlash(Vector2 origin, WeaponMode mode, float scale)
+		{
+			Vector2 nozzle = origin + AimDirection * 0.6f;
+			Color color = mode.Color;
+			color.a = 0.75f;
+			EffectRing.Spawn(nozzle, 0.15f * scale, 0.75f * scale, 0.16f, color, 1f, 7);
 		}
 
 		#endregion
 
 		#region Damage
 
-		private void DamagePlayersInCone(Vector2 origin, float range, float halfAngle, float damage)
+		/// <summary>
+		/// Damage multiplier for a hit at `distance`. Full up to FullDamageRange01 of the range,
+		/// then linearly down to DamageAtMaximumRange at the tip. Both weapons use it, so "get
+		/// close" is the rule rather than a flamethrower special case.
+		/// </summary>
+		private static float FalloffMultiplier(WeaponMode mode, float distance)
+		{
+			float full = mode.Range * mode.FullDamageRange01;
+			if (distance <= full)
+			{
+				return 1f;
+			}
+
+			float span = Mathf.Max(0.01f, mode.Range - full);
+			return Mathf.Lerp(1f, mode.DamageAtMaximumRange, Mathf.Clamp01((distance - full) / span));
+		}
+
+		private void DamagePlayersInCone(Vector2 origin, WeaponMode mode)
 		{
 			RoundManager round = RoundManager.Instance;
 			if (round == null)
@@ -356,8 +441,9 @@ namespace Slickline
 				return;
 			}
 
+			float range = mode.Range;
 			float rangeSquared = range * range;
-			float cosHalfAngle = Mathf.Cos(halfAngle * Mathf.Deg2Rad);
+			float cosHalfAngle = Mathf.Cos(mode.HalfAngle * Mathf.Deg2Rad);
 
 			for (int i = 0; i < round.PlayerCount; i++)
 			{
@@ -382,12 +468,15 @@ namespace Slickline
 					continue;
 				}
 
+				float damage = mode.Damage * FalloffMultiplier(mode, Mathf.Sqrt(distanceSquared));
 				target.Health.Damage(damage, gameObject, 0.05f, 0f, toTarget.normalized);
 			}
 		}
 
-		private void DamageFirstPlayerAlongRay(Vector2 origin, Vector2 direction, float range, float damage)
+		private void DamageFirstPlayerAlongRay(Vector2 origin, Vector2 direction, WeaponMode mode)
 		{
+			float range = mode.Range;
+
 			RoundManager round = RoundManager.Instance;
 			if (round == null)
 			{
@@ -426,7 +515,11 @@ namespace Slickline
 				}
 			}
 
-			closest?.Health.Damage(damage, gameObject, 0.05f, 0f, direction);
+			if (closest != null)
+			{
+				float damage = mode.Damage * FalloffMultiplier(mode, closestDistance);
+				closest.Health.Damage(damage, gameObject, 0.05f, 0f, direction);
+			}
 		}
 
 		private bool IsHostileAndAlive(SlicklinePlayer target)

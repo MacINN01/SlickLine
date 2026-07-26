@@ -31,8 +31,11 @@ namespace Slickline
 		public float TankCost = 15f;
 
 		[Header("Damage")]
-		[Tooltip("Damage dealt to a Hunter hit while it is standing in oil. Hunters on dry ground are only shoved.")]
-		public float Damage = 34f;
+		[Tooltip("Damage dealt to a Hunter hit while it is standing in oil - the payoff for preparing the ground first.")]
+		public float Damage = 32f;
+
+		[Tooltip("Damage dealt to a Hunter hit on dry ground. Lower on purpose, but not zero: a Charge that connects should always mean something, or the Slick has no answer at all to a Hunter who keeps its feet clean.")]
+		public float DryDamage = 12f;
 
 		public float HitRadius = 1.1f;
 
@@ -42,9 +45,13 @@ namespace Slickline
 		[Header("Feedback")]
 		public Color RingColor = new Color(0.4f, 0.85f, 1f, 0.8f);
 
+		[Tooltip("Seconds between the fading discs dropped along the dash path.")]
+		public float AfterimageInterval = 0.045f;
+
 		private readonly List<SlicklinePlayer> _alreadyHit = new List<SlicklinePlayer>(4);
 		private SlickOil _oil;
 		private bool _charging;
+		private float _nextAfterimageTime;
 		private float _timer;
 		private Vector3 _origin;
 		private Vector3 _destination;
@@ -82,6 +89,8 @@ namespace Slickline
 
 			_oil?.SpendTank(TankCost);
 			EffectRing.Spawn(_origin, 0.3f, 2.2f, 0.3f, RingColor, 0.3f);
+			ArenaCamera.Shake(0.22f, 0.2f);
+			_nextAfterimageTime = 0f;
 		}
 
 		public override void ProcessAbility()
@@ -100,6 +109,7 @@ namespace Slickline
 				_controller.MovePosition(next);
 
 				PaintTrail();
+				DropAfterimage();
 				CheckForHits();
 			}
 			else
@@ -119,6 +129,22 @@ namespace Slickline
 			Vector2 position = transform.position;
 			SlickOil.PaintSegment(field, _lastTrailPosition, position, TrailRadius);
 			_lastTrailPosition = position;
+		}
+
+		/// <summary>
+		/// Fading discs dropped along the dash. A 0.28s dash is over before the eye tracks it, so
+		/// without a streak behind it the Slick just teleports.
+		/// </summary>
+		private void DropAfterimage()
+		{
+			if (Time.time < _nextAfterimageTime)
+			{
+				return;
+			}
+
+			_nextAfterimageTime = Time.time + AfterimageInterval;
+			EffectRing.Spawn(transform.position, 0.75f, 0.25f, 0.3f,
+				new Color(RingColor.r, RingColor.g, RingColor.b, 0.4f), 1f, 8);
 		}
 
 		private void CheckForHits()
@@ -153,15 +179,25 @@ namespace Slickline
 
 				Vector2 direction = (target.Position - position).normalized;
 
-				// Damage only lands if the Hunter is standing in oil - that's the whole design.
+				// Oiled ground is still the point: it nearly triples the hit. Dry ground now costs
+				// the Hunter something too, so the Slick is never completely toothless.
 				bool targetIsOiled = field != null && field.IsOiled(target.Position);
-				if (targetIsOiled && target.Health != null)
+				float damage = targetIsOiled ? Damage : DryDamage;
+				if (damage > 0f && target.Health != null)
 				{
-					target.Health.Damage(Damage, gameObject, 0.1f, 0.4f, direction);
+					target.Health.Damage(damage, gameObject, 0.1f, 0.4f, direction);
 				}
 
 				TopDownController targetController = target.GetComponent<TopDownController>();
 				targetController?.Impact(direction, KnockbackForce);
+
+				// A hard, wide ring on an oiled hit and a thin one on a dry hit, so the player
+				// learns the difference from the feedback rather than from the health bar.
+				EffectRing.Spawn(target.Position, 0.3f, targetIsOiled ? 2.6f : 1.5f,
+					targetIsOiled ? 0.35f : 0.22f,
+					targetIsOiled ? new Color(1f, 0.95f, 0.85f, 0.9f) : new Color(1f, 1f, 1f, 0.5f),
+					0.4f);
+				ArenaCamera.Shake(targetIsOiled ? 0.55f : 0.25f, 0.3f);
 			}
 		}
 

@@ -18,14 +18,19 @@ Honest list. Nothing here is a surprise waiting at handoff.
 
 ## Behaviour worth knowing
 
-- **The flamethrower burns oil through walls.** Damage respects line of sight (raycast against the
-  Obstacles layer) but oil removal does not — the cone clears cells by geometry alone. In the
-  current map the affected spots are the thin interior walls. Fixing it means a per-cell visibility
-  check, which is why it was left out of a demo.
-- **The camera cannot centre on a player standing near the arena edge.** It clamps its view to the
-  arena bounds, so a cornered player sits at the edge of the screen rather than the middle. That is
-  normal clamped-camera behaviour, not a bug, but it is noticeable on a 40 × 40 arena where the
-  view is nearly as wide as the map.
+- **The flamethrower still burns oil through walls, but far less of it.** Damage respects line of
+  sight (raycast against the Obstacles layer); oil removal still does not — the cone clears cells by
+  geometry alone. Two changes reduced the impact: cells inside a wall are baked `Blocked` at
+  startup, so there is no oil under a wall to burn in the first place, and the burn reach is only
+  70% of the weapon's range. What remains is burning oil on the *far side* of a thin interior wall.
+  A real fix means a per-cell visibility check, still out of scope for a demo.
+- **A cornered player is off-centre, though no longer pinned to the screen edge.** The camera clamp
+  allows 4 units of overshoot past the arena bounds, which frames corner fights properly; the cost
+  is that a strip of empty background outside the walls is visible when a player is cornered.
+- **Oil creep is not simulated fluid.** It is a per-cell probability weighted by oiled neighbours,
+  on a one-second timer. It spreads outward at a believable rate and cannot cross a wall, but it
+  ignores slope, pooling and volume — oil creeps as readily uphill as anywhere else, because there
+  is no uphill.
 - **Both players share one screen and one keyboard.** No split screen. If the two players run to
   opposite corners the camera zooms out to its maximum and both are small.
 - **Beacon and truck presence use distance checks, not colliders.** A player behind a wall but

@@ -88,6 +88,9 @@ namespace Slickline
 
 			yield return Phase_SpeedComparison();
 			yield return Phase_OilTrail();
+			yield return Phase_TankEconomy();
+			yield return Phase_Creep();
+			yield return Phase_Showcase();
 			yield return Phase_Burst();
 			yield return Phase_Charge();
 			yield return Phase_MotionSensor();
@@ -191,18 +194,40 @@ namespace Slickline
 			float oilSpeed = 0f;
 			yield return MeasureSpeed(slickController, Vector2.right, 1.6f, value => oilSpeed = value);
 
-			// Hunter, for comparison.
-			_hunter.transform.position = new Vector3(-14f, laneY - 2f, 0f);
+			// The Hunter reuses the exact same lane, one measurement at a time. Picking a second
+			// lane risks landing inside a wall, where the speed reads normal and the result lies.
+			_slick.transform.position = new Vector3(0f, laneY + 6f, 0f);
+			OilField.Instance.RemoveOil(new Vector2(0f, laneY), 30f);
+			_hunter.transform.position = new Vector3(-14f, laneY, 0f);
+			yield return null;
+
 			float hunterSpeed = 0f;
 			yield return MeasureSpeed(hunterController, Vector2.right, 1.6f, value => hunterSpeed = value,
+				useHunter: true);
+
+			// Hunter in oil: the Slick's map control only means something if this number drops.
+			for (float x = -16f; x <= 16f; x += 0.8f)
+			{
+				OilField.Instance.AddOil(new Vector2(x, laneY), 1.4f);
+			}
+			_hunter.transform.position = new Vector3(-14f, laneY, 0f);
+			yield return null;
+
+			float hunterOilSpeed = 0f;
+			yield return MeasureSpeed(hunterController, Vector2.right, 1.6f, value => hunterOilSpeed = value,
 				useHunter: true);
 
 			oil.MinimumSpeedToDeposit = originalThreshold;
 			OilField.Instance.RemoveOil(new Vector2(0f, laneY), 30f);
 
 			float difference = drySpeed > 0f ? (oilSpeed - drySpeed) / drySpeed * 100f : 0f;
+			float chaseGap = hunterSpeed > 0f ? (oilSpeed - hunterSpeed) / hunterSpeed * 100f : 0f;
+			float hunterPenalty = hunterSpeed > 0f ? (1f - hunterOilSpeed / hunterSpeed) * 100f : 0f;
 			Log($"SPEED: slick dry {drySpeed:F2} u/s | slick on oil {oilSpeed:F2} u/s | " +
-			    $"difference {difference:F0}% (brief requires >=30%) | hunter {hunterSpeed:F2} u/s");
+			    $"difference {difference:F0}% (brief requires >=30%)");
+			Log($"SPEED: hunter dry {hunterSpeed:F2} u/s | hunter on oil {hunterOilSpeed:F2} u/s " +
+			    $"({hunterPenalty:F0}% slower in oil) | slick top speed is {chaseGap:F0}% over a dry hunter " +
+			    $"(was +57%, catchable now)");
 
 			yield return Shot("speed_comparison");
 		}
@@ -324,6 +349,161 @@ namespace Slickline
 			yield return Shot("oil_trail");
 		}
 
+		/// <summary>
+		/// The tank is the Slick's economy: it must gain nothing on dry ground, gain on oil, and
+		/// gain fastest parked in oil. Measured rather than asserted, because "constant regen" was
+		/// exactly the bug this replaced.
+		/// </summary>
+		private IEnumerator Phase_TankEconomy()
+		{
+			SlickOil oil = _slick.GetComponent<SlickOil>();
+			if (oil == null)
+			{
+				yield break;
+			}
+
+			// A clean, dry patch well away from the trail laid earlier. The Slick drifts on oil, so
+			// it has to be allowed to stop BEFORE the ground is cleared - otherwise it slides
+			// forward laying fresh oil and refuels from a patch the test thinks is dry.
+			Vector2 spot = new Vector2(0f, -18f);
+			_slick.transform.position = spot;
+			_slickMovement.SetMovement(Vector2.zero);
+			_hunterMovement.SetMovement(Vector2.zero);
+			yield return SettleSlick();
+
+			OilField.Instance.RemoveOil(_slick.Position, 6f);
+			yield return null;
+
+			// Drain to half so neither a full tank nor an empty one hides the result.
+			oil.SpendTank(oil.TankCapacity * 0.5f);
+			yield return null;
+
+			float dryBefore = oil.TankLevel01;
+			yield return new WaitForSeconds(1f);
+			float dryGain = (oil.TankLevel01 - dryBefore) * oil.TankCapacity;
+
+			// Same spot, now oiled, still parked: the soak bonus should apply.
+			OilField.Instance.AddOil(_slick.Position, 2.5f);
+			yield return null;
+
+			float soakBefore = oil.TankLevel01;
+			yield return new WaitForSeconds(1f);
+			float soakGain = (oil.TankLevel01 - soakBefore) * oil.TankCapacity;
+
+			Log($"TANK: dry gain {dryGain:F1}/s (expected 0) | parked on oil {soakGain:F1}/s " +
+			    $"(base {oil.RefillOnOilPerSecond:F0} x soak {oil.SoakRefillMultiplier:F1}), " +
+			    $"refuelling={oil.IsRefueling}");
+
+			yield return Shot("tank_refuel");
+		}
+
+		/// <summary>
+		/// Passive creep: a slick left alone must grow on its own, and must not cross a wall.
+		/// Both players are parked well clear so nothing else touches the field during the count.
+		/// </summary>
+		private IEnumerator Phase_Creep()
+		{
+			OilField field = OilField.Instance;
+			if (field == null)
+			{
+				yield break;
+			}
+
+			// Park and settle both players first, then wipe: anything laid while the Slick coasts
+			// to a stop would be counted as creep.
+			_hunterMovement.SetMovement(Vector2.zero);
+			_slick.transform.position = new Vector3(17f, 17f, 0f);
+			_hunter.transform.position = new Vector3(-17f, -17f, 0f);
+			yield return SettleSlick();
+
+			field.ClearAll();
+
+			// One blob in open ground, and one pressed against an interior wall so the wall bake
+			// gets exercised too.
+			field.AddOil(new Vector2(-4f, -14f), 2.5f);
+			field.AddOil(new Vector2(0f, -13.2f), 2f);
+			yield return null;
+
+			int before = field.OilCellCount;
+			float elapsed = 0f;
+			while (elapsed < 5f)
+			{
+				elapsed += Time.deltaTime;
+				yield return null;
+			}
+			int after = field.OilCellCount;
+
+			// The wall at (0, -15) is 13 x 1.6, so anything below y = -16 means creep tunnelled.
+			bool crossedWall = field.IsOiled(new Vector2(0f, -16.4f));
+
+			// The Slick is parked far from both blobs, so if it is on oil the count is measuring
+			// something other than creep and the number below can't be trusted.
+			SlickOil slickOil = _slick.GetComponent<SlickOil>();
+			Log($"CREEP: {before} -> {after} cells in 5s (+{after - before}, " +
+			    $"{(after - before) / 5f:F1} cells/s), last pass took {field.LastCreepCellCount} cells, " +
+			    $"leaked through wall={crossedWall}");
+			// Both conditions have to hold or the count above is measuring something other than
+			// creep: a Slick sitting in oil would be refuelling and laying, not parked.
+			Log($"CREEP: measured clean - slick parked off oil=" +
+			    $"{slickOil != null && !slickOil.IsOnOil}, no oil under slick=" +
+			    $"{!field.IsOiled(_slick.Position)}");
+
+			yield return Shot("oil_creep");
+		}
+
+		/// <summary>
+		/// One deliberately composed frame in the open middle of the map: Slick sliding along its
+		/// own ribbon throwing spray, Hunter standing in that ribbon burning it back. Every other
+		/// phase teleports characters wherever a measurement needs them, which is fine for numbers
+		/// and useless for judging how the game actually looks.
+		/// </summary>
+		private IEnumerator Phase_Showcase()
+		{
+			OilField field = OilField.Instance;
+			if (field == null || _weapon == null)
+			{
+				yield break;
+			}
+
+			// The open lane between the two interior pillars, well inside the camera's reach.
+			field.ClearAll();
+			_slick.transform.position = new Vector3(-6f, -6f, 0f);
+			_hunter.transform.position = new Vector3(-7f, -6f, 0f);
+			yield return null;
+
+			// Slick lays a ribbon across the lane.
+			float elapsed = 0f;
+			while (elapsed < 1.4f)
+			{
+				_slickMovement.SetMovement(Vector2.right);
+				elapsed += Time.deltaTime;
+				yield return null;
+			}
+
+			// Hunter walks onto the ribbon and burns down it while the Slick keeps sliding.
+			elapsed = 0f;
+			while (elapsed < 1.2f)
+			{
+				_slickMovement.SetMovement(new Vector2(1f, 0.35f));
+				_hunterMovement.SetMovement(Vector2.right);
+				_weapon.SetAimDirection(Vector2.right);
+				_weapon.Fire();
+
+				if (elapsed > 0.7f)
+				{
+					yield return Shot("showcase");
+					break;
+				}
+
+				elapsed += Time.deltaTime;
+				yield return null;
+			}
+
+			_slickMovement.SetMovement(Vector2.zero);
+			_hunterMovement.SetMovement(Vector2.zero);
+			yield return SettleSlick();
+		}
+
 		private IEnumerator Phase_Burst()
 		{
 			SlickBurst burst = _slick.GetComponent<SlickBurst>();
@@ -332,17 +512,23 @@ namespace Slickline
 				yield break;
 			}
 
-			// Park the Hunter next to the Slick so the slow actually lands on someone.
+			// A clear lane between the two interior pillars, so the Charge phase that follows has
+			// room to run without slamming into a wall.
+			_slick.transform.position = new Vector3(-4f, -8f, 0f);
+			// Park the Hunter next to the Slick so the slow and the damage land on someone.
 			_hunter.transform.position = _slick.transform.position + new Vector3(2.5f, 0f, 0f);
 			yield return null;
 
 			int before = OilField.Instance.OilCellCount;
+			float hunterHealthBefore = _hunter.Health.CurrentHealth;
 			burst.UseAbility();
 			yield return new WaitForSeconds(0.25f);
 
 			SlowEffect slow = _hunter.GetComponent<SlowEffect>();
 			Log($"burst: +{OilField.Instance.OilCellCount - before} oil cells, " +
-			    $"hunter slowed={slow != null && slow.IsSlowed} for {slow?.SecondsRemaining:F1}s, " +
+			    $"hunter hp {hunterHealthBefore:F0} -> {_hunter.Health.CurrentHealth:F0} " +
+			    $"(2.5m from centre of a {burst.Radius}m burst), " +
+			    $"slowed={slow != null && slow.IsSlowed} for {slow?.SecondsRemaining:F1}s, " +
 			    $"cooldown now {burst.CooldownRemaining:F1}s of {burst.Cooldown}s");
 
 			yield return Shot("burst");
@@ -356,14 +542,30 @@ namespace Slickline
 				yield break;
 			}
 
-			float hunterHealthBefore = _hunter.Health.CurrentHealth;
-
-			// Put the Hunter in the Charge's path, standing on the oil the Burst just laid.
-			Vector3 slickPosition = _slick.transform.position;
-			_hunter.transform.position = slickPosition + new Vector3(3.5f, 0f, 0f);
+			// Run 1: dry ground. A Charge that connects on clean ground now costs the Hunter
+			// something, where it used to be a free shove.
+			Vector2 dryLane = new Vector2(-16f, -8f);
+			OilField.Instance.RemoveOil(dryLane, 12f);
+			_slick.transform.position = dryLane;
+			_hunter.transform.position = (Vector3)dryLane + new Vector3(3.5f, 0f, 0f);
 			_slickMovement.SetMovement(Vector2.right);
 			yield return null;
 
+			float dryHealthBefore = _hunter.Health.CurrentHealth;
+			bool dryGroundConfirmed = !OilField.Instance.IsOiled(_hunter.transform.position);
+			charge.UseAbility();
+			yield return new WaitForSeconds(0.45f);
+			float dryDamage = dryHealthBefore - _hunter.Health.CurrentHealth;
+
+			// Run 2: the same charge into a Hunter standing in oil. UseAbility is called directly,
+			// so the cooldown doesn't gate the second measurement.
+			Vector2 oiledLane = new Vector2(-4f, -8f);
+			_slick.transform.position = oiledLane;
+			_hunter.transform.position = (Vector3)oiledLane + new Vector3(3.5f, 0f, 0f);
+			OilField.Instance.AddOil(_hunter.transform.position, 2f);
+			yield return null;
+
+			float oiledHealthBefore = _hunter.Health.CurrentHealth;
 			// Sampled before the charge: after it, knockback has already moved the Hunter, so
 			// checking then would report the wrong ground.
 			bool hunterOnOil = OilField.Instance.IsOiled(_hunter.transform.position);
@@ -371,8 +573,12 @@ namespace Slickline
 			charge.UseAbility();
 			yield return new WaitForSeconds(0.45f);
 			_slickMovement.SetMovement(Vector2.zero);
-			Log($"charge: hunter hp {hunterHealthBefore:F0} -> {_hunter.Health.CurrentHealth:F0} " +
-			    $"(hunter standing on oil: {hunterOnOil}), cooldown {charge.CooldownRemaining:F1}s of {charge.Cooldown}s");
+			float oiledDamage = oiledHealthBefore - _hunter.Health.CurrentHealth;
+
+			Log($"charge: dry hit {dryDamage:F0} damage (on dry ground: {dryGroundConfirmed}) | " +
+			    $"oiled hit {oiledDamage:F0} damage (hunter on oil: {hunterOnOil}) | " +
+			    $"hunter hp now {_hunter.Health.CurrentHealth:F0}, " +
+			    $"cooldown {charge.CooldownRemaining:F1}s of {charge.Cooldown}s");
 
 			yield return Shot("charge");
 		}
@@ -384,6 +590,8 @@ namespace Slickline
 				yield break;
 			}
 
+			HunterWeapon.WeaponMode mode = _weapon.CurrentMode;
+
 			// Have the Slick lay a fresh patch first, so there is definitely oil to burn.
 			float laying = 0f;
 			while (laying < 1.2f)
@@ -392,26 +600,63 @@ namespace Slickline
 				laying += Time.deltaTime;
 				yield return null;
 			}
-			_slickMovement.SetMovement(Vector2.zero);
+			// The Slick has to stop drifting first: a Slick sliding away mid-burn walks itself into
+			// the falloff band and reports the close-range number as though it were long range.
+			yield return SettleSlick();
 
-			// Then stand the Hunter off to one side and spray down the lane.
-			_hunter.transform.position = _slick.transform.position + new Vector3(-4f, 0f, 0f);
+			// Point blank, where the flamethrower is supposed to be dangerous. The same patch of oil
+			// is laid before each burn so the two are measured against identical ground.
+			OilField.Instance.AddOil(_slick.Position, 2.5f);
+			int burnedBefore = _weapon.OilCellsBurned;
+			float closeDamage = 0f;
+			yield return BurnFor(1.5f, 1.5f, value => closeDamage = value, takeShot: true);
+			int burnedClose = _weapon.OilCellsBurned - burnedBefore;
+			bool clearedClose = !OilField.Instance.IsOiled(_slick.Position);
+
+			// At the tip of the cone, where it should be a deterrent and nothing more: the ground
+			// under the Slick has to survive, because the burn reach stops short of it.
+			OilField.Instance.AddOil(_slick.Position, 2.5f);
+			burnedBefore = _weapon.OilCellsBurned;
+			float farDamage = 0f;
+			yield return BurnFor(mode.Range * 0.95f, 1.5f, value => farDamage = value, takeShot: false);
+			int burnedFar = _weapon.OilCellsBurned - burnedBefore;
+			bool clearedFar = !OilField.Instance.IsOiled(_slick.Position);
+
+			Log($"FLAMETHROWER: {closeDamage / 1.5f:F1} dps point blank (1.5m), {farDamage / 1.5f:F1} dps at " +
+			    $"{mode.Range * 0.95f:F1}m (falloff floor {mode.DamageAtMaximumRange:P0}), " +
+			    $"ammo {_weapon.CurrentAmmo}/{_weapon.MaximumAmmo}, " +
+			    $"time to kill a {_slick.Health.MaximumHealth:F0}hp slick: " +
+			    $"{(closeDamage > 0f ? _slick.Health.MaximumHealth / (closeDamage / 1.5f) : 0f):F1}s close");
+			Log($"FLAMETHROWER: burn reach {mode.Range * mode.BurnRange01:F1}m of {mode.Range:F1}m range | " +
+			    $"close: {burnedClose} cells burned, ground under slick cleared={clearedClose} | " +
+			    $"far: {burnedFar} cells burned, ground under slick cleared={clearedFar} (should be False)");
+
+			// Three separate burns is more punishment than a real fight would apply back to back;
+			// topped up so the phases after this one aren't running against a nearly dead Slick.
+			_slick.Health.ResetHealthToMaxHealth();
+		}
+
+		/// <summary>
+		/// Stands the Hunter at a given distance from the Slick, holds the trigger, and reports the
+		/// damage dealt. The harness can't press a mouse button, so it aims and fires through the
+		/// weapon's own public API - the same code path the player drives.
+		/// </summary>
+		private IEnumerator BurnFor(float distance, float duration, System.Action<float> report,
+			bool takeShot)
+		{
+			_hunter.transform.position = (Vector3)_slick.Position + new Vector3(-distance, 0f, 0f);
 			yield return null;
 
-			int ammoBefore = _weapon.CurrentAmmo;
-			int cellsBefore = OilField.Instance.OilCellCount;
 			float healthBefore = _slick.Health.CurrentHealth;
+			float elapsed = 0f;
 			bool shotTaken = false;
 
-			float elapsed = 0f;
-			while (elapsed < 1.6f)
+			while (elapsed < duration)
 			{
-				// The harness can't press a mouse button, so it aims and pulls the trigger through
-				// the weapon's own public API - same code path the player drives.
 				_weapon.SetAimDirection(_slick.Position - (Vector2)_hunter.transform.position);
 				_weapon.Fire();
 
-				if (!shotTaken && elapsed > 0.6f)
+				if (takeShot && !shotTaken && elapsed > 0.4f)
 				{
 					shotTaken = true;
 					yield return Shot("flamethrower");
@@ -421,9 +666,7 @@ namespace Slickline
 				yield return null;
 			}
 
-			Log($"flamethrower: burned {cellsBefore - OilField.Instance.OilCellCount} oil cells, " +
-			    $"ammo {ammoBefore} -> {_weapon.CurrentAmmo} (state {_weapon.State}), " +
-			    $"slick hp {healthBefore:F0} -> {_slick.Health.CurrentHealth:F0}");
+			report(healthBefore - _slick.Health.CurrentHealth);
 		}
 
 		private IEnumerator Phase_OilStress()
@@ -527,6 +770,35 @@ namespace Slickline
 		#endregion
 
 		#region Helpers
+
+		/// <summary>
+		/// Waits for the Slick to actually come to rest. On oil its deceleration is deliberately
+		/// low, so it keeps sliding (and keeps laying oil) for the best part of a second after the
+		/// input stops - long enough to corrupt any measurement taken immediately.
+		/// </summary>
+		private IEnumerator SettleSlick(float timeout = 1.5f)
+		{
+			TopDownController controller = _slick.GetComponent<TopDownController>();
+			_slickMovement.SetMovement(Vector2.zero);
+
+			// A real-time wait first, unconditionally. A teleport looks like enormous velocity to
+			// the controller, which is long enough for the Slick to stamp oil where it landed - and
+			// because the controller derives speed on the fixed timestep, at 300 fps that stamp can
+			// land half a dozen rendered frames after the teleport. Waiting a fixed number of frames
+			// is not enough; this has to be wall-clock time.
+			yield return new WaitForSeconds(0.15f);
+
+			float elapsed = 0f;
+			while (elapsed < timeout)
+			{
+				if (controller == null || controller.Speed.magnitude < 0.2f)
+				{
+					yield break;
+				}
+				elapsed += Time.deltaTime;
+				yield return null;
+			}
+		}
 
 		private IEnumerator Shot(string name)
 		{

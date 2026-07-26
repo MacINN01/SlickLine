@@ -16,7 +16,8 @@ namespace Slickline
 	/// instantiated or destroyed at runtime. Burning oil in a cone is a bounded loop over cells,
 	/// not a collider sweep.
 	///
-	/// Cell states: Dry (0), Oil (1), Sealed (2 - an activated beacon permanently cleaned it).
+	/// Cell states: Dry (0), Oil (1), Sealed (2 - an activated beacon permanently cleaned it),
+	/// Blocked (3 - baked once at startup where a wall stands, so oil never tunnels under one).
 	/// </summary>
 	[ExecuteAlways]
 	public class OilField : MonoBehaviour
@@ -24,6 +25,7 @@ namespace Slickline
 		public const byte CellDry = 0;
 		public const byte CellOil = 1;
 		public const byte CellSealed = 2;
+		public const byte CellBlocked = 3;
 
 		public static OilField Instance { get; private set; }
 
@@ -37,16 +39,44 @@ namespace Slickline
 		[Header("Look")]
 		public Color OilColor = new Color(0.09f, 0.07f, 0.13f, 0.92f);
 
-		[Tooltip("Second oil shade, scattered by a hash so the slick isn't a flat block of colour.")]
-		public Color OilColorVariant = new Color(0.16f, 0.11f, 0.22f, 0.92f);
+		[Tooltip("Second oil shade, scattered by a hash so the slick isn't a flat block of colour. Keep it close to OilColor - push the contrast up and a slick stops reading as one surface and starts looking like confetti.")]
+		public Color OilColorVariant = new Color(0.11f, 0.08f, 0.17f, 0.92f);
+
+		[Tooltip("One cell in this many gets the variant shade. Higher = sparser speckle.")]
+		[Range(2, 16)] public int VariantEveryNCells = 8;
 
 		[Tooltip("Colour of ground permanently cleaned by an activated beacon.")]
 		public Color SealedColor = new Color(0.35f, 0.62f, 0.55f, 0.18f);
 
 		public int SortingOrder = -50;
 
+		[Header("Passive creep")]
+		[Tooltip("Oil slowly spreads outward on its own, so a slick left alone keeps growing and the Hunter can never fully ignore one.")]
+		public bool CreepEnabled = true;
+
+		[Tooltip("Seconds between creep passes. One pass looks at every dry cell in the arena once.")]
+		public float CreepInterval = 1f;
+
+		[Tooltip("Chance per pass that a dry cell with two oiled neighbours turns to oil. Cells with one neighbour roll at half this, cells with four at double, so oil fills concave pockets before it bulges outward - that keeps the edge smooth instead of dendritic.")]
+		[Range(0f, 1f)] public float CreepChance = 0.14f;
+
+		[Tooltip("Oiled orthogonal neighbours a dry cell needs before creep can consider it at all. 1 lets a slick grow outward; 2 only ever fills gaps.")]
+		[Range(1, 4)] public int CreepNeighboursRequired = 1;
+
+		[Tooltip("Hard cap on cells added per pass, so a huge slick costs no more work than a small one.")]
+		public int CreepMaxCellsPerPass = 220;
+
+		[Header("Obstacles")]
+		[Tooltip("Cells sitting inside a wall are marked Blocked once at startup: oil can't be laid, burned or crept there, so creep can never tunnel through a wall.")]
+		public bool BakeObstacles = true;
+
+		public LayerMask ObstacleLayers;
+
 		/// <summary>Number of cells currently holding oil. Shown in the HUD so the perf claim is testable.</summary>
 		public int OilCellCount { get; private set; }
+
+		/// <summary>Cells taken by the last creep pass. Read by the self-test.</summary>
+		public int LastCreepCellCount { get; private set; }
 
 		public int Width { get; private set; }
 		public int Height { get; private set; }
@@ -57,6 +87,11 @@ namespace Slickline
 		private SpriteRenderer _renderer;
 		private bool _pixelsDirty;
 		private Vector2 _origin; // bottom-left corner of the grid, in world space
+		private float _nextCreepTime;
+
+		// Reused between passes so creep allocates nothing after the first one.
+		private readonly System.Collections.Generic.List<int> _creepCandidates =
+			new System.Collections.Generic.List<int>(512);
 
 		#region Lifecycle
 
@@ -73,6 +108,38 @@ namespace Slickline
 			{
 				Build();
 			}
+		}
+
+		private void Start()
+		{
+			// Play mode only: the bake needs colliders, and running it in the editor would bake
+			// wall positions into a field the level designer is still moving around.
+			if (Application.isPlaying && BakeObstacles)
+			{
+				BakeBlockedCells();
+			}
+		}
+
+		private void Update()
+		{
+			if (!Application.isPlaying || !CreepEnabled)
+			{
+				return;
+			}
+
+			RoundManager round = RoundManager.Instance;
+			if (round != null && round.State != RoundState.Playing)
+			{
+				return;
+			}
+
+			if (Time.time < _nextCreepTime)
+			{
+				return;
+			}
+
+			_nextCreepTime = Time.time + Mathf.Max(0.05f, CreepInterval);
+			Creep();
 		}
 
 		private void OnDestroy()
@@ -344,6 +411,10 @@ namespace Slickline
 				int rowOffset = y * Width;
 				for (int x = minX; x <= maxX; x++)
 				{
+					if (_cells[rowOffset + x] == CellBlocked)
+					{
+						continue; // a wall stays a wall, even under a beacon
+					}
 					if ((CellCenter(x, y) - center).sqrMagnitude > radiusSquared)
 					{
 						continue;
@@ -353,7 +424,10 @@ namespace Slickline
 			}
 		}
 
-		/// <summary>Wipes every cell back to dry. Used on round restart.</summary>
+		/// <summary>
+		/// Wipes oil and beacon seals back to dry. Used on round restart. Blocked cells survive:
+		/// they describe where the walls are, which does not change between rounds.
+		/// </summary>
 		public void ClearAll()
 		{
 			if (_cells == null)
@@ -364,11 +438,133 @@ namespace Slickline
 			Color32 clear = new Color32(0, 0, 0, 0);
 			for (int i = 0; i < _cells.Length; i++)
 			{
+				if (_cells[i] == CellBlocked)
+				{
+					continue;
+				}
 				_cells[i] = CellDry;
 				_pixels[i] = clear;
 			}
 			OilCellCount = 0;
 			_pixelsDirty = true;
+		}
+
+		#endregion
+
+		#region Creep
+
+		/// <summary>
+		/// One creep pass: every dry cell with enough oiled orthogonal neighbours gets a roll to
+		/// become oil. Candidates are collected first and applied afterwards, so a cell taken this
+		/// pass can't immediately feed its neighbour - without that, creep cascades across the whole
+		/// arena in a single frame instead of crawling.
+		///
+		/// Cost is one sweep of the grid (7744 cells) per interval, with no allocation and no
+		/// physics; the cap keeps the write side bounded no matter how much oil is down.
+		/// </summary>
+		public void Creep()
+		{
+			if (_cells == null)
+			{
+				return;
+			}
+
+			_creepCandidates.Clear();
+			int required = Mathf.Clamp(CreepNeighboursRequired, 1, 4);
+
+			// Border cells are skipped so the neighbour lookups need no bounds checks. The border
+			// is under the arena walls anyway.
+			for (int y = 1; y < Height - 1; y++)
+			{
+				int rowOffset = y * Width;
+				for (int x = 1; x < Width - 1; x++)
+				{
+					int index = rowOffset + x;
+					if (_cells[index] != CellDry)
+					{
+						continue;
+					}
+
+					int neighbours = 0;
+					if (_cells[index - 1] == CellOil) neighbours++;
+					if (_cells[index + 1] == CellOil) neighbours++;
+					if (_cells[index - Width] == CellOil) neighbours++;
+					if (_cells[index + Width] == CellOil) neighbours++;
+
+					if (neighbours < required)
+					{
+						continue;
+					}
+					// Weighted by how enclosed the cell is: a lone edge cell creeps slowly, a notch
+					// with oil on three sides fills quickly. Two neighbours is the reference rate.
+					if (Random.value > CreepChance * neighbours * 0.5f)
+					{
+						continue;
+					}
+
+					_creepCandidates.Add(index);
+				}
+			}
+
+			int take = Mathf.Min(_creepCandidates.Count, Mathf.Max(0, CreepMaxCellsPerPass));
+			for (int i = 0; i < take; i++)
+			{
+				int index = _creepCandidates[i];
+				SetCell(index, index % Width, index / Width, CellOil);
+			}
+
+			LastCreepCellCount = take;
+		}
+
+		/// <summary>
+		/// Marks every cell standing inside a wall as Blocked, once, at startup.
+		///
+		/// Walks the obstacle colliders and tests only the cells inside each one's bounds rather
+		/// than asking the physics system about all 7744 cells - same result, a fraction of the
+		/// queries. Without this, creep happily crosses a wall and reappears on the far side, and
+		/// the flamethrower spends its cone burning oil nobody can see.
+		/// </summary>
+		public void BakeBlockedCells()
+		{
+			if (_cells == null)
+			{
+				return;
+			}
+
+			int mask = ObstacleLayers.value == 0 ? Physics2D.AllLayers : ObstacleLayers.value;
+			Collider2D[] obstacles = Physics2D.OverlapAreaAll(_origin, _origin + ArenaSize, mask);
+			int blocked = 0;
+
+			for (int i = 0; i < obstacles.Length; i++)
+			{
+				Collider2D collider = obstacles[i];
+				// Characters live on their own layer, but guard anyway: a moving blocker baked into
+				// the grid would leave a permanent hole where it happened to stand at startup.
+				if (collider == null || collider.attachedRigidbody != null)
+				{
+					continue;
+				}
+
+				Bounds bounds = collider.bounds;
+				GetCircleBounds(bounds.center, Mathf.Max(bounds.extents.x, bounds.extents.y),
+					out int minX, out int maxX, out int minY, out int maxY);
+
+				for (int y = minY; y <= maxY; y++)
+				{
+					int rowOffset = y * Width;
+					for (int x = minX; x <= maxX; x++)
+					{
+						if (!collider.OverlapPoint(CellCenter(x, y)))
+						{
+							continue;
+						}
+						SetCell(rowOffset + x, x, y, CellBlocked);
+						blocked++;
+					}
+				}
+			}
+
+			Debug.Log($"[OilField] baked {blocked} blocked cells from {obstacles.Length} obstacle colliders");
 		}
 
 		#endregion
@@ -417,8 +613,11 @@ namespace Slickline
 			switch (state)
 			{
 				case CellOil:
-					// Cheap deterministic hash so the slick has two shades instead of one flat colour.
-					bool variant = (((x * 73856093) ^ (y * 19349663)) & 3) == 0;
+					// Cheap deterministic hash so the slick has two shades instead of one flat
+					// colour. Modulo rather than a bit mask: a power-of-two mask on this hash lines
+					// the variant cells up into visible diagonal stripes.
+					int hash = (x * 73856093) ^ (y * 19349663);
+					bool variant = (hash & 0x7fffffff) % Mathf.Max(2, VariantEveryNCells) == 0;
 					return variant ? OilColorVariant : OilColor;
 				case CellSealed:
 					return SealedColor;

@@ -14,6 +14,11 @@ namespace Slickline
 	/// Speed feel: dry ground is slow AND sticky (high acceleration, stops dead), oil is fast AND
 	/// slippery (low acceleration, drifts). That contrast is what makes the Slick feel unlike the
 	/// Hunter beyond the raw speed numbers.
+	///
+	/// The tank is a loop, not a trickle: it ONLY refills while the Slick is standing in oil, and
+	/// fastest when it parks there. Painting new ground costs fuel, so the Slick has to come home to
+	/// its own slick to pay for the next expansion - which is what makes burning that slick away
+	/// matter to the Hunter.
 	/// </summary>
 	public class SlickOil : CharacterAbility
 	{
@@ -24,21 +29,36 @@ namespace Slickline
 		[Tooltip("Minimum speed before the Slick starts laying oil, so it can't oil a spot by standing still.")]
 		public float MinimumSpeedToDeposit = 0.4f;
 
+		[Tooltip("Largest gap the trail will join up in one frame. Anything further apart is treated as a teleport and stamped in place instead of drawn as a line.")]
+		public float MaximumJoinDistance = 2.5f;
+
 		[Header("Oil tank")]
 		public float TankCapacity = 100f;
 
 		[Tooltip("Tank units spent per newly oiled cell. Only new cells cost anything, so driving over your own slick is free.")]
 		public float CostPerCell = 0.35f;
 
-		[Tooltip("Tank units regained per second, always. Tuned so continuous laying drains slowly rather than instantly: the Slick can paint a long ribbon, then has to reuse it while the tank recovers.")]
-		public float RefillPerSecond = 14f;
+		[Tooltip("Tank units regained per second while driving over oil. This is the only real refuel: off oil the tank does not recover.")]
+		public float RefillOnOilPerSecond = 13f;
+
+		[Tooltip("Multiplier on the refill rate while parked in oil. Standing still is the fast way to refuel, and it costs the Slick tempo to do it.")]
+		public float SoakRefillMultiplier = 2.2f;
+
+		[Tooltip("Speed below which the Slick counts as parked, for the soak bonus.")]
+		public float SoakSpeedThreshold = 1.2f;
+
+		[Tooltip("Emergency trickle applied only when the tank is empty AND the Slick is on dry ground, so a Slick burned out of every drop of oil can still start a new puddle instead of being dead weight.")]
+		public float StrandedTricklePerSecond = 2.2f;
+
+		[Tooltip("Tank level (0-1) below which the stranded trickle applies.")]
+		[Range(0f, 0.5f)] public float StrandedThreshold01 = 0.12f;
 
 		[Header("Speed on oil vs dry ground")]
 		[Tooltip("Speed multiplier while standing on oil.")]
-		public float OilSpeedMultiplier = 1.35f;
+		public float OilSpeedMultiplier = 1.18f;
 
-		[Tooltip("Speed multiplier on dry ground. Combined with the above this is a ~59% difference (brief asks for 30%+).")]
-		public float DrySpeedMultiplier = 0.85f;
+		[Tooltip("Speed multiplier on dry ground. Combined with the above this is a ~64% difference (brief asks for 30%+).")]
+		public float DrySpeedMultiplier = 0.72f;
 
 		[Tooltip("Acceleration on oil. Low = drifty.")]
 		public float OilAcceleration = 4f;
@@ -46,14 +66,28 @@ namespace Slickline
 		[Tooltip("Acceleration on dry ground. High = immediate, grippy.")]
 		public float DryAcceleration = 14f;
 
+		[Header("Feedback")]
+		[Tooltip("Seconds between the little spray puffs thrown out while driving on oil.")]
+		public float SprayInterval = 0.13f;
+
+		[Tooltip("Kept lighter than the oil underneath it: a dark puff on dark oil reads as a hole in the slick rather than as spray coming off it.")]
+		public Color SprayColor = new Color(0.78f, 0.72f, 1f, 0.35f);
+
 		/// <summary>0-1, for the HUD tank bar.</summary>
 		public float TankLevel01 => TankCapacity <= 0f ? 0f : Mathf.Clamp01(_tank / TankCapacity);
 
 		public bool IsOnOil { get; private set; }
 
+		/// <summary>True while the tank is actually gaining fuel. Drives the HUD readout.</summary>
+		public bool IsRefueling { get; private set; }
+
+		/// <summary>Current refill rate in tank units per second, for the HUD and the self-test.</summary>
+		public float CurrentRefillPerSecond { get; private set; }
+
 		private float _tank;
 		private Vector2 _lastDepositPosition;
 		private bool _hasLastPosition;
+		private float _nextSprayTime;
 
 		protected override void Initialization()
 		{
@@ -81,7 +115,9 @@ namespace Slickline
 			IsOnOil = field.IsOiled(position);
 
 			ApplySurfaceSpeed();
+			RefillTank();
 			HandleDeposit(field, position);
+			HandleSpray(position);
 		}
 
 		private void ApplySurfaceSpeed()
@@ -94,10 +130,64 @@ namespace Slickline
 			_characterMovement.Deceleration = IsOnOil ? OilAcceleration : DryAcceleration;
 		}
 
+		/// <summary>
+		/// The refuel rule, and the reason the Slick has a positioning game at all: fuel comes from
+		/// the oil, so the tank is a lap around your own slick rather than a passive timer.
+		/// </summary>
+		private void RefillTank()
+		{
+			float speed = _controller != null ? _controller.Speed.magnitude : 0f;
+			float rate;
+
+			if (IsOnOil)
+			{
+				bool parked = speed < SoakSpeedThreshold;
+				rate = RefillOnOilPerSecond * (parked ? SoakRefillMultiplier : 1f);
+			}
+			else if (TankLevel01 <= StrandedThreshold01)
+			{
+				// Anti-softlock only. Slow enough that it is never a strategy - a Slick with no oil
+				// left has to survive long enough to paint a fresh patch.
+				rate = StrandedTricklePerSecond;
+			}
+			else
+			{
+				rate = 0f;
+			}
+
+			CurrentRefillPerSecond = rate;
+			IsRefueling = rate > 0f && _tank < TankCapacity;
+
+			if (rate > 0f)
+			{
+				_tank = Mathf.Min(TankCapacity, _tank + rate * Time.deltaTime);
+			}
+		}
+
+		/// <summary>Little puffs kicked out sideways while sliding on oil. Pure feel.</summary>
+		private void HandleSpray(Vector2 position)
+		{
+			if (!IsOnOil || _controller == null || Time.time < _nextSprayTime)
+			{
+				return;
+			}
+
+			Vector2 velocity = _controller.Speed;
+			if (velocity.magnitude < SoakSpeedThreshold)
+			{
+				return;
+			}
+
+			_nextSprayTime = Time.time + SprayInterval;
+
+			// Thrown out behind the Slick, so the trail reads as spray rather than a halo. Kept
+			// smaller than the character - a puff wider than the Slick looks like an explosion.
+			Vector2 behind = position - velocity.normalized * 0.6f;
+			EffectRing.Spawn(behind, 0.18f, 0.5f, 0.26f, SprayColor, 1f, -40);
+		}
+
 		private void HandleDeposit(OilField field, Vector2 position)
 		{
-			_tank = Mathf.Min(TankCapacity, _tank + RefillPerSecond * Time.deltaTime);
-
 			bool movingEnough = _controller != null && _controller.Speed.magnitude > MinimumSpeedToDeposit;
 			if (!movingEnough || _tank <= 0f)
 			{
@@ -107,8 +197,13 @@ namespace Slickline
 			}
 
 			// Paint from the previous position to the current one so a fast Slick leaves a
-			// continuous ribbon instead of dotted stamps.
-			int cellsAdded = _hasLastPosition
+			// continuous ribbon instead of dotted stamps. A jump larger than any one frame of
+			// movement means the Slick was teleported (respawn, or the self-test harness), and
+			// joining those two points would stripe oil clean across the arena.
+			bool continuous = _hasLastPosition &&
+			                  (position - _lastDepositPosition).sqrMagnitude < MaximumJoinDistance * MaximumJoinDistance;
+
+			int cellsAdded = continuous
 				? PaintSegment(field, _lastDepositPosition, position, TrailRadius)
 				: field.AddOil(position, TrailRadius);
 

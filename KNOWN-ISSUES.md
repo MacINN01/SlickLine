@@ -16,6 +16,19 @@ Honest list. Nothing here is a surprise waiting at handoff.
 - **The build has only been run on the development machine.** The contract asks for a test on a
   second machine; that is outstanding.
 
+## Engine and editor version
+
+- **Unity 6000.5.5f1**, upgraded from 2022.3.44f1. Zero compile errors and the full self-test
+  passes with numbers matching the pre-upgrade build.
+- **TopDown Engine is still v4.1.** v5 is not on this machine — the Asset Store cache holds the
+  Dec 2024 v4.1 package — and re-downloading it needs the owner's Asset Store account.
+- **One patch applied to the engine** so it compiles on Unity 6:
+  `MMTools/Core/Editor/MMAttributes/MMMonoBehaviourUITKEditor.cs` line 120 used
+  `Object.GetInstanceID()`, which is obsolete-as-error in Unity 6000.5. Swapped for
+  `GetEntityId()`. This was the only compile failure in the entire engine. **Delete the patch when
+  moving to TDE v5** — v5 replaces that file, and `GetEntityId()` does not exist before Unity 6, so
+  the patched file cannot be opened in 2022.3.
+
 ## Behaviour worth knowing
 
 - **The flamethrower still burns oil through walls, but far less of it.** Damage respects line of

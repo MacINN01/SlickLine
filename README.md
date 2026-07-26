@@ -1,12 +1,12 @@
 # Slickline — 2D demo
 
-Local two-player top-down demo built on the **TopDown Engine v4.1**, Unity **2022.3.44f1**.
+Local two-player top-down demo built on the **TopDown Engine v4.1**, Unity **6000.5.5f1**.
 One Hunter versus one Slick in a 40 × 40 arena: the Slick paints oil and moves fast on it, the
 Hunter burns the oil away and channels three beacons.
 
 ## Open it
 
-1. Unity Hub → Add → select this folder. Unity **2022.3.44f1** (other 2022.3 patches are fine).
+1. Unity Hub → Add → select this folder. Unity **6000.5.5f1** (other Unity 6 patches are fine).
 2. Open `Assets/Slickline/Scenes/Arena.unity` and press Play.
 
 Layers, input axes and 2D physics are configured by script. If input ever looks wrong, run
@@ -49,7 +49,7 @@ Round ends when one side is wiped out, or when all three beacons are activated.
 Menu **Slickline → Build → Windows 64-bit**, or headless:
 
 ```bash
-"C:\Program Files\Unity\Hub\Editor\2022.3.44f1\Editor\Unity.exe" -batchmode -quit -projectPath . -executeMethod Slickline.EditorTools.SlicklineBuildScript.BuildWindows
+"C:\Program Files\Unity\Hub\Editor\6000.5.5f1\Editor\Unity.exe" -batchmode -quit -projectPath . -executeMethod Slickline.EditorTools.SlicklineBuildScript.BuildWindows
 ```
 
 ## Self-test

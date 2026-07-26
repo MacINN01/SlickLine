@@ -117,7 +117,11 @@ namespace MoreMountains.Tools
 				{
 					bool fallbackOpenState = true;
 					if (group.ClosedByDefault) { fallbackOpenState = false; }
-					bool groupIsOpen = EditorPrefs.GetBool(string.Format($"{group.GroupName}{fieldInfoList[i].Name}{target.GetInstanceID()}"), fallbackOpenState);
+					// SLICKLINE PATCH (Unity 6 upgrade): Object.GetInstanceID() is obsolete-as-error
+					// in Unity 6000.5, and this was the only line in TopDown Engine v4.1 that failed
+					// to compile. Swapped for GetEntityId(), which does not exist before Unity 6.
+					// Delete this patch when upgrading to TopDown Engine v5 - v5 replaces this file.
+					bool groupIsOpen = EditorPrefs.GetBool(string.Format($"{group.GroupName}{fieldInfoList[i].Name}{target.GetEntityId()}"), fallbackOpenState);
 					GroupData.Add(group.GroupName, new MMInspectorGroupData
 					{
 						GroupAttribute = group,

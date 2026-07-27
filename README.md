@@ -1,6 +1,6 @@
 # Slickline — 2D demo
 
-Local two-player top-down demo built on the **TopDown Engine v4.1**, Unity **6000.5.5f1**.
+Local two-player top-down demo built on the **TopDown Engine v5.0**, Unity **6000.5.5f1**.
 One Hunter versus one Slick in a 40 × 40 arena: the Slick paints oil and moves fast on it, the
 Hunter burns the oil away and channels three beacons.
 

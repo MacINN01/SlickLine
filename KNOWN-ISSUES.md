@@ -18,16 +18,27 @@ Honest list. Nothing here is a surprise waiting at handoff.
 
 ## Engine and editor version
 
-- **Unity 6000.5.5f1**, upgraded from 2022.3.44f1. Zero compile errors and the full self-test
-  passes with numbers matching the pre-upgrade build.
-- **TopDown Engine is still v4.1.** v5 is not on this machine — the Asset Store cache holds the
-  Dec 2024 v4.1 package — and re-downloading it needs the owner's Asset Store account.
-- **One patch applied to the engine** so it compiles on Unity 6:
-  `MMTools/Core/Editor/MMAttributes/MMMonoBehaviourUITKEditor.cs` line 120 used
-  `Object.GetInstanceID()`, which is obsolete-as-error in Unity 6000.5. Swapped for
-  `GetEntityId()`. This was the only compile failure in the entire engine. **Delete the patch when
-  moving to TDE v5** — v5 replaces that file, and `GetEntityId()` does not exist before Unity 6, so
-  the patched file cannot be opened in 2022.3.
+- **Unity 6000.5.5f1** (from 2022.3.44f1) and **TopDown Engine v5.0** (from v4.1). Zero compile
+  errors, zero runtime exceptions, and all 14 self-test stages pass with numbers matching the
+  pre-upgrade build. No engine patches are carried — the one Unity 6 fix needed under v4.1 is
+  shipped by v5 itself.
+- **Re-importing the engine breaks two things, both now handled by
+  `Slickline → Setup → Configure Project`.** Run it after any engine re-import:
+  1. The import **overwrites `ProjectSettings`**, wiping the generated input axes, the layer
+     assignments the engine's own `LayerManager` depends on, and zero 2D gravity.
+  2. The v5 import sets **Active Input Handling to "Input System Package"** only. This project's
+     input stack is legacy throughout, so every `UnityEngine.Input` read throws at runtime — the
+     game boots, renders and ignores all input, while compiling and building perfectly cleanly.
+     The setup script forces it back to "Both".
+- **Five stale v4 editor scripts had to be deleted** after the v5 import (MMFeedbacks `Core` and
+  `Legacy` inspectors). The import adds v5's files without removing v4's, so both defined the same
+  types. Found by diffing the project against the v5 package's own file manifest. If the engine is
+  ever re-imported on top of itself again, expect the same class of breakage.
+- **v4's bundled TextMesh Pro copy is still in the project** under
+  `TopDownEngine/ThirdParty/TextMesh Pro`, along with three old MM shaders and some baked lighting
+  artifacts — 42 files v5 no longer ships. They are harmless today (Unity 6's ugui 2.5 provides
+  TMP, and this project's UI does not use TMP at all) and were left alone rather than deleted
+  speculatively. Worth clearing if TMP ever misbehaves.
 
 ## Behaviour worth knowing
 

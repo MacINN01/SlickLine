@@ -117,17 +117,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 1
-        width: 18
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8165d903559238910800000000000000
+      spriteID: 402818ff62c4b5641a667e1cbb5dfaf2
       internalID: 1838358518761870872
       vertices: []
       indices: 
@@ -137,19 +137,19 @@ TextureImporter:
       name: Hands_side-left_run-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 22
+        x: 16
         y: 1
-        width: 10
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d5627254f301ab4c0800000000000000
+      spriteID: 5179ec13ac287cd4fb1aad1913d2e138
       internalID: -4271083432678316451
       vertices: []
       indices: 
@@ -159,19 +159,19 @@ TextureImporter:
       name: Hands_side-left_run-Sheet6_2
       rect:
         serializedVersion: 2
-        x: 38
+        x: 32
         y: 1
-        width: 17
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 340fefc1292fa2fb0800000000000000
+      spriteID: 91ef939d00cf3ea46a95c132e6a938de
       internalID: -4671654954077851581
       vertices: []
       indices: 
@@ -181,19 +181,19 @@ TextureImporter:
       name: Hands_side-left_run-Sheet6_3
       rect:
         serializedVersion: 2
-        x: 61
+        x: 48
         y: 1
-        width: 7
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1964f6a2aa0709df0800000000000000
+      spriteID: 9c7465fcac1bb694fb9f6f6e02726b5c
       internalID: -175516509308762479
       vertices: []
       indices: 
@@ -203,19 +203,19 @@ TextureImporter:
       name: Hands_side-left_run-Sheet6_4
       rect:
         serializedVersion: 2
-        x: 75
-        y: 2
-        width: 6
-        height: 6
+        x: 64
+        y: 1
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 388b5ed01b5ae5520800000000000000
+      spriteID: 836f82aa2bb92b0488acf1657f08813a
       internalID: 2692771807075088515
       vertices: []
       indices: 
@@ -225,7 +225,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 904b316d860794241894ceac600ec691
     internalID: 0
     vertices: []
     indices: 

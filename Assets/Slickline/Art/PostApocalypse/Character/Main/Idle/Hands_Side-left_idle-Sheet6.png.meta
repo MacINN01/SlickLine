@@ -120,17 +120,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 15
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 89715f4bc7e286020800000000000000
+      spriteID: 58cef7b3b6c5ed34091c194336ef1684
       internalID: 2335167519938385816
       vertices: []
       indices: 
@@ -140,19 +140,19 @@ TextureImporter:
       name: Hands_Side-left_idle-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 19
-        y: 1
-        width: 8
-        height: 6
+        x: 16
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 98d4bb8bf5214cf20800000000000000
+      spriteID: 08d1c6b7b4a1e66469fe1a54dc2cf8f2
       internalID: 3441896217548377481
       vertices: []
       indices: 
@@ -162,19 +162,19 @@ TextureImporter:
       name: Hands_Side-left_idle-Sheet6_2
       rect:
         serializedVersion: 2
-        x: 31
+        x: 32
         y: 0
-        width: 8
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 7564b236c0f9f3fc0800000000000000
+      spriteID: 36bb98c545f342d4f832a5f2c5954493
       internalID: -3512914308773493161
       vertices: []
       indices: 
@@ -184,64 +184,20 @@ TextureImporter:
       name: Hands_Side-left_idle-Sheet6_3
       rect:
         serializedVersion: 2
-        x: 43
+        x: 48
         y: 0
-        width: 9
-        height: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5c5a85f9afdf06970800000000000000
+      spriteID: 38dbee499dd8fb149b1d665c40483583
       internalID: 8746269729210541509
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Hands_Side-left_idle-Sheet6_4
-      rect:
-        serializedVersion: 2
-        x: 55
-        y: 0
-        width: 9
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 1142a2dc746e01ac0800000000000000
-      internalID: -3886353282361580527
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Hands_Side-left_idle-Sheet6_5
-      rect:
-        serializedVersion: 2
-        x: 67
-        y: 0
-        width: 5
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a03be414b1c8d66e0800000000000000
-      internalID: -1842662623836982518
       vertices: []
       indices: 
       edges: []
@@ -250,7 +206,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: a28d9c78d4f4cb5448000481dc8d4715
     internalID: 0
     vertices: []
     indices: 

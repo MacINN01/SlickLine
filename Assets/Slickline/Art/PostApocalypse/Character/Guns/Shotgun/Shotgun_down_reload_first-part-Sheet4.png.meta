@@ -115,19 +115,19 @@ TextureImporter:
       name: Shotgun_down_reload_first-part-Sheet4_0
       rect:
         serializedVersion: 2
-        x: 1
+        x: 0
         y: 0
-        width: 8
-        height: 12
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 02514bf328b7d2790800000000000000
+      spriteID: 5b9caea5c22589c49a93fe0d7503af40
       internalID: -7553245200685722336
       vertices: []
       indices: 
@@ -137,86 +137,20 @@ TextureImporter:
       name: Shotgun_down_reload_first-part-Sheet4_1
       rect:
         serializedVersion: 2
-        x: 11
-        y: 2
-        width: 10
-        height: 13
+        x: 16
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 451b6e9a4f44f9ea0800000000000000
+      spriteID: 2a205adc52d012b4586c51c45dc983cb
       internalID: -5863892372199919276
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Shotgun_down_reload_first-part-Sheet4_2
-      rect:
-        serializedVersion: 2
-        x: 21
-        y: 2
-        width: 7
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 30ebe426f4ac226b0800000000000000
-      internalID: -5322469367297950205
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Shotgun_down_reload_first-part-Sheet4_3
-      rect:
-        serializedVersion: 2
-        x: 30
-        y: 2
-        width: 9
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 3a42f70a5afb84790800000000000000
-      internalID: -7545570457576069981
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Shotgun_down_reload_first-part-Sheet4_4
-      rect:
-        serializedVersion: 2
-        x: 38
-        y: 4
-        width: 6
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 545159acbf078af50800000000000000
-      internalID: 6892883456428414277
       vertices: []
       indices: 
       edges: []
@@ -225,7 +159,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: b89277b36d7e0d444873b6968115794e
     internalID: 0
     vertices: []
     indices: 

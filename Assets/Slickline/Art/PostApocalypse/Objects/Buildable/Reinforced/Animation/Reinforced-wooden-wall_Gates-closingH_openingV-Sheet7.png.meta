@@ -119,18 +119,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 21
-        height: 24
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 6e980f7c254990130800000000000000
+      spriteID: 1975d3b0ffc6f9d4a9b98d94c3975872
       internalID: 3533518465911523814
       vertices: []
       indices: 
@@ -140,19 +140,19 @@ TextureImporter:
       name: Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_1
       rect:
         serializedVersion: 2
-        x: 31
-        y: 0
-        width: 7
-        height: 24
+        x: 16
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e1fd149b0efe13f90800000000000000
+      spriteID: 28c15eee1fcf0da49a0860cab513f401
       internalID: -6975530599360372962
       vertices: []
       indices: 
@@ -162,19 +162,19 @@ TextureImporter:
       name: Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_2
       rect:
         serializedVersion: 2
-        x: 47
-        y: 2
-        width: 12
-        height: 23
+        x: 32
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 97d36e6ac4f81ace0800000000000000
+      spriteID: 8a827acaa69c0e644ae5c3b08ecfe945
       internalID: -1395676850127749767
       vertices: []
       indices: 
@@ -184,19 +184,19 @@ TextureImporter:
       name: Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_3
       rect:
         serializedVersion: 2
-        x: 63
-        y: 5
-        width: 15
-        height: 20
+        x: 48
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 9683a1e6f1571a890800000000000000
+      spriteID: 5ffe3b096b45e7043b53abeab4b9ffeb
       internalID: -7448543530842441623
       vertices: []
       indices: 
@@ -206,19 +206,19 @@ TextureImporter:
       name: Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_4
       rect:
         serializedVersion: 2
-        x: 79
-        y: 7
-        width: 17
-        height: 18
+        x: 64
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1a3a93c5b79e202f0800000000000000
+      spriteID: be1c76fb073ca0647b2a8f9466c178a2
       internalID: -1007986650540039263
       vertices: []
       indices: 
@@ -228,20 +228,42 @@ TextureImporter:
       name: Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_5
       rect:
         serializedVersion: 2
-        x: 95
+        x: 80
         y: 9
-        width: 17
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 828f670b33b420530800000000000000
+      spriteID: da91f3f2a9b727c409ca4aa00e12e7a9
       internalID: 3819698119339604008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 9
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc6f512639f67f3469f4bf87202d73e0
+      internalID: -341465514
       vertices: []
       indices: 
       edges: []
@@ -250,7 +272,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 6fb23e91f5d6626469c8f3bce25a0698
     internalID: 0
     vertices: []
     indices: 
@@ -266,6 +288,7 @@ TextureImporter:
       Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_3: -7448543530842441623
       Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_4: -1007986650540039263
       Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_5: 3819698119339604008
+      Reinforced-wooden-wall_Gates-closingH_openingV-Sheet7_6: -341465514
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

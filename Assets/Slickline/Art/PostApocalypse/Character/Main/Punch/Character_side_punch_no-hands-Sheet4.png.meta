@@ -111,17 +111,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 11
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: edb2fb389c0c1f570800000000000000
+      spriteID: 37d466b7f37a14048a6ec68b2ca378a2
       internalID: 8498785943556139998
       vertices: []
       indices: 
@@ -131,19 +131,19 @@ TextureImporter:
       name: Character_side_punch_no-hands-Sheet4_1
       rect:
         serializedVersion: 2
-        x: 12
+        x: 16
         y: 0
-        width: 13
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2e4fb61da37ed7200800000000000000
+      spriteID: 024b87ca3bd3fa4478e283abf1b1bbda
       internalID: 179553799972320482
       vertices: []
       indices: 
@@ -153,19 +153,19 @@ TextureImporter:
       name: Character_side_punch_no-hands-Sheet4_2
       rect:
         serializedVersion: 2
-        x: 27
+        x: 32
         y: 0
-        width: 24
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5cc0729420f618080800000000000000
+      spriteID: c8b6683ba12d74e4e8a275f200bc41fe
       internalID: -9186939709251187515
       vertices: []
       indices: 
@@ -175,7 +175,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 94df805bbf249f64c9dda885b7da8aa5
     internalID: 0
     vertices: []
     indices: 

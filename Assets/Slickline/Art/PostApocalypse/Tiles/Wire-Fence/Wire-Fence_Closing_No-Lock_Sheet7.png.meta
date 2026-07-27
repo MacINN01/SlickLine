@@ -127,19 +127,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_0
       rect:
         serializedVersion: 2
-        x: 1
-        y: 0
-        width: 49
-        height: 22
+        x: 0
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e44c69ba3676c6140800000000000000
+      spriteID: daebca5c86a80bc4f8cb4bb1cf9aab00
       internalID: 4714256587728274510
       vertices: []
       indices: 
@@ -149,19 +149,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_1
       rect:
         serializedVersion: 2
-        x: 54
-        y: 0
-        width: 7
-        height: 22
+        x: 16
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 7d62093a1463a75d0800000000000000
+      spriteID: cbda30c1abb2f224bbeb4806576559a0
       internalID: -3064076940927293737
       vertices: []
       indices: 
@@ -171,19 +171,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_2
       rect:
         serializedVersion: 2
-        x: 64
-        y: 0
-        width: 10
-        height: 22
+        x: 32
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a685d45c160d13170800000000000000
+      spriteID: c572685a86ddbd1469be34ed0f26c2ae
       internalID: 8156529518485264490
       vertices: []
       indices: 
@@ -193,19 +193,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_3
       rect:
         serializedVersion: 2
-        x: 73
-        y: 0
-        width: 9
-        height: 22
+        x: 48
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2c644d0e70b1dade0800000000000000
+      spriteID: b5600dd82db626b498e0630fe2f2b32c
       internalID: -1320369395098958142
       vertices: []
       indices: 
@@ -215,19 +215,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_4
       rect:
         serializedVersion: 2
-        x: 85
-        y: 3
-        width: 10
-        height: 19
+        x: 64
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8c9e605f51c6c7dd0800000000000000
+      spriteID: 78afb32ec5421e340907d2a586e6a8e2
       internalID: -2486994052654372408
       vertices: []
       indices: 
@@ -237,19 +237,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_5
       rect:
         serializedVersion: 2
-        x: 94
-        y: 3
-        width: 9
-        height: 19
+        x: 80
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 93dd6b6eb2c478720800000000000000
+      spriteID: b1b1486b62b37714da88ac49cd7087c3
       internalID: 2848329040773176633
       vertices: []
       indices: 
@@ -259,19 +259,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_6
       rect:
         serializedVersion: 2
-        x: 106
-        y: 4
-        width: 10
-        height: 18
+        x: 96
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f6e2ecc97091cc580800000000000000
+      spriteID: 798c834365220934bb9018a6477333ec
       internalID: -8805635650929938833
       vertices: []
       indices: 
@@ -281,19 +281,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_7
       rect:
         serializedVersion: 2
-        x: 115
-        y: 4
-        width: 9
-        height: 18
+        x: 112
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f20074e8c6d02fed0800000000000000
+      spriteID: 8118a2a777ad3214f825ce9390c490c3
       internalID: -2381826493030924241
       vertices: []
       indices: 
@@ -303,19 +303,19 @@ TextureImporter:
       name: Wire-Fence_Closing_No-Lock_Sheet7_8
       rect:
         serializedVersion: 2
-        x: 127
-        y: 5
-        width: 18
-        height: 17
+        x: 128
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ea20cf3a4a3909ac0800000000000000
+      spriteID: 83a836104e5048c49a73960f10742741
       internalID: -3850415346066652498
       vertices: []
       indices: 
@@ -325,7 +325,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: bcbd30d3eb0b0c34da948fb60e8a7171
     internalID: 0
     vertices: []
     indices: 

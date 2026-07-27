@@ -110,18 +110,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 15
-        height: 18
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 0670aaa53ccad2950800000000000000
+      spriteID: fe3e2401aa062a54e9a0540c6b64e869
       internalID: 6425982198367258464
       vertices: []
       indices: 
@@ -131,19 +131,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Taking-Axe-Sheet3_1
       rect:
         serializedVersion: 2
-        x: 20
-        y: 0
-        width: 15
-        height: 18
+        x: 16
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c0b91b0b404f9c880800000000000000
+      spriteID: 5b02fe51dae2d96479f692c01b869424
       internalID: -8590066513251034356
       vertices: []
       indices: 
@@ -153,19 +153,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Taking-Axe-Sheet3_2
       rect:
         serializedVersion: 2
-        x: 40
-        y: 0
-        width: 20
-        height: 18
+        x: 32
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 16064497835f380f0800000000000000
+      spriteID: 4baf7ed79eef67c4b92ad1261be3889a
       internalID: -1115778659756253087
       vertices: []
       indices: 
@@ -175,7 +175,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: e08806d683b52514fb92888eabfaf97c
     internalID: 0
     vertices: []
     indices: 

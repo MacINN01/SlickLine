@@ -109,19 +109,19 @@ TextureImporter:
       name: Axe_Down_Landing-Sheet5_0
       rect:
         serializedVersion: 2
-        x: 1
-        y: 0
-        width: 10
-        height: 18
+        x: 0
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a3f9c8f1d10875410800000000000000
+      spriteID: 277348c0758e0be488cc59f8867c9d47
       internalID: 1465781066304102202
       vertices: []
       indices: 
@@ -131,19 +131,19 @@ TextureImporter:
       name: Axe_Down_Landing-Sheet5_1
       rect:
         serializedVersion: 2
-        x: 13
-        y: 0
-        width: 17
-        height: 15
+        x: 16
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a17b5522f55f57770800000000000000
+      spriteID: 2ce43606d74267a40a34f3d0233d1688
       internalID: 8608056051735312154
       vertices: []
       indices: 
@@ -153,20 +153,42 @@ TextureImporter:
       name: Axe_Down_Landing-Sheet5_2
       rect:
         serializedVersion: 2
-        x: 29
-        y: 0
-        width: 32
-        height: 14
+        x: 32
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 64219d0f28eb40510800000000000000
+      spriteID: def7cff636a320248ae383d78f753b8f
       internalID: 1514544844299113030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Axe_Down_Landing-Sheet5_3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 2
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f625ccd1b9984d1438e51f77379f41d1
+      internalID: 1243762924
       vertices: []
       indices: 
       edges: []
@@ -175,7 +197,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: e2a8016649729c542a875428250da67c
     internalID: 0
     vertices: []
     indices: 
@@ -188,6 +210,7 @@ TextureImporter:
       Axe_Down_Landing-Sheet5_0: 1465781066304102202
       Axe_Down_Landing-Sheet5_1: 8608056051735312154
       Axe_Down_Landing-Sheet5_2: 1514544844299113030
+      Axe_Down_Landing-Sheet5_3: 1243762924
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

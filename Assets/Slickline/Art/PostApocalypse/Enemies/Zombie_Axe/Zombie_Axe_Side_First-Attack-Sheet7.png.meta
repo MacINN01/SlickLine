@@ -122,18 +122,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 24
-        height: 19
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5b000d081620bb8a0800000000000000
+      spriteID: ff4b1177462652045a1736d60c3b0ca8
       internalID: -6288429836896567115
       vertices: []
       indices: 
@@ -143,19 +143,19 @@ TextureImporter:
       name: Zombie_Axe_Side_First-Attack-Sheet7_1
       rect:
         serializedVersion: 2
-        x: 25
-        y: 0
-        width: 23
-        height: 19
+        x: 16
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 44b98a115c479e910800000000000000
+      spriteID: ed5d427a62d75e445a47437bc8461b32
       internalID: 1867151910275423044
       vertices: []
       indices: 
@@ -165,19 +165,19 @@ TextureImporter:
       name: Zombie_Axe_Side_First-Attack-Sheet7_2
       rect:
         serializedVersion: 2
-        x: 50
-        y: 0
-        width: 22
-        height: 19
+        x: 32
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8f4805bf3b087cd80800000000000000
+      spriteID: 7028874327fcb2e45acfc4069e2176b3
       internalID: -8230468283492432648
       vertices: []
       indices: 
@@ -187,19 +187,19 @@ TextureImporter:
       name: Zombie_Axe_Side_First-Attack-Sheet7_3
       rect:
         serializedVersion: 2
-        x: 74
-        y: 0
-        width: 21
-        height: 19
+        x: 48
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ff09ec0f94d12cdc0800000000000000
+      spriteID: 1464b0100b392094aac403741a753180
       internalID: -3620298947042569985
       vertices: []
       indices: 
@@ -209,19 +209,19 @@ TextureImporter:
       name: Zombie_Axe_Side_First-Attack-Sheet7_4
       rect:
         serializedVersion: 2
-        x: 99
-        y: 0
-        width: 27
-        height: 19
+        x: 64
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ddf48097a1cf093a0800000000000000
+      spriteID: c4ac06f2ae9f1c04ab139e5d7b993c35
       internalID: -6660546658251026467
       vertices: []
       indices: 
@@ -231,19 +231,19 @@ TextureImporter:
       name: Zombie_Axe_Side_First-Attack-Sheet7_5
       rect:
         serializedVersion: 2
-        x: 125
-        y: 0
-        width: 25
-        height: 17
+        x: 80
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ad627ffe91a8c8650800000000000000
+      spriteID: 923a548cfe1e57d4c912348a6927ce3e
       internalID: 6236511428006061786
       vertices: []
       indices: 
@@ -253,20 +253,86 @@ TextureImporter:
       name: Zombie_Axe_Side_First-Attack-Sheet7_6
       rect:
         serializedVersion: 2
-        x: 150
-        y: 0
-        width: 24
-        height: 18
+        x: 96
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 70d6fd1d53bbe0990800000000000000
+      spriteID: d502726db3025ea47a531264b8f2fdb8
       internalID: -7417785696403886841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Axe_Side_First-Attack-Sheet7_7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 3
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15fc78b15ab486447910cb9680ad961b
+      internalID: 1175884939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Axe_Side_First-Attack-Sheet7_8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 3
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 65f9116943ffa8e45a7b176413692728
+      internalID: -1825969494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Axe_Side_First-Attack-Sheet7_9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 3
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 113966ceea611314c911dcc0b30cc85e
+      internalID: -1931473292
       vertices: []
       indices: 
       edges: []
@@ -275,7 +341,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 36dcd7a7cce9ab64cb1c99cbfb4234c3
     internalID: 0
     vertices: []
     indices: 
@@ -292,6 +358,9 @@ TextureImporter:
       Zombie_Axe_Side_First-Attack-Sheet7_4: -6660546658251026467
       Zombie_Axe_Side_First-Attack-Sheet7_5: 6236511428006061786
       Zombie_Axe_Side_First-Attack-Sheet7_6: -7417785696403886841
+      Zombie_Axe_Side_First-Attack-Sheet7_7: 1175884939
+      Zombie_Axe_Side_First-Attack-Sheet7_8: -1825969494
+      Zombie_Axe_Side_First-Attack-Sheet7_9: -1931473292
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

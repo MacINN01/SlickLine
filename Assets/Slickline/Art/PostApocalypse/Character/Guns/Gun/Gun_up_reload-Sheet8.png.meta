@@ -133,19 +133,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_0
       rect:
         serializedVersion: 2
-        x: 10
+        x: 0
         y: 3
-        width: 11
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 052aa4b199fe6a250800000000000000
+      spriteID: 219a110b47d7870468f1c77fed18e4d7
       internalID: 5955710998110970448
       vertices: []
       indices: 
@@ -155,19 +155,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_1
       rect:
         serializedVersion: 2
-        x: 28
-        y: 1
-        width: 22
-        height: 17
+        x: 16
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 403901407c5fdc7b0800000000000000
+      spriteID: 77f2954c5c924ec448dfad4190c52197
       internalID: -5202231759427562748
       vertices: []
       indices: 
@@ -177,19 +177,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_2
       rect:
         serializedVersion: 2
-        x: 49
+        x: 32
         y: 3
-        width: 6
-        height: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 39013d48036adf380800000000000000
+      spriteID: 6f26fe65bd2733a409ef4ec1cb0addc8
       internalID: -8935803358316130157
       vertices: []
       indices: 
@@ -199,19 +199,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_3
       rect:
         serializedVersion: 2
-        x: 55
-        y: 0
+        x: 48
+        y: 3
         width: 16
-        height: 19
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2bd4ba8bd76156720800000000000000
+      spriteID: 5d974d95828950e41825614018e3af3c
       internalID: 2838699869351923122
       vertices: []
       indices: 
@@ -221,19 +221,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_4
       rect:
         serializedVersion: 2
-        x: 72
-        y: 0
-        width: 6
-        height: 5
+        x: 64
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 0b4f6d04324847650800000000000000
+      spriteID: ae931cd99d980bb44b6eaef0b17aefe4
       internalID: 6229749471506789552
       vertices: []
       indices: 
@@ -243,19 +243,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_5
       rect:
         serializedVersion: 2
-        x: 78
-        y: 0
-        width: 14
-        height: 19
+        x: 80
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 793b97ce16285bf70800000000000000
+      spriteID: 64a226a0ddda7a54db58708f1591023a
       internalID: 9202404770692314007
       vertices: []
       indices: 
@@ -265,19 +265,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_6
       rect:
         serializedVersion: 2
-        x: 94
-        y: 0
-        width: 7
-        height: 7
+        x: 96
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a1d646b45ee6ff7c0800000000000000
+      spriteID: a51846c5c5875264aa990b7c9e1de428
       internalID: -4035384810009236198
       vertices: []
       indices: 
@@ -287,19 +287,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_7
       rect:
         serializedVersion: 2
-        x: 100
+        x: 112
         y: 3
-        width: 8
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 0ca2aab502c17a8c0800000000000000
+      spriteID: b3252b13182c36b4385027a8a9dbbb0f
       internalID: -3988188019710874944
       vertices: []
       indices: 
@@ -309,19 +309,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_8
       rect:
         serializedVersion: 2
-        x: 122
-        y: 2
-        width: 9
-        height: 17
+        x: 128
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 68d6f25bcfddd68e0800000000000000
+      spriteID: 73b1b95a772c766449b1f899b3cb930b
       internalID: -1698457407007527546
       vertices: []
       indices: 
@@ -331,19 +331,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_9
       rect:
         serializedVersion: 2
-        x: 146
-        y: 2
-        width: 8
+        x: 144
+        y: 3
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 29ec433497e7f3380800000000000000
+      spriteID: 7bb8985cd175d5d4f83a9da88bf210b9
       internalID: -8989327271924543854
       vertices: []
       indices: 
@@ -353,19 +353,19 @@ TextureImporter:
       name: Gun_up_reload-Sheet8_10
       rect:
         serializedVersion: 2
-        x: 168
-        y: 2
-        width: 7
-        height: 17
+        x: 160
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 88866147c55f68880800000000000000
+      spriteID: 4b4df8da699fbdf4f8fc0b351961d31d
       internalID: -8608923860238702456
       vertices: []
       indices: 
@@ -375,7 +375,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 4184ce397576d9543b40398955df272a
     internalID: 0
     vertices: []
     indices: 

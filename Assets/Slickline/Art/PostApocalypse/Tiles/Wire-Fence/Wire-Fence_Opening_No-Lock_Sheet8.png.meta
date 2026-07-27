@@ -134,18 +134,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 5
-        width: 18
-        height: 17
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 99a2006bf035da190800000000000000
+      spriteID: 11212edffabf8b84fbff0823900b0169
       internalID: -7949606440295978343
       vertices: []
       indices: 
@@ -155,19 +155,19 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_1
       rect:
         serializedVersion: 2
-        x: 18
-        y: 4
-        width: 10
-        height: 18
+        x: 16
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5374698df2a21ba90800000000000000
+      spriteID: 0a3ea445801dc8c499e77c1a53fee4ec
       internalID: -7300007136005306571
       vertices: []
       indices: 
@@ -177,19 +177,19 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_2
       rect:
         serializedVersion: 2
-        x: 27
-        y: 4
-        width: 9
-        height: 18
+        x: 32
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ce273682e6c37b340800000000000000
+      spriteID: c6377212574891c468c8c98e23daf94d
       internalID: 4879435165100897004
       vertices: []
       indices: 
@@ -199,19 +199,19 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_3
       rect:
         serializedVersion: 2
-        x: 36
-        y: 3
-        width: 10
-        height: 19
+        x: 48
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8356dae4de4fe5be0800000000000000
+      spriteID: 2a20313e2f1c1774baca3708977d56c5
       internalID: -1486481526921272008
       vertices: []
       indices: 
@@ -221,19 +221,19 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_4
       rect:
         serializedVersion: 2
-        x: 45
-        y: 3
-        width: 9
-        height: 19
+        x: 64
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: df6da2ef2565ded60800000000000000
+      spriteID: d0502bce43cee184e97df203efa55d16
       internalID: 7921082234066097917
       vertices: []
       indices: 
@@ -243,19 +243,19 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_5
       rect:
         serializedVersion: 2
-        x: 54
-        y: 0
-        width: 10
-        height: 22
+        x: 80
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1b57a12fab78a02b0800000000000000
+      spriteID: 50a0d1d4f6f565445b4024ffe5d9385b
       internalID: -5617528348195785295
       vertices: []
       indices: 
@@ -265,19 +265,19 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_6
       rect:
         serializedVersion: 2
-        x: 63
-        y: 0
-        width: 9
-        height: 22
+        x: 96
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: b9db6a89b105870c0800000000000000
+      spriteID: 065648a7348632c428fed01fa1c2d6e0
       internalID: -4577820941766705765
       vertices: []
       indices: 
@@ -287,19 +287,19 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_7
       rect:
         serializedVersion: 2
-        x: 72
-        y: 0
-        width: 7
-        height: 22
+        x: 112
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a5cf0b738ddadcd70800000000000000
+      spriteID: bb725827c1f1464448a22529f4891626
       internalID: 9065092769125563482
       vertices: []
       indices: 
@@ -309,64 +309,20 @@ TextureImporter:
       name: Wire-Fence_Opening_No-Lock_Sheet8_8
       rect:
         serializedVersion: 2
-        x: 83
-        y: 0
-        width: 7
-        height: 22
+        x: 128
+        y: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: eab2999a904bb6e50800000000000000
+      spriteID: 5973ea7d7a7101f4f8327fc9ff8bb73d
       internalID: 6803729615666359214
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Wire-Fence_Opening_No-Lock_Sheet8_9
-      rect:
-        serializedVersion: 2
-        x: 89
-        y: 0
-        width: 6
-        height: 22
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: e9e9b0f81fb0b6760800000000000000
-      internalID: 7452063140529544862
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Wire-Fence_Opening_No-Lock_Sheet8_10
-      rect:
-        serializedVersion: 2
-        x: 103
-        y: 0
-        width: 41
-        height: 22
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: b0b01a9c1f137f920800000000000000
-      internalID: 3023940589342231307
       vertices: []
       indices: 
       edges: []
@@ -375,7 +331,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 161812f22d93bf948aba1babc317b40a
     internalID: 0
     vertices: []
     indices: 

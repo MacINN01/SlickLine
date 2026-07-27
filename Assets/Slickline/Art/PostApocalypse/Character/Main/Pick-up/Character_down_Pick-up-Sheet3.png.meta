@@ -111,17 +111,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 13
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: de765545432aff690800000000000000
+      spriteID: e558db4c95b4fff4387ae8f90501f927
       internalID: -7566150503322261523
       vertices: []
       indices: 
@@ -131,42 +131,20 @@ TextureImporter:
       name: Character_down_Pick-up-Sheet3_1
       rect:
         serializedVersion: 2
-        x: 11
+        x: 16
         y: 0
-        width: 14
-        height: 15
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: ff481a9a845e1d020800000000000000
-      internalID: 2364923379592561919
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Character_down_Pick-up-Sheet3_2
-      rect:
-        serializedVersion: 2
-        x: 23
-        y: 0
-        width: 13
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: efb7396cf85a36ed0800000000000000
-      internalID: -2421910137664734210
+      spriteID: 5c791c883d22cea44be6c4a4051cc27b
+      internalID: 2364923379592561919
       vertices: []
       indices: 
       edges: []
@@ -175,7 +153,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 354a9f80170adc7418f9b9e41fad7617
     internalID: 0
     vertices: []
     indices: 

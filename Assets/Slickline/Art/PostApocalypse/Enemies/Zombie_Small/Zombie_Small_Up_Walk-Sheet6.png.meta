@@ -108,17 +108,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 40
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 09cd24a80b88d1150800000000000000
+      spriteID: e82268b07c503c0489c08a1206ae6791
       internalID: 5844978183212031120
       vertices: []
       indices: 
@@ -128,20 +128,64 @@ TextureImporter:
       name: Zombie_Small_Up_Walk-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 38
+        x: 16
         y: 0
-        width: 40
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: bdec6ba7443c785f0800000000000000
+      spriteID: 34c4e4090c27e914790f882c4ac84818
       internalID: -754419713677275429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Small_Up_Walk-Sheet6_2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9af6587bff4b90d47af600d6b9b7cb6c
+      internalID: 285277338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Small_Up_Walk-Sheet6_3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a3b3335391826542b501c0b6bc8af4b
+      internalID: 492934733
       vertices: []
       indices: 
       edges: []
@@ -150,7 +194,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 01afcbbae44cf4e459ab265b32d464f8
     internalID: 0
     vertices: []
     indices: 
@@ -162,6 +206,8 @@ TextureImporter:
     nameFileIdTable:
       Zombie_Small_Up_Walk-Sheet6_0: 5844978183212031120
       Zombie_Small_Up_Walk-Sheet6_1: -754419713677275429
+      Zombie_Small_Up_Walk-Sheet6_2: 285277338
+      Zombie_Small_Up_Walk-Sheet6_3: 492934733
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

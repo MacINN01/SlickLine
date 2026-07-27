@@ -115,19 +115,19 @@ TextureImporter:
       name: Bat_side-left_attack-Sheet4_0
       rect:
         serializedVersion: 2
-        x: 6
-        y: 2
-        width: 6
-        height: 6
+        x: 0
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 4ee6b077a568b2590800000000000000
+      spriteID: f0a2e38d46d85bd449e071c36d0e7d65
       internalID: -7697911414957314332
       vertices: []
       indices: 
@@ -139,17 +139,17 @@ TextureImporter:
         serializedVersion: 2
         x: 16
         y: 0
-        width: 13
-        height: 14
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3d8f546046b2faac0800000000000000
+      spriteID: bd1d03e2ef9ca734f955c72ab256934e
       internalID: -3841804248521770797
       vertices: []
       indices: 
@@ -159,19 +159,19 @@ TextureImporter:
       name: Bat_side-left_attack-Sheet4_2
       rect:
         serializedVersion: 2
-        x: 29
-        y: 1
-        width: 25
-        height: 15
+        x: 32
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 268395da8130d98d0800000000000000
+      spriteID: 88406085418d072409c3828b737ac666
       internalID: -2838108785651140510
       vertices: []
       indices: 
@@ -181,19 +181,19 @@ TextureImporter:
       name: Bat_side-left_attack-Sheet4_3
       rect:
         serializedVersion: 2
-        x: 55
+        x: 48
         y: 0
         width: 16
-        height: 11
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 7da2217ca99f49e50800000000000000
+      spriteID: a7074de19441e7e4ea41f89f6bc09e44
       internalID: 6815346579278539479
       vertices: []
       indices: 
@@ -203,20 +203,64 @@ TextureImporter:
       name: Bat_side-left_attack-Sheet4_4
       rect:
         serializedVersion: 2
-        x: 90
-        y: 1
+        x: 64
+        y: 0
         width: 16
-        height: 13
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f94a23aab7d4a4d40800000000000000
+      spriteID: 37974a8dd9ca74b4d8a138c99b2c42ec
       internalID: 5569349082728801439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bat_side-left_attack-Sheet4_5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91c1a5b2b0d0e794eb788b3e6f04d03f
+      internalID: -180467746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Bat_side-left_attack-Sheet4_6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dfac3ca558aaf9d4e9f001ca19fbfe1a
+      internalID: 989378971
       vertices: []
       indices: 
       edges: []
@@ -225,7 +269,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: bd022bc3f1b398f4c97fa2d2a0cf1be9
     internalID: 0
     vertices: []
     indices: 
@@ -240,6 +284,8 @@ TextureImporter:
       Bat_side-left_attack-Sheet4_2: -2838108785651140510
       Bat_side-left_attack-Sheet4_3: 6815346579278539479
       Bat_side-left_attack-Sheet4_4: 5569349082728801439
+      Bat_side-left_attack-Sheet4_5: -180467746
+      Bat_side-left_attack-Sheet4_6: 989378971
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

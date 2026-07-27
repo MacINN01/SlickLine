@@ -128,18 +128,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 14
-        height: 23
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2e66b6d4b327a9520800000000000000
+      spriteID: d314a0e574939484589d7dca30e9ca12
       internalID: 2709603724844295906
       vertices: []
       indices: 
@@ -149,19 +149,19 @@ TextureImporter:
       name: Zombie_Axe_Up_Second-Attack-Sheet9_1
       rect:
         serializedVersion: 2
-        x: 14
-        y: 0
-        width: 14
-        height: 22
+        x: 16
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 46d075c36af6c35e0800000000000000
+      spriteID: 208db6c855a5c9c4f8033760b90f8c10
       internalID: -1928543780653822620
       vertices: []
       indices: 
@@ -171,19 +171,19 @@ TextureImporter:
       name: Zombie_Axe_Up_Second-Attack-Sheet9_2
       rect:
         serializedVersion: 2
-        x: 28
-        y: 1
-        width: 15
-        height: 20
+        x: 32
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 971c5186f832a4a60800000000000000
+      spriteID: 32e55e014086cd74e989059789a7c2e1
       internalID: 7658973215130501497
       vertices: []
       indices: 
@@ -193,19 +193,19 @@ TextureImporter:
       name: Zombie_Axe_Up_Second-Attack-Sheet9_3
       rect:
         serializedVersion: 2
-        x: 42
-        y: 2
-        width: 15
-        height: 22
+        x: 48
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 4f7ac3cf1e8779c40800000000000000
+      spriteID: c978d85a8909f274c9c291ff92bab4fc
       internalID: 5519012780360640500
       vertices: []
       indices: 
@@ -215,19 +215,19 @@ TextureImporter:
       name: Zombie_Axe_Up_Second-Attack-Sheet9_4
       rect:
         serializedVersion: 2
-        x: 56
-        y: 2
-        width: 13
-        height: 20
+        x: 64
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8e46bf5f323d0cd00800000000000000
+      spriteID: 136265a43b24d5f41929555b9a423946
       internalID: 991024069425718504
       vertices: []
       indices: 
@@ -237,19 +237,19 @@ TextureImporter:
       name: Zombie_Axe_Up_Second-Attack-Sheet9_5
       rect:
         serializedVersion: 2
-        x: 69
-        y: 2
-        width: 15
-        height: 20
+        x: 80
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 387e8c663246c5090800000000000000
+      spriteID: 4e31d25b54bbb4c45a81e1349f325e31
       internalID: -8044444731179473021
       vertices: []
       indices: 
@@ -259,64 +259,20 @@ TextureImporter:
       name: Zombie_Axe_Up_Second-Attack-Sheet9_6
       rect:
         serializedVersion: 2
-        x: 83
-        y: 2
-        width: 15
-        height: 20
+        x: 96
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ee95c38b4993a2680800000000000000
+      spriteID: 1cb87cdd37045e04081eadebcad70d23
       internalID: -8779141212696454674
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Zombie_Axe_Up_Second-Attack-Sheet9_7
-      rect:
-        serializedVersion: 2
-        x: 97
-        y: 2
-        width: 14
-        height: 20
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: d7f796e42b1202780800000000000000
-      internalID: -8709924629631107203
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Zombie_Axe_Up_Second-Attack-Sheet9_8
-      rect:
-        serializedVersion: 2
-        x: 112
-        y: 2
-        width: 12
-        height: 20
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 3bd86029a8abf2140800000000000000
-      internalID: 4697178040688872883
       vertices: []
       indices: 
       edges: []
@@ -325,7 +281,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: a5e731aa4cf55054dbe18bef5a22d4cd
     internalID: 0
     vertices: []
     indices: 

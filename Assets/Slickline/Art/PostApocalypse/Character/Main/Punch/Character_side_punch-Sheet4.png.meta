@@ -113,18 +113,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 2
         width: 16
-        height: 17
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a97fcec2f550ad3e0800000000000000
+      spriteID: 685396a1c113a1d4ba5f76a0fdb17a05
       internalID: -2028302775843227750
       vertices: []
       indices: 
@@ -134,19 +134,19 @@ TextureImporter:
       name: Character_side_punch-Sheet4_1
       rect:
         serializedVersion: 2
-        x: 21
-        y: 0
-        width: 17
+        x: 16
+        y: 2
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 0f41b51c115572470800000000000000
+      spriteID: 25b3cae12896d164ab7efb639281993f
       internalID: 8369751967238132976
       vertices: []
       indices: 
@@ -156,19 +156,19 @@ TextureImporter:
       name: Character_side_punch-Sheet4_2
       rect:
         serializedVersion: 2
-        x: 43
-        y: 0
+        x: 32
+        y: 2
         width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: cd5e07c21c76655a0800000000000000
+      spriteID: b68ad4b93161d5a4887bcbf0734a8a85
       internalID: -6532920130082380324
       vertices: []
       indices: 
@@ -178,20 +178,42 @@ TextureImporter:
       name: Character_side_punch-Sheet4_3
       rect:
         serializedVersion: 2
-        x: 61
-        y: 0
-        width: 13
-        height: 17
+        x: 48
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 9920ede80e3ebef90800000000000000
+      spriteID: 8161aaadd281e274fb793e0dd7342bc5
       internalID: -6923189448542911847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Character_side_punch-Sheet4_4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 2
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f5d5e3720b071114c81bf7bbef24eb60
+      internalID: -1731243407
       vertices: []
       indices: 
       edges: []
@@ -200,7 +222,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: e9367c502a2920d44b6ede329c0fe896
     internalID: 0
     vertices: []
     indices: 
@@ -214,6 +236,7 @@ TextureImporter:
       Character_side_punch-Sheet4_1: 8369751967238132976
       Character_side_punch-Sheet4_2: -6532920130082380324
       Character_side_punch-Sheet4_3: -6923189448542911847
+      Character_side_punch-Sheet4_4: -1731243407
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

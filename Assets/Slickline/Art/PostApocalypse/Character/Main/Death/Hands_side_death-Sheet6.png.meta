@@ -116,18 +116,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 1
-        width: 13
-        height: 6
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c99f87a39738fc720800000000000000
+      spriteID: 2d36a52fbbc8ff640bef8c34490dbc90
       internalID: 2868656044353583516
       vertices: []
       indices: 
@@ -137,19 +137,19 @@ TextureImporter:
       name: Hands_side_death-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 20
-        y: 1
-        width: 14
-        height: 6
+        x: 16
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2ae0abbd6767cb9f0800000000000000
+      spriteID: b38fbfe610fb3f34a9ad053fcb220425
       internalID: -451355609779269982
       vertices: []
       indices: 
@@ -159,19 +159,19 @@ TextureImporter:
       name: Hands_side_death-Sheet6_2
       rect:
         serializedVersion: 2
-        x: 41
+        x: 32
         y: 0
-        width: 14
-        height: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 17676bd7ff7517d90800000000000000
+      spriteID: 5490db525a0953c4581f0a61aedac055
       internalID: -7101798382549174671
       vertices: []
       indices: 
@@ -181,19 +181,19 @@ TextureImporter:
       name: Hands_side_death-Sheet6_3
       rect:
         serializedVersion: 2
-        x: 63
+        x: 48
         y: 0
-        width: 6
-        height: 5
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 807fb6d685250e600800000000000000
+      spriteID: e2ae393c94800564d90c0200ad412ba6
       internalID: 495486498757146376
       vertices: []
       indices: 
@@ -203,20 +203,64 @@ TextureImporter:
       name: Hands_side_death-Sheet6_4
       rect:
         serializedVersion: 2
-        x: 71
+        x: 64
         y: 0
-        width: 43
-        height: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ad516a59d0f305380800000000000000
+      spriteID: c542f0dd33875fe4bb7ab093a1607c1c
       internalID: -8984611929026325030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hands_side_death-Sheet6_5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: feb9787daaf5c0347b9b186cd622839e
+      internalID: 2042968631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hands_side_death-Sheet6_6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb1b6ac7a49320f498bc3a2c9fa05548
+      internalID: -1218296799
       vertices: []
       indices: 
       edges: []
@@ -225,7 +269,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: e91c0d2d214c04345b5dd9b7f87bc1fa
     internalID: 0
     vertices: []
     indices: 
@@ -240,6 +284,8 @@ TextureImporter:
       Hands_side_death-Sheet6_2: -7101798382549174671
       Hands_side_death-Sheet6_3: 495486498757146376
       Hands_side_death-Sheet6_4: -8984611929026325030
+      Hands_side_death-Sheet6_5: 2042968631
+      Hands_side_death-Sheet6_6: -1218296799
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

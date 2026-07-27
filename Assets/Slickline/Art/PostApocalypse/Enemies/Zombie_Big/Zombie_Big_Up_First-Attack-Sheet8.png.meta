@@ -125,18 +125,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 8
         width: 16
-        height: 23
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: fa9b56617b4c763e0800000000000000
+      spriteID: 83704a323da553444aa96f886cf0690a
       internalID: -2060462013864887889
       vertices: []
       indices: 
@@ -146,19 +146,19 @@ TextureImporter:
       name: Zombie_Big_Up_First-Attack-Sheet8_1
       rect:
         serializedVersion: 2
-        x: 17
-        y: 0
-        width: 19
-        height: 24
+        x: 16
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 9d15fcde99d3741d0800000000000000
+      spriteID: 907e97997704ba14faa21efe203deefc
       internalID: -3366654465107078695
       vertices: []
       indices: 
@@ -168,19 +168,19 @@ TextureImporter:
       name: Zombie_Big_Up_First-Attack-Sheet8_2
       rect:
         serializedVersion: 2
-        x: 35
-        y: 0
-        width: 20
-        height: 24
+        x: 32
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ac8dbc196e8606650800000000000000
+      spriteID: d57527262f9eb8046b696a68e53aefdf
       internalID: 6224090024523847882
       vertices: []
       indices: 
@@ -190,19 +190,19 @@ TextureImporter:
       name: Zombie_Big_Up_First-Attack-Sheet8_3
       rect:
         serializedVersion: 2
-        x: 54
-        y: 0
+        x: 48
+        y: 8
         width: 16
-        height: 23
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: cd596750f44da3b50800000000000000
+      spriteID: 0cbc47d8089e0ff46af56061531bcc10
       internalID: 6573800041959822812
       vertices: []
       indices: 
@@ -212,19 +212,19 @@ TextureImporter:
       name: Zombie_Big_Up_First-Attack-Sheet8_4
       rect:
         serializedVersion: 2
-        x: 72
-        y: 0
-        width: 15
-        height: 23
+        x: 64
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: fc459a138c7706ad0800000000000000
+      spriteID: a90a79fcd1f763646a240d626c201d44
       internalID: -2711035273966693169
       vertices: []
       indices: 
@@ -234,19 +234,19 @@ TextureImporter:
       name: Zombie_Big_Up_First-Attack-Sheet8_5
       rect:
         serializedVersion: 2
-        x: 89
-        y: 0
-        width: 19
-        height: 23
+        x: 80
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2ae8ae08ad3526b00800000000000000
+      spriteID: d2847fde30792e64a80d44e87379adb8
       internalID: 820310280065683106
       vertices: []
       indices: 
@@ -256,19 +256,19 @@ TextureImporter:
       name: Zombie_Big_Up_First-Attack-Sheet8_6
       rect:
         serializedVersion: 2
-        x: 107
-        y: 0
-        width: 20
-        height: 23
+        x: 96
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3931578206ac17370800000000000000
+      spriteID: 480af10b468b7cd4b97847c0b01e23af
       internalID: 8318652501074449299
       vertices: []
       indices: 
@@ -278,20 +278,42 @@ TextureImporter:
       name: Zombie_Big_Up_First-Attack-Sheet8_7
       rect:
         serializedVersion: 2
-        x: 125
-        y: 0
-        width: 19
-        height: 23
+        x: 112
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3e6955fa2cb52d580800000000000000
+      spriteID: 42f4fadde0c79ba4cba9df390b50b7e1
       internalID: -8803873429832493341
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Up_First-Attack-Sheet8_8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 8
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 26889ed7dcd90df43a80f4202a2528e7
+      internalID: 1301893226
       vertices: []
       indices: 
       edges: []
@@ -300,7 +322,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 7abb7ba59ea18c34a9775d79806f8080
     internalID: 0
     vertices: []
     indices: 
@@ -318,6 +340,7 @@ TextureImporter:
       Zombie_Big_Up_First-Attack-Sheet8_5: 820310280065683106
       Zombie_Big_Up_First-Attack-Sheet8_6: 8318652501074449299
       Zombie_Big_Up_First-Attack-Sheet8_7: -8803873429832493341
+      Zombie_Big_Up_First-Attack-Sheet8_8: 1301893226
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

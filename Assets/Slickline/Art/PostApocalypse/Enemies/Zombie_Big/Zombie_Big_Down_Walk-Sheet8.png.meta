@@ -122,18 +122,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 32
-        height: 24
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 11f0868f956d91c20800000000000000
+      spriteID: 89d2a6db74ab320479c3d7f90361cb52
       internalID: 3177806693994598161
       vertices: []
       indices: 
@@ -143,19 +143,19 @@ TextureImporter:
       name: Zombie_Big_Down_Walk-Sheet8_1
       rect:
         serializedVersion: 2
-        x: 31
-        y: 0
-        width: 17
-        height: 24
+        x: 16
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ebac474e2a235b460800000000000000
+      spriteID: 398253eea0211024990c73731a26284e
       internalID: 7256762049776372414
       vertices: []
       indices: 
@@ -165,19 +165,19 @@ TextureImporter:
       name: Zombie_Big_Down_Walk-Sheet8_2
       rect:
         serializedVersion: 2
-        x: 47
-        y: 0
-        width: 17
-        height: 24
+        x: 32
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3a91e6216862b9d10800000000000000
+      spriteID: 560ef729b17c2824fa52733145b2c682
       internalID: 2133341205766740387
       vertices: []
       indices: 
@@ -187,19 +187,19 @@ TextureImporter:
       name: Zombie_Big_Down_Walk-Sheet8_3
       rect:
         serializedVersion: 2
-        x: 63
-        y: 0
-        width: 17
-        height: 24
+        x: 48
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2b2298f9ff8c2fd20800000000000000
+      spriteID: 23afafe851a955b4b88f98c3fcdbff71
       internalID: 3310929676289516210
       vertices: []
       indices: 
@@ -209,19 +209,19 @@ TextureImporter:
       name: Zombie_Big_Down_Walk-Sheet8_4
       rect:
         serializedVersion: 2
-        x: 79
-        y: 0
-        width: 17
-        height: 24
+        x: 64
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 92ab891a3e4cbc710800000000000000
+      spriteID: 0ec80c2f93c0ca8409e236e4826e850d
       internalID: 1714680565092366889
       vertices: []
       indices: 
@@ -231,19 +231,19 @@ TextureImporter:
       name: Zombie_Big_Down_Walk-Sheet8_5
       rect:
         serializedVersion: 2
-        x: 95
-        y: 0
-        width: 17
-        height: 24
+        x: 80
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2c4ede9851094f550800000000000000
+      spriteID: cfcc88832d748854e8bc43c1500e41d6
       internalID: 6193733809724056770
       vertices: []
       indices: 
@@ -253,20 +253,42 @@ TextureImporter:
       name: Zombie_Big_Down_Walk-Sheet8_6
       rect:
         serializedVersion: 2
-        x: 111
-        y: 0
-        width: 17
-        height: 24
+        x: 96
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c4b64dbaf2547a1a0800000000000000
+      spriteID: d0e22f159123e614aa135676def40a4b
       internalID: -6798389041443869876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Down_Walk-Sheet8_7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 8
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ac52856b5acb2e4d9174651a361a8aa
+      internalID: 591894279
       vertices: []
       indices: 
       edges: []
@@ -275,7 +297,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: bbbe3b6ce30074745bb9ca963bb199e0
     internalID: 0
     vertices: []
     indices: 
@@ -292,6 +314,7 @@ TextureImporter:
       Zombie_Big_Down_Walk-Sheet8_4: 1714680565092366889
       Zombie_Big_Down_Walk-Sheet8_5: 6193733809724056770
       Zombie_Big_Down_Walk-Sheet8_6: -6798389041443869876
+      Zombie_Big_Down_Walk-Sheet8_7: 591894279
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

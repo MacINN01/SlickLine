@@ -114,17 +114,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 14
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 69158e05ebaac42f0800000000000000
+      spriteID: aee72287297313c469f307999198b0c3
       internalID: -987226483923070570
       vertices: []
       indices: 
@@ -134,19 +134,19 @@ TextureImporter:
       name: Zombie_Small_Down_First-Attack-Sheet4_1
       rect:
         serializedVersion: 2
-        x: 13
+        x: 16
         y: 0
-        width: 14
-        height: 15
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a1bf476ffe86f9e10800000000000000
+      spriteID: e3c61cb5420aad24482b03fb380e4e06
       internalID: 2206597722276166426
       vertices: []
       indices: 
@@ -156,42 +156,20 @@ TextureImporter:
       name: Zombie_Small_Down_First-Attack-Sheet4_2
       rect:
         serializedVersion: 2
-        x: 26
+        x: 32
         y: 0
-        width: 14
-        height: 15
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a23c87b69d1513870800000000000000
-      internalID: 8660793552663003946
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Zombie_Small_Down_First-Attack-Sheet4_3
-      rect:
-        serializedVersion: 2
-        x: 39
-        y: 0
-        width: 13
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 219a9cc1a9daabaa0800000000000000
-      internalID: -6144407864174073582
+      spriteID: b21075b86253fe44ab51bf314c49fadd
+      internalID: 8660793552663003946
       vertices: []
       indices: 
       edges: []
@@ -200,7 +178,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 10bd7b47869adf946b6c1b05da87fb17
     internalID: 0
     vertices: []
     indices: 

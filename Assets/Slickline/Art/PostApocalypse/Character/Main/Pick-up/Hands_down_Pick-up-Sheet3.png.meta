@@ -111,17 +111,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 13
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1ffeb579c430dec60800000000000000
+      spriteID: 01b945a2c142bb6469adcba616165bba
       internalID: 7848933353068425201
       vertices: []
       indices: 
@@ -131,42 +131,20 @@ TextureImporter:
       name: Hands_down_Pick-up-Sheet3_1
       rect:
         serializedVersion: 2
-        x: 14
+        x: 16
         y: 0
-        width: 11
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 63fee89101f956280800000000000000
+      spriteID: ce04737e95cac8348b32d15b1e5c391e
       internalID: -9050652984634052810
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Hands_down_Pick-up-Sheet3_2
-      rect:
-        serializedVersion: 2
-        x: 26
-        y: 0
-        width: 10
-        height: 7
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: f1c6e9dc58fc65c50800000000000000
-      internalID: 6653733673073798175
       vertices: []
       indices: 
       edges: []
@@ -175,7 +153,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 494a120011274dd4fa864008bce22ad6
     internalID: 0
     vertices: []
     indices: 

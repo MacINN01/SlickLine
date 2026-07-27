@@ -115,19 +115,19 @@ TextureImporter:
       name: Axe_Side-left_Landing-Sheet5_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 1
+        x: 0
+        y: 0
         width: 16
-        height: 15
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 269202b07328341d0800000000000000
+      spriteID: 669c75aef8c9f0f44ab12cec8102422c
       internalID: -3367704923421529758
       vertices: []
       indices: 
@@ -137,19 +137,19 @@ TextureImporter:
       name: Axe_Side-left_Landing-Sheet5_1
       rect:
         serializedVersion: 2
-        x: 19
+        x: 16
         y: 0
-        width: 24
-        height: 14
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 59d9685821cbbaa90800000000000000
+      spriteID: 4f9aa41a2a37224439743ad57ded7cf2
       internalID: -7301535583115502187
       vertices: []
       indices: 
@@ -159,19 +159,19 @@ TextureImporter:
       name: Axe_Side-left_Landing-Sheet5_2
       rect:
         serializedVersion: 2
-        x: 43
+        x: 32
         y: 0
-        width: 17
-        height: 13
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d446f3f7c405df300800000000000000
+      spriteID: 47464118c95a54845b30d85cc08c0dca
       internalID: 287474240704177229
       vertices: []
       indices: 
@@ -181,19 +181,19 @@ TextureImporter:
       name: Axe_Side-left_Landing-Sheet5_3
       rect:
         serializedVersion: 2
-        x: 62
-        y: 2
-        width: 15
-        height: 11
+        x: 48
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1e859d6bece5e8430800000000000000
+      spriteID: c7d269523513b23499e3084409415960
       internalID: 3787068578589137121
       vertices: []
       indices: 
@@ -203,19 +203,19 @@ TextureImporter:
       name: Axe_Side-left_Landing-Sheet5_4
       rect:
         serializedVersion: 2
-        x: 81
-        y: 2
-        width: 14
-        height: 11
+        x: 64
+        y: 0
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 52248fa6972087090800000000000000
+      spriteID: 99c69119fc8f84e499ffd7d82b31dabc
       internalID: -8036670814533696987
       vertices: []
       indices: 
@@ -225,7 +225,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: e168c4f093f49cd48bf314a7d36c9d92
     internalID: 0
     vertices: []
     indices: 

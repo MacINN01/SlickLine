@@ -122,18 +122,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 18
-        height: 23
+        y: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1b16f2c576c6ea640800000000000000
+      spriteID: 1796afb43a27a75458323398c747251b
       internalID: 5093127419786650033
       vertices: []
       indices: 
@@ -143,19 +143,19 @@ TextureImporter:
       name: Zombie_Big_Side_First-Death-Sheet7_1
       rect:
         serializedVersion: 2
-        x: 28
-        y: 0
-        width: 20
-        height: 22
+        x: 16
+        y: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d1143c63aa26fadf0800000000000000
+      spriteID: 2a2821bc34ed6524ca39aa101b057bc1
       internalID: -166806177986690787
       vertices: []
       indices: 
@@ -165,19 +165,19 @@ TextureImporter:
       name: Zombie_Big_Side_First-Death-Sheet7_2
       rect:
         serializedVersion: 2
-        x: 58
-        y: 0
-        width: 18
-        height: 21
+        x: 32
+        y: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5c5b4e3767a47e460800000000000000
+      spriteID: 099b3321d7d51794ea68808238aa4fe3
       internalID: 7270861996023920069
       vertices: []
       indices: 
@@ -187,19 +187,19 @@ TextureImporter:
       name: Zombie_Big_Side_First-Death-Sheet7_3
       rect:
         serializedVersion: 2
-        x: 87
-        y: 0
-        width: 19
-        height: 21
+        x: 48
+        y: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 4d5f8027850dde9e0800000000000000
+      spriteID: 735822d6af69ae147977ace13a2cb559
       internalID: -1590386015103027756
       vertices: []
       indices: 
@@ -209,19 +209,19 @@ TextureImporter:
       name: Zombie_Big_Side_First-Death-Sheet7_4
       rect:
         serializedVersion: 2
-        x: 117
-        y: 0
-        width: 23
-        height: 19
+        x: 64
+        y: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c88d97532b318ff50800000000000000
+      spriteID: 7e0f0670cf15b1e4cbfeb77f0a85d5b4
       internalID: 6915298883949680780
       vertices: []
       indices: 
@@ -231,19 +231,19 @@ TextureImporter:
       name: Zombie_Big_Side_First-Death-Sheet7_5
       rect:
         serializedVersion: 2
-        x: 147
-        y: 0
-        width: 28
-        height: 9
+        x: 80
+        y: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: bcd6c317508a23b90800000000000000
+      spriteID: 1d30e1dac02f54f4e94633bae211f1a6
       internalID: -7263558507667100213
       vertices: []
       indices: 
@@ -253,20 +253,130 @@ TextureImporter:
       name: Zombie_Big_Side_First-Death-Sheet7_6
       rect:
         serializedVersion: 2
-        x: 177
-        y: 0
-        width: 26
-        height: 10
+        x: 96
+        y: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 21a6918b9f6da6800800000000000000
+      spriteID: 835837976f2a5ab4aa0a6e17290936ab
       internalID: 606533467858627090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Side_First-Death-Sheet7_7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 7
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82062276768665944bbae4957b6e055e
+      internalID: -69430884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Side_First-Death-Sheet7_8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 7
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d206222675447f4aa12fab539597c23
+      internalID: -1467021219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Side_First-Death-Sheet7_9
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 7
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5697b1c658943ca4497f3c918aec5794
+      internalID: -1362532888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Side_First-Death-Sheet7_10
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 7
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a6e4e592fc326a44abfb92e6b598c00
+      internalID: 1861911552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Side_First-Death-Sheet7_11
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 7
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3848482064729cc4d841ab9c13ae491b
+      internalID: -2077472943
       vertices: []
       indices: 
       edges: []
@@ -275,7 +385,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 78383e307b288734885db835177c260c
     internalID: 0
     vertices: []
     indices: 
@@ -287,11 +397,16 @@ TextureImporter:
     nameFileIdTable:
       Zombie_Big_Side_First-Death-Sheet7_0: 5093127419786650033
       Zombie_Big_Side_First-Death-Sheet7_1: -166806177986690787
+      Zombie_Big_Side_First-Death-Sheet7_10: 1861911552
+      Zombie_Big_Side_First-Death-Sheet7_11: -2077472943
       Zombie_Big_Side_First-Death-Sheet7_2: 7270861996023920069
       Zombie_Big_Side_First-Death-Sheet7_3: -1590386015103027756
       Zombie_Big_Side_First-Death-Sheet7_4: 6915298883949680780
       Zombie_Big_Side_First-Death-Sheet7_5: -7263558507667100213
       Zombie_Big_Side_First-Death-Sheet7_6: 606533467858627090
+      Zombie_Big_Side_First-Death-Sheet7_7: -69430884
+      Zombie_Big_Side_First-Death-Sheet7_8: -1467021219
+      Zombie_Big_Side_First-Death-Sheet7_9: -1362532888
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

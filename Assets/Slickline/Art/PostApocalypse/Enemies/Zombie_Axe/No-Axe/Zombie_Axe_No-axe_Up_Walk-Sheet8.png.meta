@@ -125,18 +125,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 12
-        height: 20
+        y: 4
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 54d9a0169a9d093b0800000000000000
+      spriteID: d1dead82e832b3d4d9d4684ba1bac726
       internalID: -5507663022773330619
       vertices: []
       indices: 
@@ -146,19 +146,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Up_Walk-Sheet8_1
       rect:
         serializedVersion: 2
-        x: 10
-        y: 0
-        width: 13
-        height: 19
+        x: 16
+        y: 4
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2278a261efb169db0800000000000000
+      spriteID: 9fa499983521fcc4781096dd60a83ecc
       internalID: -4785606775927044318
       vertices: []
       indices: 
@@ -168,19 +168,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Up_Walk-Sheet8_2
       rect:
         serializedVersion: 2
-        x: 21
-        y: 0
-        width: 13
-        height: 19
+        x: 32
+        y: 4
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ed7b426537d9d5b40800000000000000
+      spriteID: 7bf3550150e120e409abfc4ef0e0b1ea
       internalID: 5430669844370733022
       vertices: []
       indices: 
@@ -190,19 +190,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Up_Walk-Sheet8_3
       rect:
         serializedVersion: 2
-        x: 32
-        y: 0
-        width: 13
-        height: 20
+        x: 48
+        y: 4
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d74784e484dd3de90800000000000000
+      spriteID: 5d840a7167a331647b6e8240a134f2aa
       internalID: -7002009693010234243
       vertices: []
       indices: 
@@ -212,86 +212,20 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Up_Walk-Sheet8_4
       rect:
         serializedVersion: 2
-        x: 43
-        y: 0
-        width: 13
-        height: 20
+        x: 64
+        y: 4
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c18852b42641de790800000000000000
+      spriteID: 8a51eddfa608b384dbdd110edbeecfe1
       internalID: -7499315392101906404
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Zombie_Axe_No-axe_Up_Walk-Sheet8_5
-      rect:
-        serializedVersion: 2
-        x: 54
-        y: 0
-        width: 13
-        height: 19
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 6641c874c94a2e830800000000000000
-      internalID: 4099019601982788710
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Zombie_Axe_No-axe_Up_Walk-Sheet8_6
-      rect:
-        serializedVersion: 2
-        x: 65
-        y: 0
-        width: 13
-        height: 19
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 279ad7a1a204551b0800000000000000
-      internalID: -5668554006398654094
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Zombie_Axe_No-axe_Up_Walk-Sheet8_7
-      rect:
-        serializedVersion: 2
-        x: 76
-        y: 0
-        width: 12
-        height: 20
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 215bc1d227cf663b0800000000000000
-      internalID: -5519446725982636782
       vertices: []
       indices: 
       edges: []
@@ -300,7 +234,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 4f69d1d2c6d8111468f8cad814fde3dc
     internalID: 0
     vertices: []
     indices: 

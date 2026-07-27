@@ -121,19 +121,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_0
       rect:
         serializedVersion: 2
-        x: 4
-        y: 0
-        width: 17
-        height: 19
+        x: 0
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e54d5a7254214a0d0800000000000000
+      spriteID: 5b2593f43754bda4296d4b430f6f0cdc
       internalID: -3412582529412770722
       vertices: []
       indices: 
@@ -143,19 +143,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_1
       rect:
         serializedVersion: 2
-        x: 26
-        y: 0
-        width: 18
-        height: 19
+        x: 16
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 75f16ed1af478e570800000000000000
+      spriteID: 130e18bee70690d479709f4cd0c1f141
       internalID: 8496169314626707287
       vertices: []
       indices: 
@@ -165,19 +165,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_2
       rect:
         serializedVersion: 2
-        x: 48
-        y: 0
-        width: 17
-        height: 19
+        x: 32
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: bbdb82a78ef6ab000800000000000000
+      spriteID: 0c7d80114ade99f4b910cc38a37067b6
       internalID: 52477389940768187
       vertices: []
       indices: 
@@ -187,19 +187,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_3
       rect:
         serializedVersion: 2
-        x: 69
-        y: 0
-        width: 18
-        height: 19
+        x: 48
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: bf9cd6d576053ef20800000000000000
+      spriteID: 04357e386f5db6a43b674a9c0262e042
       internalID: 3450690144375261691
       vertices: []
       indices: 
@@ -209,19 +209,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_4
       rect:
         serializedVersion: 2
-        x: 87
-        y: 0
-        width: 24
-        height: 7
+        x: 64
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a2309321f0d8e7160800000000000000
+      spriteID: 0fa9dc6d7210b9a459dc6f4545d13606
       internalID: 7025207564614304554
       vertices: []
       indices: 
@@ -231,19 +231,19 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_5
       rect:
         serializedVersion: 2
-        x: 110
-        y: 0
-        width: 23
-        height: 8
+        x: 80
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 260feb37317b47c60800000000000000
+      spriteID: b97535c56a339314f988b9464e6996cd
       internalID: 7815072547568808034
       vertices: []
       indices: 
@@ -253,20 +253,64 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_6
       rect:
         serializedVersion: 2
-        x: 132
-        y: 0
-        width: 22
-        height: 8
+        x: 96
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 48bbbd696f4ff6f30800000000000000
+      spriteID: 785091edc13163b49a616eb30de3c32f
       internalID: 4571141486734457732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 3
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a2873e4a30ec6842b48d47dd3be85e9
+      internalID: 705161317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_8
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 3
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 92828832c40c96e47a250e5a4ae1cf27
+      internalID: 516900638
       vertices: []
       indices: 
       edges: []
@@ -275,7 +319,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 347481c2c3d939a4ab3344d08c1dae2d
     internalID: 0
     vertices: []
     indices: 
@@ -292,6 +336,8 @@ TextureImporter:
       Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_4: 7025207564614304554
       Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_5: 7815072547568808034
       Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_6: 4571141486734457732
+      Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_7: 705161317
+      Zombie_Axe_No-axe_Side-left_Second-Death-Sheet7_8: 516900638
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

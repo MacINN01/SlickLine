@@ -108,17 +108,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 23
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 6d78a3ea68e73d890800000000000000
+      spriteID: 296105bef911aac42a621c6bf18647ec
       internalID: -7434459442944768042
       vertices: []
       indices: 
@@ -128,19 +128,19 @@ TextureImporter:
       name: Character_side_Pick-up-Sheet3_1
       rect:
         serializedVersion: 2
-        x: 21
+        x: 16
         y: 0
-        width: 12
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f820c8bdf53d7a570800000000000000
+      spriteID: b6f6be577473b9545b8feef64c5e3bee
       internalID: 8477977232206987919
       vertices: []
       indices: 
@@ -150,7 +150,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5573af8f7fa2eae4db2b62d8f7dbafdf
     internalID: 0
     vertices: []
     indices: 

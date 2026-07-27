@@ -113,18 +113,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 12
-        height: 6
+        y: 1
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: cc2aa529ac8d611f0800000000000000
+      spriteID: 0fd140778fb45484db9ebbb465196cc6
       internalID: -1074433096530877748
       vertices: []
       indices: 
@@ -134,19 +134,19 @@ TextureImporter:
       name: Hands_Up_punch-Sheet4_1
       rect:
         serializedVersion: 2
-        x: 11
-        y: 0
-        width: 6
-        height: 6
+        x: 16
+        y: 1
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 54a7f7c00d9594bf0800000000000000
+      spriteID: 375493c9ee19a604a9f4526293c4042c
       internalID: -339641546792011195
       vertices: []
       indices: 
@@ -156,42 +156,20 @@ TextureImporter:
       name: Hands_Up_punch-Sheet4_2
       rect:
         serializedVersion: 2
-        x: 13
+        x: 32
         y: 1
-        width: 35
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: b4357e11e166b5880800000000000000
+      spriteID: ba032eb00ff4b9441bb37d048f3ecec4
       internalID: -8621184782335257781
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Hands_Up_punch-Sheet4_3
-      rect:
-        serializedVersion: 2
-        x: 24
-        y: 0
-        width: 6
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 77d1f59b025a9f550800000000000000
-      internalID: 6195164322392382839
       vertices: []
       indices: 
       edges: []
@@ -200,7 +178,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: c414dd45a30bab2409cf54e38446b906
     internalID: 0
     vertices: []
     indices: 

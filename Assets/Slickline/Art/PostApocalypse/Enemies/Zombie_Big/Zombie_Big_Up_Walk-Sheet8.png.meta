@@ -113,18 +113,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
+        y: 8
         width: 16
-        height: 24
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: aae0391f06aafb870800000000000000
+      spriteID: 135ae2580e4049941afa1eca7a01083a
       internalID: 8700860338449616554
       vertices: []
       indices: 
@@ -134,19 +134,19 @@ TextureImporter:
       name: Zombie_Big_Up_Walk-Sheet8_1
       rect:
         serializedVersion: 2
-        x: 15
-        y: 0
-        width: 17
-        height: 24
+        x: 16
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2a8cca57ae50eec20800000000000000
+      spriteID: 490bdd46cf728624c8bb990aa5095529
       internalID: 3237531686680709282
       vertices: []
       indices: 
@@ -157,18 +157,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 32
-        y: 0
-        width: 17
-        height: 24
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 9f2bc52afeb325a70800000000000000
+      spriteID: b1bfe563ffbdc2c41ab1a8096cadf040
       internalID: 8814173321124688633
       vertices: []
       indices: 
@@ -179,19 +179,107 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 0
-        width: 80
-        height: 24
+        y: 8
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5288aabe48508e090800000000000000
+      spriteID: f939f8285fe434048b7dde55c70bf7cb
       internalID: -8005142269203412955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Up_Walk-Sheet8_4
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 8
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c3f5895d2784b944db6bb97656d05888
+      internalID: -2047356422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Up_Walk-Sheet8_5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 8
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 642f7d7f280067345adad28cd03bb586
+      internalID: 792986216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Up_Walk-Sheet8_6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 8
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 214588f841fe3904c86782aa82a7e50d
+      internalID: 796171594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Big_Up_Walk-Sheet8_7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 8
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8844ec187f6cecc4cb4166467274711e
+      internalID: 455484484
       vertices: []
       indices: 
       edges: []
@@ -200,7 +288,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: da7270732276c5a4daba2daf685470c9
     internalID: 0
     vertices: []
     indices: 
@@ -214,6 +302,10 @@ TextureImporter:
       Zombie_Big_Up_Walk-Sheet8_1: 3237531686680709282
       Zombie_Big_Up_Walk-Sheet8_2: 8814173321124688633
       Zombie_Big_Up_Walk-Sheet8_3: -8005142269203412955
+      Zombie_Big_Up_Walk-Sheet8_4: -2047356422
+      Zombie_Big_Up_Walk-Sheet8_5: 792986216
+      Zombie_Big_Up_Walk-Sheet8_6: 796171594
+      Zombie_Big_Up_Walk-Sheet8_7: 455484484
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

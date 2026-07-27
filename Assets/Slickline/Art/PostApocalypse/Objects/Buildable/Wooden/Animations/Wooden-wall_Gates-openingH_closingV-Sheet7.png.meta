@@ -116,18 +116,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 7
-        width: 32
-        height: 18
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 71cfe7eb63073f050800000000000000
+      spriteID: 496bdb2f3c62a7441861bdbf6c6ba157
       internalID: 5833129322801462295
       vertices: []
       indices: 
@@ -137,19 +137,19 @@ TextureImporter:
       name: Wooden-wall_Gates-openingH_closingV-Sheet7_1
       rect:
         serializedVersion: 2
-        x: 31
-        y: 5
-        width: 15
-        height: 20
+        x: 16
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: bcbe07eda669fa9d0800000000000000
+      spriteID: ea14e8555d170d04492e9d02ffc57061
       internalID: -2760822660812182581
       vertices: []
       indices: 
@@ -159,19 +159,19 @@ TextureImporter:
       name: Wooden-wall_Gates-openingH_closingV-Sheet7_2
       rect:
         serializedVersion: 2
-        x: 47
-        y: 2
-        width: 12
-        height: 23
+        x: 32
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 51b42f155f61668d0800000000000000
+      spriteID: 0d91a6164e4d21a4d907aebd7a53fae3
       internalID: -2853568070994998507
       vertices: []
       indices: 
@@ -181,19 +181,19 @@ TextureImporter:
       name: Wooden-wall_Gates-openingH_closingV-Sheet7_3
       rect:
         serializedVersion: 2
-        x: 63
-        y: 0
-        width: 7
-        height: 24
+        x: 48
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: bff1a5c48a13f2570800000000000000
+      spriteID: d4736fc947abbef4cbe5e8eb20708c88
       internalID: 8444022425248210939
       vertices: []
       indices: 
@@ -203,20 +203,64 @@ TextureImporter:
       name: Wooden-wall_Gates-openingH_closingV-Sheet7_4
       rect:
         serializedVersion: 2
-        x: 79
-        y: 0
-        width: 21
-        height: 24
+        x: 64
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: dc03091f930bb7c30800000000000000
+      spriteID: 970575fdf8b99fa458b72dd2e283ece5
       internalID: 4358270827323470029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Wooden-wall_Gates-openingH_closingV-Sheet7_5
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 9
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2963a2f84ed8a1e4dbf0bf9d0baeeb0e
+      internalID: -1445752001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Wooden-wall_Gates-openingH_closingV-Sheet7_6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 9
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa192985281b60a48af1bbd3871c9941
+      internalID: -837630960
       vertices: []
       indices: 
       edges: []
@@ -225,7 +269,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: f3c3c39396c9f5f4196332000054817f
     internalID: 0
     vertices: []
     indices: 
@@ -240,6 +284,8 @@ TextureImporter:
       Wooden-wall_Gates-openingH_closingV-Sheet7_2: -2853568070994998507
       Wooden-wall_Gates-openingH_closingV-Sheet7_3: 8444022425248210939
       Wooden-wall_Gates-openingH_closingV-Sheet7_4: 4358270827323470029
+      Wooden-wall_Gates-openingH_closingV-Sheet7_5: -1445752001
+      Wooden-wall_Gates-openingH_closingV-Sheet7_6: -837630960
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

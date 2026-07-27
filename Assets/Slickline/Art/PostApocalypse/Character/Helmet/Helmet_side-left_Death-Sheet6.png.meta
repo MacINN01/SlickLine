@@ -118,19 +118,19 @@ TextureImporter:
       name: Helmet_side-left_Death-Sheet6_0
       rect:
         serializedVersion: 2
-        x: 10
-        y: 10
-        width: 12
-        height: 8
+        x: 0
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d2b376d4615b46ab0800000000000000
+      spriteID: 38019da49b49c5f47ad33798cefbaf8a
       internalID: -5015684977591370963
       vertices: []
       indices: 
@@ -140,19 +140,19 @@ TextureImporter:
       name: Helmet_side-left_Death-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 31
-        y: 8
-        width: 12
-        height: 9
+        x: 16
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 32302f0f0a919be40800000000000000
+      spriteID: 1e675f3984b67e247bc25a19120b6930
       internalID: 5672593384677704483
       vertices: []
       indices: 
@@ -162,19 +162,19 @@ TextureImporter:
       name: Helmet_side-left_Death-Sheet6_2
       rect:
         serializedVersion: 2
-        x: 52
-        y: 9
-        width: 12
-        height: 9
+        x: 32
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 36ed82f210f10f5b0800000000000000
+      spriteID: 87fbe6d46f45fc54aa507ff6a0fbceec
       internalID: -5336731468487401885
       vertices: []
       indices: 
@@ -184,19 +184,19 @@ TextureImporter:
       name: Helmet_side-left_Death-Sheet6_3
       rect:
         serializedVersion: 2
-        x: 71
-        y: 8
-        width: 12
-        height: 9
+        x: 48
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: b05ffa677fed950a0800000000000000
+      spriteID: e384ce7c452124941937633e5655f415
       internalID: -6892232600284302069
       vertices: []
       indices: 
@@ -206,19 +206,19 @@ TextureImporter:
       name: Helmet_side-left_Death-Sheet6_4
       rect:
         serializedVersion: 2
-        x: 83
-        y: 0
-        width: 10
-        height: 10
+        x: 64
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 216a37f472e62ee10800000000000000
+      spriteID: 7a3fd17619e35894db85d211ef935339
       internalID: 2225462280990205458
       vertices: []
       indices: 
@@ -228,20 +228,42 @@ TextureImporter:
       name: Helmet_side-left_Death-Sheet6_5
       rect:
         serializedVersion: 2
-        x: 104
-        y: 0
-        width: 9
-        height: 10
+        x: 80
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 7700e0a03e86d1f90800000000000000
+      spriteID: c8abde947d9299746a78748899f897ab
       internalID: -6981308523018846089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Helmet_side-left_Death-Sheet6_6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 2
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7f3c9279205293f4a9aaec16a7cefdd0
+      internalID: 1934761561
       vertices: []
       indices: 
       edges: []
@@ -250,7 +272,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 4a79adcd1f3395c4eb811c1f0f9146bc
     internalID: 0
     vertices: []
     indices: 
@@ -266,6 +288,7 @@ TextureImporter:
       Helmet_side-left_Death-Sheet6_3: -6892232600284302069
       Helmet_side-left_Death-Sheet6_4: 2225462280990205458
       Helmet_side-left_Death-Sheet6_5: -6981308523018846089
+      Helmet_side-left_Death-Sheet6_6: 1934761561
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

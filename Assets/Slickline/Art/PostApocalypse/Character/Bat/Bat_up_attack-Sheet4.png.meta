@@ -121,19 +121,19 @@ TextureImporter:
       name: Bat_up_attack-Sheet4_0
       rect:
         serializedVersion: 2
-        x: 1
-        y: 0
-        width: 19
-        height: 9
+        x: 0
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 1cfa433b977cfa490800000000000000
+      spriteID: d6c78616fed9a4048bb6a427978ff860
       internalID: -7732742709660307519
       vertices: []
       indices: 
@@ -143,19 +143,19 @@ TextureImporter:
       name: Bat_up_attack-Sheet4_1
       rect:
         serializedVersion: 2
-        x: 20
-        y: 3
-        width: 6
-        height: 6
+        x: 16
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 89a7ce0e84e067a90800000000000000
+      spriteID: e12fe87d20b61cf4e91eb8b683494b17
       internalID: -7316644838442763624
       vertices: []
       indices: 
@@ -165,19 +165,19 @@ TextureImporter:
       name: Bat_up_attack-Sheet4_2
       rect:
         serializedVersion: 2
-        x: 28
-        y: 0
-        width: 13
-        height: 25
+        x: 32
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 697a5fd8149f67750800000000000000
+      spriteID: a5dc2dcb22eec6945bafcdcf655bee22
       internalID: 6302498788501464982
       vertices: []
       indices: 
@@ -187,19 +187,19 @@ TextureImporter:
       name: Bat_up_attack-Sheet4_3
       rect:
         serializedVersion: 2
-        x: 39
-        y: 2
-        width: 6
-        height: 6
+        x: 48
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 4f1604dedf341fce0800000000000000
+      spriteID: b7efaa07d52f8404ca2d199a9b8f6639
       internalID: -1373241653485084172
       vertices: []
       indices: 
@@ -209,64 +209,20 @@ TextureImporter:
       name: Bat_up_attack-Sheet4_4
       rect:
         serializedVersion: 2
-        x: 47
-        y: 8
-        width: 12
-        height: 17
+        x: 64
+        y: 9
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3da6448ee936be710800000000000000
+      spriteID: 7ddfd7d4ffbb2294a85428866976fea6
       internalID: 1723580816552127187
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Bat_up_attack-Sheet4_5
-      rect:
-        serializedVersion: 2
-        x: 60
-        y: 4
-        width: 6
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 6af33cfb34ff0a8d0800000000000000
-      internalID: -2836987098798276698
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Bat_up_attack-Sheet4_6
-      rect:
-        serializedVersion: 2
-        x: 70
-        y: 5
-        width: 10
-        height: 14
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: f31760e231f06deb0800000000000000
-      internalID: -4695548986436193985
       vertices: []
       indices: 
       edges: []
@@ -275,7 +231,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: f69c6a4d1d3e1ba4c815a03bfc6906e7
     internalID: 0
     vertices: []
     indices: 

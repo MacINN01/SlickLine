@@ -110,18 +110,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 1
-        width: 12
-        height: 20
+        y: 5
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 5beb8d417f8cff400800000000000000
+      spriteID: e3e53ed48b10ec943915679d64fb2c4b
       internalID: 360227458745155253
       vertices: []
       indices: 
@@ -131,42 +131,20 @@ TextureImporter:
       name: Zombie_Axe_No-axe_Up_Taking-Axe-Sheet3_1
       rect:
         serializedVersion: 2
-        x: 12
-        y: 1
-        width: 13
-        height: 19
+        x: 16
+        y: 5
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e0713c6d5851e7ef0800000000000000
+      spriteID: a8dc5b707120a664dab522a38a6edcc8
       internalID: -108625676432369906
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Zombie_Axe_No-axe_Up_Taking-Axe-Sheet3_2
-      rect:
-        serializedVersion: 2
-        x: 25
-        y: 0
-        width: 14
-        height: 21
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: bb8bca493c30dac50800000000000000
-      internalID: 6677997961008167099
       vertices: []
       indices: 
       edges: []
@@ -175,7 +153,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 194130432163c774da211a177cb5c8d9
     internalID: 0
     vertices: []
     indices: 

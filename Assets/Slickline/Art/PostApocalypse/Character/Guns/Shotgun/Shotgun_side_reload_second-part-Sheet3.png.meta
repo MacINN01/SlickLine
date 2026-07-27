@@ -108,17 +108,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 20
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: bb4287a4bc4091300800000000000000
+      spriteID: 52f67fd9868091940a50b32308608c5b
       internalID: 223214927705810107
       vertices: []
       indices: 
@@ -128,19 +128,19 @@ TextureImporter:
       name: Shotgun_side_reload_second-part-Sheet3_1
       rect:
         serializedVersion: 2
-        x: 21
+        x: 16
         y: 0
-        width: 11
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a239c055f73bec5b0800000000000000
+      spriteID: 127a2dd258dda594daae1abf3932a89c
       internalID: -5346138348173094102
       vertices: []
       indices: 
@@ -150,7 +150,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 1e0a5bcf24df1404bb6bafa3a825ca3b
     internalID: 0
     vertices: []
     indices: 

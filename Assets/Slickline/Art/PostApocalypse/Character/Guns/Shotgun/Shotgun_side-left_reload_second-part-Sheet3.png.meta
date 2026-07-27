@@ -111,17 +111,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 12
-        height: 15
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: aaba2d8e0eb48bdf0800000000000000
+      spriteID: 4c2e858dfad63784c9bad03bb47b6956
       internalID: -164297957048144982
       vertices: []
       indices: 
@@ -131,42 +131,20 @@ TextureImporter:
       name: Shotgun_side-left_reload_second-part-Sheet3_1
       rect:
         serializedVersion: 2
-        x: 13
-        y: 1
-        width: 10
-        height: 15
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 355b3668b1bc3d720800000000000000
-      internalID: 2869860706644374867
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Shotgun_side-left_reload_second-part-Sheet3_2
-      rect:
-        serializedVersion: 2
-        x: 23
+        x: 16
         y: 0
-        width: 10
+        width: 16
         height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3804e2e5f21b03290800000000000000
-      internalID: -7912629728288292733
+      spriteID: e0b127fbe28b01b4b928c5a8fe9f6ce5
+      internalID: 2869860706644374867
       vertices: []
       indices: 
       edges: []
@@ -175,7 +153,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: a808397c839fc4c419f5681d095dbebb
     internalID: 0
     vertices: []
     indices: 

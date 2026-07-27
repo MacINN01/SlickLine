@@ -119,18 +119,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 23
-        height: 18
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: eba54aba1c8cdbcb0800000000000000
+      spriteID: 80eb23c8fc1e56f4fa8ce44046dcdbf0
       internalID: -4846496889846867266
       vertices: []
       indices: 
@@ -140,19 +140,19 @@ TextureImporter:
       name: Zombie_Axe_Side_Idle-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 21
-        y: 0
-        width: 24
-        height: 18
+        x: 16
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 147c2c297a734b910800000000000000
+      spriteID: f8d4f3745c9a4d6409282b4b578f9ac8
       internalID: 1852166539617421121
       vertices: []
       indices: 
@@ -162,19 +162,19 @@ TextureImporter:
       name: Zombie_Axe_Side_Idle-Sheet6_2
       rect:
         serializedVersion: 2
-        x: 43
-        y: 0
-        width: 24
-        height: 18
+        x: 32
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8cc8a66a483be38e0800000000000000
+      spriteID: c9c34733750ce794d9761391f5afc91e
       internalID: -1711733426045154104
       vertices: []
       indices: 
@@ -184,19 +184,19 @@ TextureImporter:
       name: Zombie_Axe_Side_Idle-Sheet6_3
       rect:
         serializedVersion: 2
-        x: 65
-        y: 0
-        width: 24
-        height: 18
+        x: 48
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: df9e9a350916c4700800000000000000
+      spriteID: 5ee68f03c4da96742be833b19bf13246
       internalID: 525902529002334717
       vertices: []
       indices: 
@@ -206,19 +206,19 @@ TextureImporter:
       name: Zombie_Axe_Side_Idle-Sheet6_4
       rect:
         serializedVersion: 2
-        x: 87
-        y: 0
-        width: 24
-        height: 18
+        x: 64
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c025d32445f0f34b0800000000000000
+      spriteID: 443b25f8836dc264eb7f7fa5b6c55647
       internalID: -5458627368786767348
       vertices: []
       indices: 
@@ -228,20 +228,64 @@ TextureImporter:
       name: Zombie_Axe_Side_Idle-Sheet6_5
       rect:
         serializedVersion: 2
-        x: 109
-        y: 0
-        width: 23
-        height: 18
+        x: 80
+        y: 2
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2f2fdac788fac3fc0800000000000000
+      spriteID: 6ae80018c42ae10458c4fb5a31dd8ffd
       internalID: -3513740608513641742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Axe_Side_Idle-Sheet6_6
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 2
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68fbfe60e68ab1c48b465a94d081b03d
+      internalID: 543410613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Zombie_Axe_Side_Idle-Sheet6_7
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 2
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e8a9b74e77134cb41a416824c0d283cc
+      internalID: 547259248
       vertices: []
       indices: 
       edges: []
@@ -250,7 +294,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: d23c74459eac904469f3cc66d741e95f
     internalID: 0
     vertices: []
     indices: 
@@ -266,6 +310,8 @@ TextureImporter:
       Zombie_Axe_Side_Idle-Sheet6_3: 525902529002334717
       Zombie_Axe_Side_Idle-Sheet6_4: -5458627368786767348
       Zombie_Axe_Side_Idle-Sheet6_5: -3513740608513641742
+      Zombie_Axe_Side_Idle-Sheet6_6: 543410613
+      Zombie_Axe_Side_Idle-Sheet6_7: 547259248
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

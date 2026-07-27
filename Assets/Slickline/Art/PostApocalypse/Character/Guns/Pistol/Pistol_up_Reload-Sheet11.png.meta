@@ -151,19 +151,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_0
       rect:
         serializedVersion: 2
-        x: 10
-        y: 7
-        width: 8
-        height: 11
+        x: 0
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 896b89c03fa28ca90800000000000000
+      spriteID: ed376527e5c78c043972b2295d912db7
       internalID: -7293532373149763944
       vertices: []
       indices: 
@@ -173,19 +173,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_1
       rect:
         serializedVersion: 2
-        x: 29
-        y: 7
-        width: 9
-        height: 11
+        x: 16
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a742d3ea8846754d0800000000000000
+      spriteID: c48c9d3261a3204428429a2a39a7cacf
       internalID: -3145935276493429638
       vertices: []
       indices: 
@@ -195,19 +195,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_2
       rect:
         serializedVersion: 2
-        x: 43
-        y: 5
-        width: 7
-        height: 9
+        x: 32
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 69229e55c16130dc0800000000000000
+      spriteID: 72ed2c26b646aec4993c1be8917bc0c8
       internalID: -3674068560047955306
       vertices: []
       indices: 
@@ -217,19 +217,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_3
       rect:
         serializedVersion: 2
-        x: 50
-        y: 6
-        width: 8
-        height: 11
+        x: 48
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: b15b074c632ad05c0800000000000000
+      spriteID: 6f78db71dce8e1748ae25793eabb0f16
       internalID: -4247560517432855269
       vertices: []
       indices: 
@@ -239,19 +239,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_4
       rect:
         serializedVersion: 2
-        x: 58
-        y: 4
-        width: 6
-        height: 6
+        x: 64
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 468e9802c5c45cd40800000000000000
+      spriteID: 4381831b2e3e3e343b82235d6052a399
       internalID: 5603969269899061348
       vertices: []
       indices: 
@@ -261,19 +261,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_5
       rect:
         serializedVersion: 2
-        x: 69
-        y: 5
-        width: 8
-        height: 11
+        x: 80
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ec679062c56519160800000000000000
+      spriteID: dc4777e18d950bc4d9847c23a2677c1d
       internalID: 7030495447077189326
       vertices: []
       indices: 
@@ -283,19 +283,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_6
       rect:
         serializedVersion: 2
-        x: 88
-        y: 6
-        width: 8
-        height: 11
+        x: 96
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 68a75656de01596a0800000000000000
+      spriteID: 37aa5b58edaa0af46a93e3ad206ad8c1
       internalID: -6443225080089183610
       vertices: []
       indices: 
@@ -305,19 +305,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_7
       rect:
         serializedVersion: 2
-        x: 107
-        y: 7
-        width: 7
-        height: 11
+        x: 112
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 6656537c11785fbf0800000000000000
+      spriteID: 3a5661e8f5ceb284180ed080eb0111cc
       internalID: -291178090469169818
       vertices: []
       indices: 
@@ -327,19 +327,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_8
       rect:
         serializedVersion: 2
-        x: 124
-        y: 7
-        width: 7
-        height: 11
+        x: 128
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 173447eacef907730800000000000000
+      spriteID: 8a0674c26ac655e4ca32cb1e04ffec72
       internalID: 3994868708365583217
       vertices: []
       indices: 
@@ -349,19 +349,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_9
       rect:
         serializedVersion: 2
-        x: 140
-        y: 7
-        width: 12
-        height: 12
+        x: 144
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 0163499cb953fb2f0800000000000000
+      spriteID: 154c678e991f6ea4fab998f4eb62ba30
       internalID: -954985652761119216
       vertices: []
       indices: 
@@ -371,19 +371,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_10
       rect:
         serializedVersion: 2
-        x: 162
-        y: 9
-        width: 10
-        height: 10
+        x: 160
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 3cc9f9efa1d3b1fe0800000000000000
+      spriteID: ad91f3627da9b524caae7d066ef4d6ad
       internalID: -1217312088123269949
       vertices: []
       indices: 
@@ -393,19 +393,19 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_11
       rect:
         serializedVersion: 2
-        x: 180
-        y: 8
-        width: 9
-        height: 11
+        x: 176
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e6acf87acf8b937f0800000000000000
+      spriteID: 65a740c7864ef594fad6dc569a11c12c
       internalID: -632270877386356114
       vertices: []
       indices: 
@@ -415,108 +415,20 @@ TextureImporter:
       name: Pistol_up_Reload-Sheet11_12
       rect:
         serializedVersion: 2
-        x: 200
-        y: 8
-        width: 8
-        height: 11
+        x: 192
+        y: 3
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8e2c721c28f0de5f0800000000000000
+      spriteID: c070b3601655d634db67964ca2e42549
       internalID: -725906910676008216
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Pistol_up_Reload-Sheet11_13
-      rect:
-        serializedVersion: 2
-        x: 62
-        y: 2
-        width: 6
-        height: 6
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 436af2400c36aa360800000000000000
-      internalID: 7181662232150779444
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Pistol_up_Reload-Sheet11_14
-      rect:
-        serializedVersion: 2
-        x: 76
-        y: 0
-        width: 8
-        height: 7
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 78faf6b59a44ce810800000000000000
-      internalID: 1795885845588193159
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Pistol_up_Reload-Sheet11_15
-      rect:
-        serializedVersion: 2
-        x: 94
-        y: 0
-        width: 9
-        height: 5
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 51d8f0753514b30e0800000000000000
-      internalID: -2289164159389037291
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Pistol_up_Reload-Sheet11_16
-      rect:
-        serializedVersion: 2
-        x: 114
-        y: 0
-        width: 8
-        height: 7
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 1cd9d564c1074b600800000000000000
-      internalID: 483134326777421249
       vertices: []
       indices: 
       edges: []
@@ -525,7 +437,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 3a81578351ae03c43a79bba638236df3
     internalID: 0
     vertices: []
     indices: 

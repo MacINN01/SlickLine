@@ -113,18 +113,18 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 17
-        height: 8
+        y: 1
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: b22db705c2ccaaf60800000000000000
+      spriteID: 1c7d6014d86ff624a88b134dc5bfe6c5
       internalID: 8046468174951731755
       vertices: []
       indices: 
@@ -134,19 +134,19 @@ TextureImporter:
       name: Hands_down_run-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 22
-        y: 2
-        width: 8
-        height: 6
+        x: 16
+        y: 1
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d6c89ae6c2a1b6e80800000000000000
+      spriteID: e64009d8ccd6e0348b0e15a5552e2737
       internalID: -8184419119678256019
       vertices: []
       indices: 
@@ -156,19 +156,19 @@ TextureImporter:
       name: Hands_down_run-Sheet6_2
       rect:
         serializedVersion: 2
-        x: 35
-        y: 0
-        width: 21
-        height: 8
+        x: 32
+        y: 1
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 6a3878623948235d0800000000000000
+      spriteID: f5ff6929fd6de2b439b4977180d9187f
       internalID: -3084257027253894234
       vertices: []
       indices: 
@@ -178,19 +178,19 @@ TextureImporter:
       name: Hands_down_run-Sheet6_3
       rect:
         serializedVersion: 2
-        x: 61
+        x: 48
         y: 1
-        width: 17
-        height: 7
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ec2f9196bf33557c0800000000000000
+      spriteID: 3104b8ecc049b364c84e90cee02003b6
       internalID: -4083300332248370482
       vertices: []
       indices: 
@@ -200,7 +200,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 37a755ab7dc3db245adcdc1f064f93e4
     internalID: 0
     vertices: []
     indices: 

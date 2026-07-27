@@ -108,17 +108,17 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 25
-        height: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d3732bfbfdc056060800000000000000
+      spriteID: d99dc411aafad434d8b64468324960bf
       internalID: 6945972155422226237
       vertices: []
       indices: 
@@ -128,20 +128,64 @@ TextureImporter:
       name: Hands_Up_idle-Sheet6_1
       rect:
         serializedVersion: 2
-        x: 30
+        x: 16
         y: 0
-        width: 36
-        height: 6
+        width: 16
+        height: 16
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: acb95d4876b583850800000000000000
+      spriteID: 0e68d853c506f1a4c8304a7f496bb7a7
       internalID: 6356931374201805770
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hands_Up_idle-Sheet6_2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2fecd7e9abe8ffe4e8e17672ee21fb13
+      internalID: -1258793656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Hands_Up_idle-Sheet6_3
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7102374868fcd774fbc8bc716979ce2f
+      internalID: 775759976
       vertices: []
       indices: 
       edges: []
@@ -150,7 +194,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 52678a125e097be4c8fbd9acf2c49b53
     internalID: 0
     vertices: []
     indices: 
@@ -162,6 +206,8 @@ TextureImporter:
     nameFileIdTable:
       Hands_Up_idle-Sheet6_0: 6945972155422226237
       Hands_Up_idle-Sheet6_1: 6356931374201805770
+      Hands_Up_idle-Sheet6_2: -1258793656
+      Hands_Up_idle-Sheet6_3: 775759976
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -38,14 +38,14 @@ namespace Slickline
 		[Tooltip("Tank units spent per newly oiled cell. Only new cells cost anything, so driving over your own slick is free.")]
 		public float CostPerCell = 0.35f;
 
-		[Tooltip("Tank units regained per second while driving over oil. This is the only real refuel: off oil the tank does not recover.")]
-		public float RefillOnOilPerSecond = 13f;
+		[Tooltip("Tank units regained per second while parked in oil. This is the only real refuel: moving does not refuel at all, and off oil the tank does not recover.")]
+		public float RefillOnOilPerSecond = 28f;
 
-		[Tooltip("Multiplier on the refill rate while parked in oil. Standing still is the fast way to refuel, and it costs the Slick tempo to do it.")]
-		public float SoakRefillMultiplier = 2.2f;
-
-		[Tooltip("Speed below which the Slick counts as parked, for the soak bonus.")]
+		[Tooltip("Speed below which the Slick counts as parked.")]
 		public float SoakSpeedThreshold = 1.2f;
+
+		[Tooltip("Seconds the Slick must hold still before the tank starts filling. The delay is the whole cost of refuelling: committing to a refill means committing to standing in one place, which is exactly when a Hunter can close.")]
+		public float StillDelayBeforeRefill = 0.6f;
 
 		[Tooltip("Emergency trickle applied only when the tank is empty AND the Slick is on dry ground, so a Slick burned out of every drop of oil can still start a new puddle instead of being dead weight.")]
 		public float StrandedTricklePerSecond = 2.2f;
@@ -83,6 +83,9 @@ namespace Slickline
 
 		/// <summary>Current refill rate in tank units per second, for the HUD and the self-test.</summary>
 		public float CurrentRefillPerSecond { get; private set; }
+
+		/// <summary>Seconds the Slick has been holding still. Drives the refuel delay and the HUD.</summary>
+		public float StillFor { get; private set; }
 
 		private float _tank;
 		private Vector2 _lastDepositPosition;
@@ -132,22 +135,43 @@ namespace Slickline
 
 		/// <summary>
 		/// The refuel rule, and the reason the Slick has a positioning game at all: fuel comes from
-		/// the oil, so the tank is a lap around your own slick rather than a passive timer.
+		/// sitting still in your own oil, so the tank is a deliberate pit stop rather than a passive
+		/// timer or something you top up while driving.
+		///
+		/// Moving over oil pays nothing. The Slick has to stop, hold still through
+		/// StillDelayBeforeRefill, and only then does the tank climb - which is the window a Hunter
+		/// gets to punish a refuel.
 		/// </summary>
 		private void RefillTank()
 		{
 			float speed = _controller != null ? _controller.Speed.magnitude : 0f;
+
+			// Stillness is tracked as a run, not a flag: any movement resets it, so a Slick cannot
+			// nudge around and keep collecting fuel.
+			if (speed < SoakSpeedThreshold)
+			{
+				StillFor += Time.deltaTime;
+			}
+			else
+			{
+				StillFor = 0f;
+			}
+
+			bool settled = StillFor >= StillDelayBeforeRefill;
 			float rate;
 
-			if (IsOnOil)
+			if (!settled)
 			{
-				bool parked = speed < SoakSpeedThreshold;
-				rate = RefillOnOilPerSecond * (parked ? SoakRefillMultiplier : 1f);
+				rate = 0f;
+			}
+			else if (IsOnOil)
+			{
+				rate = RefillOnOilPerSecond;
 			}
 			else if (TankLevel01 <= StrandedThreshold01)
 			{
 				// Anti-softlock only. Slow enough that it is never a strategy - a Slick with no oil
-				// left has to survive long enough to paint a fresh patch.
+				// left has to hold still on dry ground, which is the worst place to do it.
 				rate = StrandedTricklePerSecond;
 			}
 			else

@@ -27,6 +27,13 @@ namespace Slickline
 		public const byte CellSealed = 2;
 		public const byte CellBlocked = 3;
 
+		/// <summary>
+		/// Burnt ground. Temporary: reverts to Dry after ScorchDuration. While scorched a cell
+		/// refuses new oil and cannot be taken by creep, which is what turns a flamethrower sweep
+		/// into a lane that stays open for a few seconds instead of closing behind the Hunter.
+		/// </summary>
+		public const byte CellScorched = 4;
+
 		public static OilField Instance { get; private set; }
 
 		[Header("Arena")]
@@ -48,20 +55,30 @@ namespace Slickline
 		[Tooltip("Colour of ground permanently cleaned by an activated beacon.")]
 		public Color SealedColor = new Color(0.35f, 0.62f, 0.55f, 0.18f);
 
+		[Tooltip("Colour of freshly burnt ground. Warm and clearly lighter than oil, so a burned lane reads as carved rather than as a gap.")]
+		public Color ScorchColor = new Color(0.30f, 0.18f, 0.13f, 0.75f);
+
 		public int SortingOrder = -50;
+
+		[Header("Scorching")]
+		[Tooltip("Seconds burnt ground stays sterile before it can hold oil again.")]
+		public float ScorchDuration = 5f;
+
+		[Tooltip("How far the sterilised ring extends past the oil the flame actually destroyed, in cells. 1 means the burn eats the ring of oil around its own edge too, so a sweep opens a lane rather than a dotted line.")]
+		[Range(0, 3)] public int ScorchSpreadCells = 1;
 
 		[Header("Passive creep")]
 		[Tooltip("Oil slowly spreads outward on its own, so a slick left alone keeps growing and the Hunter can never fully ignore one.")]
 		public bool CreepEnabled = true;
 
 		[Tooltip("Seconds between creep passes. One pass looks at every dry cell in the arena once.")]
-		public float CreepInterval = 1f;
+		public float CreepInterval = 2f;
 
-		[Tooltip("Chance per pass that a dry cell with two oiled neighbours turns to oil. Cells with one neighbour roll at half this, cells with four at double, so oil fills concave pockets before it bulges outward - that keeps the edge smooth instead of dendritic.")]
-		[Range(0f, 1f)] public float CreepChance = 0.14f;
+		[Tooltip("Base chance per pass for a cell sitting at the required neighbour count. Cells with more oiled neighbours scale up from there, so concave pockets fill well before a flat edge bulges outward.")]
+		[Range(0f, 1f)] public float CreepChance = 0.02f;
 
-		[Tooltip("Oiled orthogonal neighbours a dry cell needs before creep can consider it at all. 1 lets a slick grow outward; 2 only ever fills gaps.")]
-		[Range(1, 4)] public int CreepNeighboursRequired = 1;
+		[Tooltip("Oiled neighbours (of 8, Conway style) a dry cell needs before creep considers it. 3 is the interesting threshold: a cell against a flat edge sees exactly 3 and creeps slowly, an inside corner sees 5+ and fills fast, and an isolated cell never ignites. Raise to 4 or 5 and slicks stop growing outward and only smooth themselves.")]
+		[Range(1, 8)] public int CreepNeighboursRequired = 3;
 
 		[Tooltip("Hard cap on cells added per pass, so a huge slick costs no more work than a small one.")]
 		public int CreepMaxCellsPerPass = 220;
@@ -88,6 +105,15 @@ namespace Slickline
 		private bool _pixelsDirty;
 		private Vector2 _origin; // bottom-left corner of the grid, in world space
 		private float _nextCreepTime;
+		private float _nextScorchSweepTime;
+
+		// Wall-clock time each scorched cell reverts to dry. Only meaningful where the cell state
+		// is CellScorched.
+		private float[] _scorchExpiry;
+
+		// Indices of currently scorched cells, so expiry costs O(burnt) rather than O(grid).
+		private readonly System.Collections.Generic.List<int> _scorchedIndices =
+			new System.Collections.Generic.List<int>(512);
 
 		// Reused between passes so creep allocates nothing after the first one.
 		private readonly System.Collections.Generic.List<int> _creepCandidates =
@@ -122,7 +148,7 @@ namespace Slickline
 
 		private void Update()
 		{
-			if (!Application.isPlaying || !CreepEnabled)
+			if (!Application.isPlaying)
 			{
 				return;
 			}
@@ -133,7 +159,15 @@ namespace Slickline
 				return;
 			}
 
-			if (Time.time < _nextCreepTime)
+			// Scorch expiry runs on its own, faster cadence: it is bounded by the number of burnt
+			// cells rather than by the grid, so it is far cheaper than a creep pass.
+			if (Time.time >= _nextScorchSweepTime)
+			{
+				_nextScorchSweepTime = Time.time + 0.2f;
+				ExpireScorchedCells();
+			}
+
+			if (!CreepEnabled || Time.time < _nextCreepTime)
 			{
 				return;
 			}
@@ -184,6 +218,8 @@ namespace Slickline
 
 			_cells = new byte[Width * Height];
 			_pixels = new Color32[Width * Height];
+			_scorchExpiry = new float[Width * Height];
+			_scorchedIndices.Clear();
 			OilCellCount = 0;
 
 			Color32 clear = new Color32(0, 0, 0, 0);
@@ -346,6 +382,11 @@ namespace Slickline
 		/// Burns oil inside a cone - the flamethrower's only job as far as the oil layer is
 		/// concerned. Walks the cone's bounding box and rejects cells by angle; still bounded by
 		/// range, so cost is constant regardless of how much oil exists on the map.
+		///
+		/// Burnt cells do not go back to Dry, they go to Scorched: sterile for a few seconds,
+		/// refusing both fresh oil and creep. Without that the lane a Hunter just cleared starts
+		/// closing behind it on the very next creep pass, which is what made the flame feel like it
+		/// was achieving nothing.
 		/// </summary>
 		public int RemoveOilInCone(Vector2 origin, Vector2 direction, float range, float halfAngleDegrees)
 		{
@@ -384,13 +425,104 @@ namespace Slickline
 						continue;
 					}
 
-					SetCell(index, x, y, CellDry);
+					ScorchCell(index, x, y);
 					removed++;
+
+					// The heat carries past the oil it destroyed: the ring around each burnt cell is
+					// sterilised too, and any oil caught in that ring goes with it. This is what
+					// turns a sweep into a continuous lane instead of a dotted line, because the
+					// single-cell bridges the cone missed get taken by the spread.
+					ScorchNeighbours(x, y);
 				}
 			}
 
 			return removed;
 		}
+
+		/// <summary>Sterilises the ring around a burnt cell, out to ScorchSpreadCells.</summary>
+		private void ScorchNeighbours(int centerX, int centerY)
+		{
+			int spread = Mathf.Clamp(ScorchSpreadCells, 0, 3);
+			if (spread == 0)
+			{
+				return;
+			}
+
+			int minX = Mathf.Max(0, centerX - spread);
+			int maxX = Mathf.Min(Width - 1, centerX + spread);
+			int minY = Mathf.Max(0, centerY - spread);
+			int maxY = Mathf.Min(Height - 1, centerY + spread);
+
+			for (int y = minY; y <= maxY; y++)
+			{
+				int rowOffset = y * Width;
+				for (int x = minX; x <= maxX; x++)
+				{
+					int index = rowOffset + x;
+					byte state = _cells[index];
+					// Beacon seals and walls outrank fire; everything else burns.
+					if (state == CellDry || state == CellOil)
+					{
+						ScorchCell(index, x, y);
+					}
+				}
+			}
+		}
+
+		/// <summary>Marks one cell burnt and schedules its return to dry ground.</summary>
+		private void ScorchCell(int index, int x, int y)
+		{
+			if (_cells[index] != CellScorched)
+			{
+				SetCell(index, x, y, CellScorched);
+				_scorchedIndices.Add(index);
+			}
+
+			// Re-burning refreshes the timer, so holding the flame on one spot keeps it open.
+			_scorchExpiry[index] = Time.time + ScorchDuration;
+		}
+
+		/// <summary>
+		/// Returns expired scorched cells to dry ground. Swap-removes from the tracking list so the
+		/// sweep is O(burnt cells) with no allocation and no shuffling.
+		/// </summary>
+		private void ExpireScorchedCells()
+		{
+			float now = Time.time;
+
+			for (int i = _scorchedIndices.Count - 1; i >= 0; i--)
+			{
+				int index = _scorchedIndices[i];
+
+				// Something else claimed the cell (a beacon seal, a rebuild) - stop tracking it.
+				if (_cells[index] != CellScorched)
+				{
+					_scorchedIndices.RemoveAt(i);
+					continue;
+				}
+
+				if (now < _scorchExpiry[index])
+				{
+					continue;
+				}
+
+				SetCell(index, index % Width, index / Width, CellDry);
+				_scorchedIndices.RemoveAt(i);
+			}
+		}
+
+		/// <summary>True if the cell is burnt and currently refusing oil. Used by the self-test.</summary>
+		public bool IsScorched(Vector2 worldPosition)
+		{
+			if (_cells == null || !TryGetCell(worldPosition, out int x, out int y))
+			{
+				return false;
+			}
+			return _cells[y * Width + x] == CellScorched;
+		}
+
+		/// <summary>Number of cells currently burnt. Read by the self-test.</summary>
+		public int ScorchedCellCount => _scorchedIndices.Count;
 
 		/// <summary>
 		/// Called once when a beacon finishes activating: clears the radius and marks it so the
@@ -446,6 +578,7 @@ namespace Slickline
 				_pixels[i] = clear;
 			}
 			OilCellCount = 0;
+			_scorchedIndices.Clear();
 			_pixelsDirty = true;
 		}
 
@@ -454,10 +587,13 @@ namespace Slickline
 		#region Creep
 
 		/// <summary>
-		/// One creep pass: every dry cell with enough oiled orthogonal neighbours gets a roll to
-		/// become oil. Candidates are collected first and applied afterwards, so a cell taken this
-		/// pass can't immediately feed its neighbour - without that, creep cascades across the whole
-		/// arena in a single frame instead of crawling.
+		/// One creep pass, Conway style: every dry cell counts its 8 oiled neighbours and, if it
+		/// meets the threshold, rolls to become oil. Candidates are collected first and applied
+		/// afterwards, so a cell taken this pass can't immediately feed its neighbour - without that
+		/// double buffering, creep cascades across the whole arena in a single frame.
+		///
+		/// Scorched, sealed and blocked cells are all skipped, which is what lets a burnt lane and a
+		/// beacon's radius hold their ground against an advancing slick.
 		///
 		/// Cost is one sweep of the grid (7744 cells) per interval, with no allocation and no
 		/// physics; the cap keeps the write side bounded no matter how much oil is down.
@@ -470,7 +606,7 @@ namespace Slickline
 			}
 
 			_creepCandidates.Clear();
-			int required = Mathf.Clamp(CreepNeighboursRequired, 1, 4);
+			int required = Mathf.Clamp(CreepNeighboursRequired, 1, 8);
 
 			// Border cells are skipped so the neighbour lookups need no bounds checks. The border
 			// is under the arena walls anyway.
@@ -482,22 +618,34 @@ namespace Slickline
 					int index = rowOffset + x;
 					if (_cells[index] != CellDry)
 					{
-						continue;
+						continue; // oil, sealed, blocked and scorched cells are all untouchable
 					}
 
+					// Conway's neighbourhood: all 8 surrounding cells, not just the 4 orthogonal
+					// ones. That distinction is what makes the growth look organic - with only 4
+					// neighbours a slick advances as an expanding diamond, because a cell on a
+					// diagonal edge sees nothing at all.
 					int neighbours = 0;
 					if (_cells[index - 1] == CellOil) neighbours++;
 					if (_cells[index + 1] == CellOil) neighbours++;
 					if (_cells[index - Width] == CellOil) neighbours++;
 					if (_cells[index + Width] == CellOil) neighbours++;
+					if (_cells[index - Width - 1] == CellOil) neighbours++;
+					if (_cells[index - Width + 1] == CellOil) neighbours++;
+					if (_cells[index + Width - 1] == CellOil) neighbours++;
+					if (_cells[index + Width + 1] == CellOil) neighbours++;
 
 					if (neighbours < required)
 					{
 						continue;
 					}
-					// Weighted by how enclosed the cell is: a lone edge cell creeps slowly, a notch
-					// with oil on three sides fills quickly. Two neighbours is the reference rate.
-					if (Random.value > CreepChance * neighbours * 0.5f)
+
+					// Linear in how far past the threshold the cell is. A flat edge sits exactly on
+					// the threshold and creeps at the base rate; an inside corner is several over
+					// and fills many times faster. Net effect: slicks round themselves off and
+					// close their own gaps long before they widen.
+					float chance = CreepChance * (neighbours - required + 1);
+					if (Random.value > chance)
 					{
 						continue;
 					}
@@ -621,6 +769,8 @@ namespace Slickline
 					return variant ? OilColorVariant : OilColor;
 				case CellSealed:
 					return SealedColor;
+				case CellScorched:
+					return ScorchColor;
 				default:
 					return new Color32(0, 0, 0, 0);
 			}

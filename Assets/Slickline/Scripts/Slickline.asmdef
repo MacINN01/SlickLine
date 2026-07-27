@@ -1,0 +1,20 @@
+{
+    "name": "Slickline",
+    "rootNamespace": "Slickline",
+    "references": [
+        "MoreMountains.TopDownEngine",
+        "MoreMountains.Tools",
+        "MoreMountains.Interface",
+        "MoreMountains.InventoryEngine",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

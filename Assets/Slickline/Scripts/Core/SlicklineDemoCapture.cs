@@ -374,24 +374,73 @@ namespace Slickline
 			OilField.Instance.RemoveOil(_slick.Position, 6f);
 			yield return null;
 
-			// Drain to half so neither a full tank nor an empty one hides the result.
-			oil.SpendTank(oil.TankCapacity * 0.5f);
+			// Park the tank in the middle of its range: full would hide a refuel by clamping, and
+			// below StrandedThreshold01 the anti-softlock trickle legitimately pays out on dry
+			// ground, which reads as a failure when it is actually the designed behaviour.
+			float wantedLevel = 0.5f;
+			if (oil.TankLevel01 > wantedLevel)
+			{
+				oil.SpendTank((oil.TankLevel01 - wantedLevel) * oil.TankCapacity);
+			}
 			yield return null;
 
 			float dryBefore = oil.TankLevel01;
+			bool aboveStranded = dryBefore > oil.StrandedThreshold01;
 			yield return new WaitForSeconds(1f);
 			float dryGain = (oil.TankLevel01 - dryBefore) * oil.TankCapacity;
 
-			// Same spot, now oiled, still parked: the soak bonus should apply.
-			OilField.Instance.AddOil(_slick.Position, 2.5f);
+			// Same spot, now oiled, but driving across it: moving must pay nothing at all.
+			OilField.Instance.AddOil(_slick.Position, 6f);
 			yield return null;
 
-			float soakBefore = oil.TankLevel01;
-			yield return new WaitForSeconds(1f);
-			float soakGain = (oil.TankLevel01 - soakBefore) * oil.TankCapacity;
+			// Spin up first, then measure. The Slick starts this phase parked and therefore settled,
+			// so the first few frames of acceleration are still legitimately refuelling - sampling
+			// from t=0 measures the tail of the previous state, not movement.
+			float spinUp = 0f;
+			while (spinUp < 0.4f)
+			{
+				_slickMovement.SetMovement(Vector2.right);
+				spinUp += Time.deltaTime;
+				yield return null;
+			}
 
-			Log($"TANK: dry gain {dryGain:F1}/s (expected 0) | parked on oil {soakGain:F1}/s " +
-			    $"(base {oil.RefillOnOilPerSecond:F0} x soak {oil.SoakRefillMultiplier:F1}), " +
+			float movingBefore = oil.TankLevel01;
+			float moved = 0f;
+			while (moved < 1f)
+			{
+				_slickMovement.SetMovement(Vector2.right);
+				moved += Time.deltaTime;
+				yield return null;
+			}
+			_slickMovement.SetMovement(Vector2.zero);
+			float movingGain = (oil.TankLevel01 - movingBefore) * oil.TankCapacity;
+
+			// Now hold still on the same oil: nothing should happen until the settle delay passes,
+			// and then the tank should climb at the full rate.
+			_slick.transform.position = spot;
+			yield return null;
+			float parkedBefore = oil.TankLevel01;
+			yield return new WaitForSeconds(oil.StillDelayBeforeRefill * 0.5f);
+			float duringDelayGain = (oil.TankLevel01 - parkedBefore) * oil.TankCapacity;
+
+			yield return new WaitForSeconds(oil.StillDelayBeforeRefill);
+
+			// Drop the tank well clear of full before timing the refill: at 28/s it reaches the cap
+			// in well under the one-second sample, and a clamped tank under-reports the rate.
+			if (oil.TankLevel01 > 0.3f)
+			{
+				oil.SpendTank((oil.TankLevel01 - 0.3f) * oil.TankCapacity);
+			}
+			yield return null;
+
+			float settledBefore = oil.TankLevel01;
+			yield return new WaitForSeconds(1f);
+			float settledGain = (oil.TankLevel01 - settledBefore) * oil.TankCapacity;
+
+			Log($"TANK: dry gain {dryGain:F1}/s (expected 0, above stranded threshold={aboveStranded}) | " +
+			    $"moving over oil {movingGain:F1}/s (expected 0 or negative while laying) | " +
+			    $"still but inside the {oil.StillDelayBeforeRefill:F1}s delay {duringDelayGain:F1} (expected 0) | " +
+			    $"settled on oil {settledGain:F1}/s (rate {oil.RefillOnOilPerSecond:F0}), " +
 			    $"refuelling={oil.IsRefueling}");
 
 			yield return Shot("tank_refuel");
@@ -522,7 +571,9 @@ namespace Slickline
 			int before = OilField.Instance.OilCellCount;
 			float hunterHealthBefore = _hunter.Health.CurrentHealth;
 			burst.UseAbility();
-			yield return new WaitForSeconds(0.25f);
+			// The shockwave is three staggered rings over ~0.75s; a still shows one arbitrary
+			// moment of it, so the strip is the only way to judge whether it reads as a shove.
+			yield return MotionStrip("burst", 8, 0.05f);
 
 			SlowEffect slow = _hunter.GetComponent<SlowEffect>();
 			Log($"burst: +{OilField.Instance.OilCellCount - before} oil cells, " +
@@ -571,7 +622,9 @@ namespace Slickline
 			bool hunterOnOil = OilField.Instance.IsOiled(_hunter.transform.position);
 
 			charge.UseAbility();
-			yield return new WaitForSeconds(0.45f);
+			// Frame-by-frame through the dash: this is the one ability whose feel lives entirely in
+			// its motion, so it gets a contact sheet rather than a single frame.
+			yield return MotionStrip("charge", 8, 0.04f);
 			_slickMovement.SetMovement(Vector2.zero);
 			float oiledDamage = oiledHealthBefore - _hunter.Health.CurrentHealth;
 
@@ -613,14 +666,16 @@ namespace Slickline
 			int burnedClose = _weapon.OilCellsBurned - burnedBefore;
 			bool clearedClose = !OilField.Instance.IsOiled(_slick.Position);
 
-			// At the tip of the cone, where it should be a deterrent and nothing more: the ground
-			// under the Slick has to survive, because the burn reach stops short of it.
+			// At the tip of the cone. The flame now burns its full reach, so this ground has to
+			// clear as well - that is the change: the weapon carves a lane rather than only
+			// defending the Hunter's feet.
 			OilField.Instance.AddOil(_slick.Position, 2.5f);
 			burnedBefore = _weapon.OilCellsBurned;
 			float farDamage = 0f;
 			yield return BurnFor(mode.Range * 0.95f, 1.5f, value => farDamage = value, takeShot: false);
 			int burnedFar = _weapon.OilCellsBurned - burnedBefore;
 			bool clearedFar = !OilField.Instance.IsOiled(_slick.Position);
+			bool scorchedFar = OilField.Instance.IsScorched(_slick.Position);
 
 			Log($"FLAMETHROWER: {closeDamage / 1.5f:F1} dps point blank (1.5m), {farDamage / 1.5f:F1} dps at " +
 			    $"{mode.Range * 0.95f:F1}m (falloff floor {mode.DamageAtMaximumRange:P0}), " +
@@ -628,12 +683,86 @@ namespace Slickline
 			    $"time to kill a {_slick.Health.MaximumHealth:F0}hp slick: " +
 			    $"{(closeDamage > 0f ? _slick.Health.MaximumHealth / (closeDamage / 1.5f) : 0f):F1}s close");
 			Log($"FLAMETHROWER: burn reach {mode.Range * mode.BurnRange01:F1}m of {mode.Range:F1}m range | " +
-			    $"close: {burnedClose} cells burned, ground under slick cleared={clearedClose} | " +
-			    $"far: {burnedFar} cells burned, ground under slick cleared={clearedFar} (should be False)");
+			    $"close: {burnedClose} cells burned, cleared={clearedClose} (want True) | " +
+			    $"far: {burnedFar} cells burned, cleared={clearedFar} (want True), " +
+			    $"left scorched={scorchedFar} (want True)");
+
+			yield return Phase_ScorchHoldsLane();
 
 			// Three separate burns is more punishment than a real fight would apply back to back;
 			// topped up so the phases after this one aren't running against a nearly dead Slick.
 			_slick.Health.ResetHealthToMaxHealth();
+		}
+
+		/// <summary>
+		/// The point of scorching: a burnt lane has to survive the creep that would otherwise close
+		/// it. Floods a patch, burns a corridor through it, then checks the corridor is still open
+		/// several creep passes later, that oil refuses to go down on it, and that the ground
+		/// eventually recovers.
+		/// </summary>
+		private IEnumerator Phase_ScorchHoldsLane()
+		{
+			OilField field = OilField.Instance;
+
+			// A clear patch of arena, well away from the walls and the players' last positions.
+			Vector2 center = new Vector2(0f, -18f);
+			_slick.transform.position = center + new Vector2(0f, 6f);
+			yield return null;
+
+			field.RemoveOil(center, 10f);
+			field.AddOil(center, 5f);
+			yield return null;
+			int oiledBefore = field.OilCellCount;
+
+			// Walk the Hunter through the blob while burning, so the flame actually reaches the
+			// centre. Standing off at 6m and firing right never touched it - the weapon only
+			// reaches 4.2m, so the earlier version of this test was measuring nothing.
+			HunterWeapon.WeaponMode mode = _weapon.CurrentMode;
+			float startX = center.x - mode.Range * 0.6f;
+			float swept = 0f;
+			const float sweepDuration = 1.6f;
+
+			while (swept < sweepDuration)
+			{
+				float t = swept / sweepDuration;
+				_hunter.transform.position = new Vector3(
+					Mathf.Lerp(startX, center.x + mode.Range * 0.5f, t), center.y, 0f);
+				_weapon.SetAimDirection(Vector2.right);
+				_weapon.Fire();
+				swept += Time.deltaTime;
+				yield return null;
+			}
+
+			bool laneOpen = !field.IsOiled(center);
+			bool laneScorched = field.IsScorched(center);
+			int scorchedCells = field.ScorchedCellCount;
+
+			// Oil must refuse to go down on burnt ground.
+			field.AddOil(center, 1f);
+			bool refusedOil = !field.IsOiled(center);
+
+			yield return Shot("scorched_lane");
+
+			// Several creep passes later the lane must still be open. This is the assertion that
+			// actually matters - before scorching, creep closed it almost immediately.
+			float waited = field.CreepInterval * 2f + 0.5f;
+			yield return new WaitForSeconds(waited);
+			bool laneStillOpen = !field.IsOiled(center);
+
+			Log($"SCORCH: burned a lane through a {oiledBefore}-cell blob | open={laneOpen}, " +
+			    $"scorched={laneScorched}, {scorchedCells} cells burnt | oil refused on burnt ground=" +
+			    $"{refusedOil} | still open after {waited:F1}s of creep={laneStillOpen} (want True)");
+
+			// And it has to heal, or the arena would fill up with permanent dead ground.
+			yield return new WaitForSeconds(field.ScorchDuration + 0.6f);
+			bool recovered = !field.IsScorched(center);
+			field.AddOil(center, 1f);
+			bool oilableAgain = field.IsOiled(center);
+
+			Log($"SCORCH: after {field.ScorchDuration:F1}s the ground recovered={recovered}, " +
+			    $"accepts oil again={oilableAgain} (both want True)");
+
+			field.RemoveOil(center, 12f);
 		}
 
 		/// <summary>
@@ -798,6 +927,94 @@ namespace Slickline
 				elapsed += Time.deltaTime;
 				yield return null;
 			}
+		}
+
+		/// <summary>
+		/// Captures a run of frames and tiles them into one contact-sheet PNG, left to right, top to
+		/// bottom.
+		///
+		/// This exists because a single screenshot cannot show motion, and motion is exactly what
+		/// "feel" is made of - wind-up, easing, recovery, whether a dash reads as a lunge or a
+		/// teleport. A strip of consecutive frames shows all of that in one image. No GIF encoder
+		/// and no ffmpeg on this machine, and a contact sheet is arguably better anyway: every frame
+		/// is visible at once and comparable side by side, rather than flashing past.
+		/// </summary>
+		private IEnumerator MotionStrip(string name, int frames = 8, float interval = 0.06f,
+			int columns = 4, int divisor = 3)
+		{
+			var shots = new System.Collections.Generic.List<Color32[]>(frames);
+			int tileWidth = 0;
+			int tileHeight = 0;
+
+			for (int i = 0; i < frames; i++)
+			{
+				yield return new WaitForEndOfFrame();
+
+				Texture2D full = ScreenCapture.CaptureScreenshotAsTexture();
+				tileWidth = full.width / divisor;
+				tileHeight = full.height / divisor;
+
+				// Nearest-neighbour downscale. Good enough to judge movement, and it avoids
+				// allocating render textures every frame mid-ability.
+				Color32[] source = full.GetPixels32();
+				Color32[] tile = new Color32[tileWidth * tileHeight];
+				for (int y = 0; y < tileHeight; y++)
+				{
+					int sourceRow = y * divisor * full.width;
+					int targetRow = y * tileWidth;
+					for (int x = 0; x < tileWidth; x++)
+					{
+						tile[targetRow + x] = source[sourceRow + x * divisor];
+					}
+				}
+
+				shots.Add(tile);
+				Destroy(full);
+
+				if (interval > 0f)
+				{
+					yield return new WaitForSeconds(interval);
+				}
+			}
+
+			if (shots.Count == 0 || tileWidth == 0)
+			{
+				yield break;
+			}
+
+			const int gutter = 2;
+			int rows = Mathf.CeilToInt(shots.Count / (float)columns);
+			int sheetWidth = columns * tileWidth + (columns - 1) * gutter;
+			int sheetHeight = rows * tileHeight + (rows - 1) * gutter;
+
+			Texture2D sheet = new Texture2D(sheetWidth, sheetHeight, TextureFormat.RGBA32, false);
+			Color32[] background = new Color32[sheetWidth * sheetHeight];
+			Color32 divider = new Color32(255, 90, 40, 255); // loud, so tile edges are unmistakable
+			for (int i = 0; i < background.Length; i++)
+			{
+				background[i] = divider;
+			}
+			sheet.SetPixels32(background);
+
+			for (int i = 0; i < shots.Count; i++)
+			{
+				int column = i % columns;
+				// Row 0 is the top of the sheet, but texture y starts at the bottom.
+				int row = rows - 1 - (i / columns);
+				int originX = column * (tileWidth + gutter);
+				int originY = row * (tileHeight + gutter);
+				sheet.SetPixels32(originX, originY, tileWidth, tileHeight, shots[i]);
+			}
+
+			sheet.Apply(false);
+
+			_shotIndex++;
+			string file = Path.Combine(_outputDirectory,
+				_shotIndex.ToString("00", CultureInfo.InvariantCulture) + "_" + name + "_motion.png");
+			File.WriteAllBytes(file, sheet.EncodeToPNG());
+			Destroy(sheet);
+
+			Log($"motion strip ({shots.Count} frames, {interval * 1000f:F0}ms apart) -> {file}");
 		}
 
 		private IEnumerator Shot(string name)

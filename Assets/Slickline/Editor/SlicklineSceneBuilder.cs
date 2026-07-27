@@ -55,6 +55,42 @@ namespace Slickline.EditorTools
 		private const int ObstaclesLayer = 8;
 		private const int PlayerLayer = 10;
 
+		// --- art pack ---------------------------------------------------------------------------
+		// Sub-sprite indices come from the sheets themselves, counted left to right and top to
+		// bottom exactly as SlicklineArtImporter slices them. 168 is the plain asphalt tile on the
+		// background sheet (row 7, column 0 of a 24-wide grid); 6 is the solid brick body on the
+		// wall sheet (row 1, column 0 of a 6-wide grid).
+		private const string ArtRoot = "Assets/Slickline/Art/PostApocalypse/";
+		private const string FloorSheetPath = ArtRoot + "Tiles/Background_Dark-Green_TileSet.png";
+		// 221 rather than 168: both are plain asphalt, but 168 sits on the left edge of the road
+		// block and carries a lighter kerb edge, which tiled into a visible grid across the arena.
+		// 221 is interior asphalt with no edge decoration, so it repeats cleanly.
+		private const string FloorTileName = "Background_Dark-Green_TileSet_221";
+		private const string WallSheetPath = ArtRoot + "Tiles/Brick-Wall_TileSet.png";
+		private const string WallTileName = "Brick-Wall_TileSet_6";
+		private const string TruckSpritePath = ArtRoot + "Objects/Vehicles/Normal/Car_3_Van/Car_3_Blue_Van.png";
+		private const string BeaconSpritePath = ArtRoot + "Objects/Buildings/Antenna_1.png";
+
+		/// <summary>
+		/// Scenery with no gameplay meaning: it exists so the arena reads as a place rather than a
+		/// diagram. Deliberately kept off the walls and out of the beacon radii.
+		/// x, y, then the sprite to use.
+		/// </summary>
+		private static readonly (Vector2 position, string sprite, float scale)[] Props =
+		{
+			(new Vector2(-6.5f, 12.5f), "Objects/Barrel_red_1.png", 1f),
+			(new Vector2(-5.2f, 13.2f), "Objects/Barrel_red_2.png", 1f),
+			(new Vector2(6.8f, -3.5f), "Objects/Barrel_red_1.png", 1f),
+			(new Vector2(17f, 11f), "Objects/Trash-can_1.png", 1f),
+			(new Vector2(16f, 10.2f), "Objects/Trash-bag_1.png", 1f),
+			(new Vector2(-17f, -13f), "Objects/Trash-bag_2.png", 1f),
+			(new Vector2(11.5f, 16.5f), "Objects/Traffic-cone.png", 1f),
+			(new Vector2(12.6f, 16.1f), "Objects/Traffic-cone.png", 1f),
+			(new Vector2(-11f, 2.5f), "Objects/Tire_2_Grass_Green.png", 1f),
+			(new Vector2(4.5f, -17.5f), "Objects/Tire_2_Grass_Dark-Green.png", 1f),
+			(new Vector2(-3f, 17.5f), "Objects/Trash-can_1.png", 1f)
+		};
+
 		private static readonly Color HunterColor = new Color(1f, 0.45f, 0.2f);
 		private static readonly Color SlickColor = new Color(0.55f, 0.42f, 0.95f);
 
@@ -72,6 +108,7 @@ namespace Slickline.EditorTools
 			BuildWalls();
 			BuildBeacons();
 			BuildTruck();
+			BuildProps();
 			BuildCharacter(PlayerRole.Hunter, "Player1", HunterSpawn);
 			BuildCharacter(PlayerRole.Slick, "Player2", SlickSpawn);
 			BuildUI();
@@ -139,28 +176,59 @@ namespace Slickline.EditorTools
 		private static void BuildFloorAndOil()
 		{
 			GameObject floor = new GameObject("ArenaFloor");
-			ArenaFloor arenaFloor = floor.AddComponent<ArenaFloor>();
-			arenaFloor.Cells = Mathf.RoundToInt(OilFieldSize);
-			// Light enough that near-black oil reads as a clear silhouette on top of it.
-			arenaFloor.FloorColor = new Color(0.26f, 0.29f, 0.34f);
-			arenaFloor.LineColor = new Color(0.31f, 0.35f, 0.41f);
+			Sprite asphalt = LoadSubSprite(FloorSheetPath, FloorTileName);
+
+			if (asphalt != null)
+			{
+				// One tiled renderer for the whole arena floor: still a single draw call, same as
+				// the generated grid it replaces.
+				SpriteRenderer floorRenderer = floor.AddComponent<SpriteRenderer>();
+				floorRenderer.sprite = asphalt;
+				floorRenderer.drawMode = SpriteDrawMode.Tiled;
+				floorRenderer.tileMode = SpriteTileMode.Continuous;
+				floorRenderer.size = new Vector2(OilFieldSize, OilFieldSize);
+				floorRenderer.sortingOrder = -100;
+			}
+			else
+			{
+				ArenaFloor arenaFloor = floor.AddComponent<ArenaFloor>();
+				arenaFloor.Cells = Mathf.RoundToInt(OilFieldSize);
+				// Light enough that near-black oil reads as a clear silhouette on top of it.
+				arenaFloor.FloorColor = new Color(0.26f, 0.29f, 0.34f);
+				arenaFloor.LineColor = new Color(0.31f, 0.35f, 0.41f);
+			}
 
 			GameObject oil = new GameObject("OilField");
 			OilField oilField = oil.AddComponent<OilField>();
 			oilField.ArenaSize = new Vector2(OilFieldSize, OilFieldSize);
 			oilField.CellSize = 0.5f;
+			// Creep is set here rather than left to the component's defaults. Field defaults only
+			// apply the moment a component is created, so the saved scene kept whatever the values
+			// were when this object was first added - retuning the defaults in code changed nothing
+			// in the built scene, which is exactly how creep stayed at its original speed after
+			// being "slowed down" twice.
+			oilField.CreepEnabled = true;
+			// Measured, not guessed. The original 1s/0.14/1-neighbour rule ran at 17 cells/s off an
+			// 82-cell blob, which read as the slick visibly growing while you watched it. Dropping
+			// to 0.012 with a 3-neighbour threshold went the other way and measured 0.0 - creep
+			// that never happens is just a dead system. 0.05 lands near 1 cell/s: the front takes
+			// roughly ten seconds to advance half a world unit, so ignoring a slick costs ground
+			// over a minute rather than over a breath.
+			oilField.CreepInterval = 2f;
+			oilField.CreepChance = 0.05f;
+			oilField.CreepNeighboursRequired = 3;
+			oilField.CreepMaxCellsPerPass = 40;
+
+			oilField.ScorchDuration = 5f;
+			oilField.ScorchSpreadCells = 1;
+			oilField.ScorchColor = new Color(0.30f, 0.18f, 0.13f, 0.75f);
+
 			oilField.OilColor = new Color(0.05f, 0.04f, 0.09f, 0.98f);
 			// Only a shade off the base colour, and sparse: enough to catch the eye as a wet sheen,
 			// not enough to break the slick into speckles.
 			oilField.OilColorVariant = new Color(0.11f, 0.08f, 0.18f, 0.98f);
 			oilField.VariantEveryNCells = 9;
 			oilField.SealedColor = new Color(0.35f, 0.85f, 0.70f, 0.30f);
-			// Creep: slow enough that a Hunter who keeps burning stays ahead of it, fast enough that
-			// ignoring a slick for twenty seconds costs ground.
-			oilField.CreepEnabled = true;
-			oilField.CreepInterval = 1f;
-			oilField.CreepChance = 0.14f;
-			oilField.CreepNeighboursRequired = 1;
 			oilField.BakeObstacles = true;
 			oilField.ObstacleLayers = 1 << ObstaclesLayer;
 		}
@@ -192,28 +260,36 @@ namespace Slickline.EditorTools
 			wall.transform.position = position;
 			wall.layer = ObstaclesLayer;
 
-			// Generated sprites must be requested at runtime, hence ShapeSprite rather than
-			// assigning SpriteRenderer.sprite here (see ShapeSprite's summary).
-			wall.AddComponent<SpriteRenderer>();
+			SpriteRenderer renderer = wall.AddComponent<SpriteRenderer>();
+			Sprite brick = LoadSubSprite(WallSheetPath, WallTileName);
+
+			if (brick != null)
+			{
+				// Tiled draw mode repeats the 16px brick across the wall instead of stretching one
+				// tile into a smear. Scale stays 1 and the size drives the shape, because a scaled
+				// tiled renderer multiplies the tiling too.
+				renderer.sprite = brick;
+				renderer.drawMode = SpriteDrawMode.Tiled;
+				renderer.tileMode = SpriteTileMode.Continuous;
+				renderer.size = size;
+				renderer.sortingOrder = 2;
+				wall.transform.localScale = Vector3.one;
+
+				BoxCollider2D tiledCollider = wall.AddComponent<BoxCollider2D>();
+				tiledCollider.size = size;
+				return;
+			}
+
+			// Fallback to the generated square if the art pack is missing, so the scene still
+			// builds on a fresh clone that hasn't imported it.
 			ShapeSprite shape = wall.AddComponent<ShapeSprite>();
 			shape.Kind = ShapeSprite.Shape.Square;
 			shape.Color = new Color(0.40f, 0.44f, 0.52f);
 			shape.SortingOrder = 2;
 			wall.transform.localScale = new Vector3(size.x, size.y, 1f);
 
-			// Collider sized in local space, so it tracks the scale above.
 			BoxCollider2D collider = wall.AddComponent<BoxCollider2D>();
 			collider.size = Vector2.one;
-
-			// A lighter inset strip so walls read as solid objects rather than flat rectangles.
-			GameObject cap = new GameObject("Cap");
-			cap.transform.SetParent(wall.transform, false);
-			cap.transform.localScale = new Vector3(0.94f, 0.6f, 1f);
-			cap.AddComponent<SpriteRenderer>();
-			ShapeSprite capShape = cap.AddComponent<ShapeSprite>();
-			capShape.Kind = ShapeSprite.Shape.Square;
-			capShape.Color = new Color(0.47f, 0.52f, 0.61f);
-			capShape.SortingOrder = 3;
 		}
 
 		#endregion
@@ -233,6 +309,22 @@ namespace Slickline.EditorTools
 				Beacon beacon = beaconObject.AddComponent<Beacon>();
 				beacon.ActivationTime = 8f;
 				beacon.Radius = 3.5f;
+
+				// A physical antenna at the centre of the ring, so a beacon looks like a thing to
+				// switch on rather than a painted circle. The ring and progress fill are still drawn
+				// by Beacon itself.
+				Sprite antenna = LoadSprite("Objects/Buildings/Antenna_1.png");
+				if (antenna != null)
+				{
+					GameObject mast = new GameObject("Antenna");
+					mast.transform.SetParent(beaconObject.transform, false);
+					// Sized against the 3.5m ring: at 1.6 the mast was a speck in the middle of a
+					// large circle and the beacon still read as a painted marking.
+					mast.transform.localScale = Vector3.one * 2.6f;
+					SpriteRenderer mastRenderer = mast.AddComponent<SpriteRenderer>();
+					mastRenderer.sprite = antenna;
+					mastRenderer.sortingOrder = 4;
+				}
 			}
 		}
 
@@ -246,6 +338,14 @@ namespace Slickline.EditorTools
 			// Longer than before: with the flamethrower nerfed, ammo is a real budget, and standing
 			// still for three seconds in the open is the price of resetting it.
 			ammoTruck.RefillTime = 3f;
+
+			Sprite van = AssetDatabase.LoadAssetAtPath<Sprite>(TruckSpritePath);
+			if (van != null)
+			{
+				// Replaces the two grey boxes AmmoTruck draws for itself.
+				ammoTruck.BodySprite = van;
+				ammoTruck.BodyScale = 2.2f;
+			}
 		}
 
 		#endregion
@@ -386,6 +486,64 @@ namespace Slickline.EditorTools
 			Vector2 offset = (new Vector2(0.5f, 0.5f) - normalizedPivot) * sizeInUnits * scale;
 
 			return new Vector3(offset.x, offset.y, 0f);
+		}
+
+		/// <summary>
+		/// Loads one named sub-sprite out of a sliced sheet. Returns null rather than throwing if
+		/// the art pack isn't present, so every caller can fall back to generated shapes.
+		/// </summary>
+		private static Sprite LoadSubSprite(string sheetPath, string spriteName)
+		{
+			Object[] assets = AssetDatabase.LoadAllAssetsAtPath(sheetPath);
+			if (assets == null)
+			{
+				return null;
+			}
+
+			for (int i = 0; i < assets.Length; i++)
+			{
+				if (assets[i] is Sprite sprite && sprite.name == spriteName)
+				{
+					return sprite;
+				}
+			}
+
+			Debug.LogWarning($"[Slickline] Sub-sprite '{spriteName}' not found in {sheetPath}. " +
+			                 "Run Slickline / Setup / Import Art Pack, then rebuild the scene.");
+			return null;
+		}
+
+		private static Sprite LoadSprite(string relativePath)
+		{
+			return AssetDatabase.LoadAssetAtPath<Sprite>(ArtRoot + relativePath);
+		}
+
+		/// <summary>
+		/// Scatters the decorative props. They carry no collider: they are there to be looked at,
+		/// and giving them physics would quietly change the arena's shape.
+		/// </summary>
+		private static void BuildProps()
+		{
+			GameObject root = new GameObject("Props");
+
+			for (int i = 0; i < Props.Length; i++)
+			{
+				Sprite sprite = LoadSprite(Props[i].sprite);
+				if (sprite == null)
+				{
+					continue;
+				}
+
+				GameObject prop = new GameObject("Prop_" + System.IO.Path.GetFileNameWithoutExtension(Props[i].sprite) + "_" + i);
+				prop.transform.SetParent(root.transform);
+				prop.transform.position = Props[i].position;
+				prop.transform.localScale = Vector3.one * Props[i].scale;
+
+				SpriteRenderer renderer = prop.AddComponent<SpriteRenderer>();
+				renderer.sprite = sprite;
+				// Above the floor and the oil, below the players.
+				renderer.sortingOrder = 1;
+			}
 		}
 
 		private static Sprite LoadMinimalCharacterSprite()

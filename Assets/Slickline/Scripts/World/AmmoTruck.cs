@@ -23,6 +23,12 @@ namespace Slickline
 		public Color BodyColor = new Color(0.55f, 0.6f, 0.42f);
 		public Color ZoneColor = new Color(0.6f, 0.9f, 0.5f, 0.25f);
 
+		[Tooltip("Art for the truck itself. When set, this replaces the two generated boxes below it.")]
+		public Sprite BodySprite;
+
+		[Tooltip("Scale applied to BodySprite. The art pack is 16 pixels per unit, so a van is about 2 units long at 1.")]
+		public float BodyScale = 2.2f;
+
 		/// <summary>0-1 progress of the Hunter currently resupplying. Drives the HUD prompt.</summary>
 		public float Progress { get; private set; }
 
@@ -109,6 +115,18 @@ namespace Slickline
 			_zoneRenderer.sortingOrder = -20;
 			zone.transform.localScale = Vector3.one * (Radius * 2f);
 
+			if (BodySprite != null)
+			{
+				GameObject art = new GameObject("TruckArt");
+				art.transform.SetParent(transform, false);
+				art.transform.localScale = Vector3.one * BodyScale;
+				SpriteRenderer artRenderer = art.AddComponent<SpriteRenderer>();
+				artRenderer.sprite = BodySprite;
+				artRenderer.sortingOrder = 2;
+				return;
+			}
+
+			// Placeholder truck, used when no art is assigned.
 			GameObject body = new GameObject("TruckBody");
 			body.transform.SetParent(transform, false);
 			SpriteRenderer bodyRenderer = body.AddComponent<SpriteRenderer>();

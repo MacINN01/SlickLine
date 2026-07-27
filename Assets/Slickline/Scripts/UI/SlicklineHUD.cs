@@ -361,15 +361,23 @@ namespace Slickline
 
 			if (oil.IsRefueling && oil.IsOnOil)
 			{
-				state = oil.CurrentRefillPerSecond > oil.RefillOnOilPerSecond
-					? "   [SOAKING - FAST REFUEL]"
-					: "   [ON OIL - REFUELLING]";
+				state = "   [SOAKING - HOLD STILL]";
+				color = new Color(0.55f, 1f, 0.75f, 0.95f);
+			}
+			else if (oil.IsOnOil && level >= 1f)
+			{
+				state = "   [ON OIL - FULL]";
 				color = new Color(0.55f, 1f, 0.75f, 0.95f);
 			}
 			else if (oil.IsOnOil)
 			{
-				state = "   [ON OIL - FULL]";
-				color = new Color(0.55f, 1f, 0.75f, 0.95f);
+				// The refuel only starts once the Slick has been still long enough, so the HUD has
+				// to say which of the two it is waiting on - otherwise a parked Slick with a
+				// stubbornly empty tank looks broken.
+				state = oil.StillFor > 0f
+					? "   [SETTLING " + Mathf.Max(0f, oil.StillDelayBeforeRefill - oil.StillFor).ToString("F1") + "s]"
+					: "   [MOVING - NO REFUEL]";
+				color = new Color(0.8f, 0.95f, 0.7f, 0.9f);
 			}
 			else
 			{

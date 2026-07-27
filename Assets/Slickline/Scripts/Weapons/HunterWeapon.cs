@@ -65,10 +65,10 @@ namespace Slickline
 			[Header("Behaviour")]
 			[Tooltip("Cone weapons burn the oil they touch. Spread weapons don't.")]
 			public bool BurnsOil = true;
-			[Tooltip("Fraction of the weapon's range that actually burns oil. Below 1 the flame kills what's at the Hunter's feet but cannot scrub a whole lane from safety.")]
-			[Range(0.2f, 1f)] public float BurnRange01 = 0.7f;
-			[Tooltip("Fraction of the weapon's cone angle that burns oil. Narrower than the damage cone, so clearing ground takes sweeping rather than one press.")]
-			[Range(0.2f, 1f)] public float BurnAngle01 = 0.8f;
+			[Tooltip("Fraction of the weapon's range that actually burns oil. 1 means the flame clears everything it can reach - the whole point of the weapon is opening a lane, and holding it back to 0.7 made it feel like it was achieving nothing.")]
+			[Range(0.2f, 1f)] public float BurnRange01 = 1f;
+			[Tooltip("Fraction of the weapon's cone angle that burns oil. Just under 1 so the very edge of the visible flame is heat haze rather than a clean cut.")]
+			[Range(0.2f, 1f)] public float BurnAngle01 = 0.95f;
 			[Tooltip("Semi-auto weapons need the trigger released between shots.")]
 			public bool SemiAuto = false;
 
@@ -88,7 +88,7 @@ namespace Slickline
 				TimeBetweenUses = 0.1f, Damage = 2.5f,
 				DamageAtMaximumRange = 0.45f, FullDamageRange01 = 0.45f,
 				AmmoCapacity = 90, AmmoPerUse = 1,
-				BurnsOil = true, BurnRange01 = 0.7f, BurnAngle01 = 0.8f, SemiAuto = false,
+				BurnsOil = true, BurnRange01 = 1f, BurnAngle01 = 0.95f, SemiAuto = false,
 				Color = new Color(1f, 0.58f, 0.18f, 0.8f)
 			},
 			new WeaponMode
@@ -367,8 +367,9 @@ namespace Slickline
 
 			if (mode.BurnsOil && OilField.Instance != null)
 			{
-				// Deliberately shorter and narrower than the damage cone: the flame protects the
-				// ground the Hunter is standing on, it does not clear a lane from across the room.
+				// Burns the full reach of the flame, and the oil layer scorches what it takes, so a
+				// sweep carves a lane that stays open for a few seconds instead of closing behind
+				// the Hunter on the next creep pass.
 				OilCellsBurned += OilField.Instance.RemoveOilInCone(origin, AimDirection,
 					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01);
 			}

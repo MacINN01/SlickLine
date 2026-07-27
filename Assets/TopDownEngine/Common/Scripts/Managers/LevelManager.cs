@@ -256,7 +256,7 @@ namespace MoreMountains.TopDownEngine
 		protected virtual void CheckpointAssignment()
 		{
 			// we get all respawnable objects in the scene and attribute them to their corresponding checkpoint
-			IEnumerable<Respawnable> listeners = FindObjectsOfType<MonoBehaviour>(true).OfType<Respawnable>();
+			IEnumerable<Respawnable> listeners = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include).OfType<Respawnable>();
 			AutoRespawn autoRespawn;
 			foreach (Respawnable listener in listeners)
 			{
@@ -295,7 +295,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void Initialization()
 		{
-			Checkpoints = FindObjectsOfType<CheckPoint>().OrderBy(o => o.CheckPointOrder).ToList();
+			Checkpoints = FindObjectsByType<CheckPoint>().OrderBy(o => o.CheckPointOrder).ToList();
 			_savedPoints =GameManager.Instance.Points;
 			_started = DateTime.UtcNow;
 		}

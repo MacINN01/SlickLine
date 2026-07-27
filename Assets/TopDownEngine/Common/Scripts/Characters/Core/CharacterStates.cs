@@ -32,11 +32,7 @@ namespace MoreMountains.TopDownEngine
 			Crouching,
 			Crawling, 
 			Dashing,
-			Jetpacking,
 			Jumping,
-			Pushing,
-			DoubleJumping,
-			Attacking,
 			FallingDownHole
 		}
 	}

@@ -27,7 +27,7 @@ namespace MoreMountains.InventoryEngine
 		/// Grabs the target inventory based on its name
 		/// </summary>
 		/// <value>The target inventory.</value>
-		public Inventory TargetInventory 
+		public virtual Inventory TargetInventory 
 		{ 
 			get 
 			{ 
@@ -37,7 +37,7 @@ namespace MoreMountains.InventoryEngine
 				}
 				if (_targetInventory == null)
 				{
-					foreach (Inventory inventory in UnityEngine.Object.FindObjectsOfType<Inventory>())
+					foreach (Inventory inventory in UnityEngine.Object.FindObjectsByType<Inventory>())
 					{
 						if ((inventory.name == TargetInventoryName) && (inventory.PlayerID == PlayerID))
 						{

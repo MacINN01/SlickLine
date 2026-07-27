@@ -169,7 +169,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void GrabInventories()
 		{
-			Inventory[] inventories = FindObjectsOfType<Inventory>();
+			Inventory[] inventories = FindObjectsByType<Inventory>();
 			foreach (Inventory inventory in inventories)
 			{
 				if (inventory.PlayerID != PlayerID)

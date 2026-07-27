@@ -14,7 +14,12 @@ namespace MoreMountains.TopDownEngine
 	//[RequireComponent(typeof(CharacterPathfinder3D))]
 	public class AIActionPathfinderToTarget3D : AIAction
 	{
+		/// the minimum duration (in seconds) before we update the target's position again
+		[Tooltip("the minimum duration (in seconds) before we update the target's position again")]
 		public float MinimumDelayBeforeUpdatingTarget = 0.3f;
+		/// whether or not to clear the target when exiting the state running this action, stopping the movement
+		[Tooltip("whether or not to clear the target when exiting the state running this action, stopping the movement")]
+		public bool ClearTargetOnExit = false;
 		
 		protected CharacterMovement _characterMovement;
 		protected CharacterPathfinder3D _characterPathfinder3D;
@@ -72,7 +77,12 @@ namespace MoreMountains.TopDownEngine
 		public override void OnExitState()
 		{
 			base.OnExitState();
-            
+
+			if (ClearTargetOnExit)
+			{
+				_characterPathfinder3D.CleanTarget();
+				_characterPathfinder3D.StopPathfinding();
+			}
 			_characterPathfinder3D?.SetNewDestination(null);
 			_characterMovement?.SetHorizontalMovement(0f);
 			_characterMovement?.SetVerticalMovement(0f);

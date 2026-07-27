@@ -51,7 +51,7 @@ namespace MoreMountains.TopDownEngine
 
 			if (_rigidBody2D != null)
 			{
-				_rigidBody2D.isKinematic = state;
+				_rigidBody2D.bodyType = state ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
 			}
 		}
 		

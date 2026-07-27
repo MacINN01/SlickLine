@@ -439,20 +439,27 @@ namespace MoreMountains.TopDownEngine
 					// we clamp the angle to the min/max values set in the inspector
 					if (_hasOrientation2D)
 					{
-						if (_weapon.Owner.Orientation2D.IsFacingRight)
+						if (ClampAngle)
 						{
-							CurrentAngle = Mathf.Clamp(CurrentAngle, MinimumAngle, MaximumAngle);
+							if (_weapon.Owner.Orientation2D.IsFacingRight)
+							{
+								CurrentAngle = Mathf.Clamp(CurrentAngle, MinimumAngle, MaximumAngle);
+							}
+							else
+							{
+								CurrentAngle = Mathf.Clamp(CurrentAngle, -MaximumAngle, -MinimumAngle);
+							}	
 						}
-						else
-						{
-							CurrentAngle = Mathf.Clamp(CurrentAngle, -MaximumAngle, -MinimumAngle);
-						}
+						
 						flip = _facingRightLastFrame != _weapon.Owner.Orientation2D.IsFacingRight;
 						_facingRightLastFrame = _weapon.Owner.Orientation2D.IsFacingRight;
 					}
 					else
 					{
-						CurrentAngle = Mathf.Clamp(CurrentAngle, MinimumAngle, MaximumAngle);
+						if (ClampAngle)
+						{
+							CurrentAngle = Mathf.Clamp(CurrentAngle, MinimumAngle, MaximumAngle);	
+						}
 					}
                     
 					_lookRotation = Quaternion.Euler(CurrentAngle * Vector3.forward);

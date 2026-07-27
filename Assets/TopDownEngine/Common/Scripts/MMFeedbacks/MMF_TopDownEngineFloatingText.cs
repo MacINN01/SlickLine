@@ -13,6 +13,7 @@ namespace MoreMountains.TopDownEngine
 	/// You'll find such prefabs already made in the MMTools/Tools/MMFloatingText/Prefabs folder, but feel free to create your own.
 	/// </summary>
 	[AddComponentMenu("")]
+	[System.Serializable]
 	[FeedbackPath("UI/TopDown Engine Floating Text")]
 	[FeedbackHelp("This feedback lets you trigger the appearance of a floating text, that will reflect the damage done to the target Health component." +
 	              "This requires that a MMFloatingTextSpawner be correctly setup in the scene, otherwise nothing will happen." +
@@ -33,7 +34,7 @@ namespace MoreMountains.TopDownEngine
 		[MMFInspectorGroup("Direction", true, 18)]
 		/// whether or not the direction of the damage should impact the direction of the floating text 
 		[Tooltip("whether or not the direction of the damage should impact the direction of the floating text")]
-		public bool DamageDirectionImpactsTextDirection = true;
+		public bool DamageDirectionImpactsTextDirection = false;
 		/// the multiplier to apply to the damage direction. Usually you'll want it to be less than 1. With a value of 0.5, a character being hit from the left will spawn a floating text at a 45° up/right angle
 		[Tooltip("the multiplier to apply to the damage direction. Usually you'll want it to be less than 1. With a value of 0.5, a character being hit from the left will spawn a floating text at a 45° up/right angle")]
 		public float DamageDirectionMultiplier = 0.5f;

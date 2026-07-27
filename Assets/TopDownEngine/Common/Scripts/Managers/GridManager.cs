@@ -1,4 +1,5 @@
-﻿using MoreMountains.Tools;
+﻿using System;
+using MoreMountains.Tools;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -49,9 +50,11 @@ namespace MoreMountains.TopDownEngine
 		public List<Vector3> OccupiedGridCells;
 		/// a dictionary holding all last positions registered by objects traveling on the grid
 		[HideInInspector]
+		[NonSerialized]
 		public Dictionary<GameObject, Vector3Int> LastPositions;
 		/// a dictionary holding all next positions registered by objects traveling on the grid
 		[HideInInspector]
+		[NonSerialized]
 		public Dictionary<GameObject, Vector3Int> NextPositions;
 
 		protected Vector3 _newGridPosition;

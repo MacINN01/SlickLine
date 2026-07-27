@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 7954127ac727d0746afa4b124d8dc027
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 89636
+  packageName: TopDown Engine
+  packageVersion: 5.0
+  assetPath: Assets/TopDownEngine/Demos/Loft3D/Models/Furniture/Materials/white.mat
+  uploadId: 958508

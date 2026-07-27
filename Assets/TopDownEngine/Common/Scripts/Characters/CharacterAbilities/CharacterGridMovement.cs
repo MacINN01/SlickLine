@@ -60,6 +60,9 @@ namespace MoreMountains.TopDownEngine
 		/// if this is true, movement values will be normalized - prefer checking this when using mobile controls
 		[Tooltip("if this is true, movement values will be normalized - prefer checking this when using mobile controls")]
 		public bool NormalizedInput = false;
+		/// if this is true, movement will stop when you release input, on the next valid spot
+		[Tooltip("if this is true, movement will stop when you release input, on the next valid spot")]
+		public bool StopOnInputRelease = true;
 
 		[Header("Grid")]
 
@@ -284,11 +287,12 @@ namespace MoreMountains.TopDownEngine
 			{
 				return;
 			}
+			
 			if (InputMode == InputModes.InputManager)
 			{
 				_horizontalMovement = NormalizedInput ? Mathf.Round(_horizontalInput) : _horizontalInput;
 				_verticalMovement = NormalizedInput ? Mathf.Round(_verticalInput) : _verticalInput;
-			}            
+			}
 		}
 
 		/// <summary>
@@ -297,7 +301,7 @@ namespace MoreMountains.TopDownEngine
 		protected virtual void DetermineInputDirection()
 		{
 			// if we're not pressing any direction, we stop
-			if ((Mathf.Abs(_horizontalMovement) <= IdleThreshold) && (Mathf.Abs(_verticalMovement) <= IdleThreshold))
+			if ((Mathf.Abs(_horizontalMovement) <= IdleThreshold) && (Mathf.Abs(_verticalMovement) <= IdleThreshold) && StopOnInputRelease)
 			{
 				Stop(_newDirection);
 				_newDirection = GridDirections.None;

@@ -198,7 +198,11 @@ namespace MoreMountains.TopDownEngine
 
 		protected virtual bool GetPotentialTargets()
 		{
-			int numberOfResults = Physics2D.OverlapCircleNonAlloc(_raycastOrigin, Radius, _results, TargetLayer);
+			ContactFilter2D contactFilter = new ContactFilter2D();
+			contactFilter.SetLayerMask(TargetLayer);
+			contactFilter.useTriggers = true;
+			int numberOfResults = Physics2D.OverlapCircle(_raycastOrigin, Radius, contactFilter, _results);
+			
 			// if there are no targets around, we exit
 			if (numberOfResults == 0)
 			{

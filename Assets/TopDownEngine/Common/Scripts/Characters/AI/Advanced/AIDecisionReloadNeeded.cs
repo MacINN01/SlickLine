@@ -38,7 +38,18 @@ namespace MoreMountains.TopDownEngine
 				return false;
 			}
 
-			return _characterHandleWeapon.CurrentWeapon.WeaponState.CurrentState == Weapon.WeaponStates.WeaponReloadNeeded;
+			if (_brain.DecisionFrequency == 0)
+			{
+				return _characterHandleWeapon.CurrentWeapon.WeaponState.CurrentState == Weapon.WeaponStates.WeaponReloadNeeded;	
+			}
+			else
+			{
+				return _characterHandleWeapon.CurrentWeapon.WeaponState.CurrentState ==
+				       Weapon.WeaponStates.WeaponReloadNeeded
+				       || _characterHandleWeapon.CurrentWeapon.WeaponState.PreviousState ==
+				       Weapon.WeaponStates.WeaponReloadNeeded;
+			}
+			
 		}
 	}
 }

@@ -10,6 +10,7 @@ namespace MoreMountains.TopDownEngine
 	/// This feedback lets you trigger TopDown Engine Events, that can then be caught by other classes
 	/// </summary>
 	[AddComponentMenu("")]
+	[System.Serializable]
 	[FeedbackPath("Events/TopDown Engine Events")]
 	[FeedbackHelp("This feedback lets you trigger TopDown Engine Events, that can then be caught by other classes")]
 	public class MMF_TopDownEngineEvent : MMF_Feedback

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using System.Collections;
 using MoreMountains.Tools;
 
@@ -52,6 +53,7 @@ namespace MoreMountains.TopDownEngine
 
 		public virtual LineRenderer _line { get; protected set; }
 		public virtual RaycastHit _hit { get; protected set; }
+		[NonSerialized]
 		public RaycastHit2D _hit2D;
 		public virtual Vector3 _origin { get; protected set; }
 		public virtual Vector3 _raycastOrigin { get; protected set; }

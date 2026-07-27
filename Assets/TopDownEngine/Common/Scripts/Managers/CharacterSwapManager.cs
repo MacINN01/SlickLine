@@ -12,7 +12,7 @@ namespace MoreMountains.TopDownEngine
 	/// Each character in your scene will need to have a CharacterSwap class on it, and the corresponding PlayerID.
 	/// You can see an example of such a setup in the MinimalCharacterSwap demo scene
 	/// </summary>
-	[AddComponentMenu("TopDown Engine/Managers/Characte Swap Manager")]
+	[AddComponentMenu("TopDown Engine/Managers/Character Swap Manager")]
 	public class CharacterSwapManager : MMSingleton<CharacterSwapManager>, MMEventListener<TopDownEngineEvent>
 	{
 		[Header("Character Swap")]
@@ -46,7 +46,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		public virtual void UpdateList()
 		{
-			_characterSwapArray = FindObjectsOfType<CharacterSwap>();
+			_characterSwapArray = FindObjectsByType<CharacterSwap>();
 			_characterSwapList = new MMCircularList<CharacterSwap>();
 
 			// stores the array into the list if the PlayerID matches

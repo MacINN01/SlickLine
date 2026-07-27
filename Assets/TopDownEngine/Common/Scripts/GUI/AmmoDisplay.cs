@@ -3,7 +3,7 @@ using System.Collections;
 using System.Text;
 using MoreMountains.Tools;
 using UnityEngine.UI;
-#if MM_TEXTMESHPRO
+#if MM_UGUI2
 using TMPro;
 #endif
 
@@ -23,7 +23,7 @@ namespace MoreMountains.TopDownEngine
 		/// the Text object used to display the current ammo numbers
 		[Tooltip("the Text object used to display the current ammo numbers")]
 		public Text TextDisplay;
-		#if MM_TEXTMESHPRO
+		#if MM_UGUI2
 		/// the TMP object used to display the current ammo numbers
 		[Tooltip("the TMP object used to display the current ammo numbers")]
 		public TMP_Text TextDisplayTextMeshPro;
@@ -40,7 +40,7 @@ namespace MoreMountains.TopDownEngine
 		{
 			base.Initialization();
 			_stringBuilder = new StringBuilder();
-			#if MM_TEXTMESHPRO
+			#if MM_UGUI2
 			_isTextDisplayTextMeshProNotNull = TextDisplayTextMeshPro != null;
 			#endif
 		}
@@ -56,7 +56,7 @@ namespace MoreMountains.TopDownEngine
 				TextDisplay.text = newText;
 			}
 			
-			#if MM_TEXTMESHPRO
+			#if MM_UGUI2
 			if (_isTextDisplayTextMeshProNotNull)
 			{
 				TextDisplayTextMeshPro.text = newText;

@@ -5,12 +5,28 @@ PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
+    serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 9130402177347284118, guid: 815ecd06d33cd8444a89ca4f89660459,
+    - target: {fileID: 300509485413907755, guid: 815ecd06d33cd8444a89ca4f89660459,
         type: 3}
-      propertyPath: m_Name
-      value: HornsSword3
+      propertyPath: Channel
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4654891364385778048, guid: 815ecd06d33cd8444a89ca4f89660459,
+        type: 3}
+      propertyPath: Channel
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7079583324539983240, guid: 815ecd06d33cd8444a89ca4f89660459,
+        type: 3}
+      propertyPath: Channel
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
+        type: 3}
+      propertyPath: m_RootOrder
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
         type: 3}
@@ -29,6 +45,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
         type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
+        type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
@@ -40,16 +61,6 @@ PrefabInstance:
     - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
         type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
-        type: 3}
-      propertyPath: m_RootOrder
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9125152296194346214, guid: 815ecd06d33cd8444a89ca4f89660459,
@@ -67,20 +78,13 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4654891364385778048, guid: 815ecd06d33cd8444a89ca4f89660459,
+    - target: {fileID: 9130402177347284118, guid: 815ecd06d33cd8444a89ca4f89660459,
         type: 3}
-      propertyPath: Channel
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 300509485413907755, guid: 815ecd06d33cd8444a89ca4f89660459,
-        type: 3}
-      propertyPath: Channel
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 7079583324539983240, guid: 815ecd06d33cd8444a89ca4f89660459,
-        type: 3}
-      propertyPath: Channel
-      value: 2
+      propertyPath: m_Name
+      value: GrasslandsHornsSword3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 815ecd06d33cd8444a89ca4f89660459, type: 3}

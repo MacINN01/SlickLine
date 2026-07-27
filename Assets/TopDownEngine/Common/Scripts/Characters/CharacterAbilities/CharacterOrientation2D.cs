@@ -302,7 +302,7 @@ namespace MoreMountains.TopDownEngine
 			// if we're not supposed to face our direction, we do nothing and exit
 			if ((FacingMode != FacingModes.MovementDirection) && (FacingMode != FacingModes.Both)) { return; }
             
-			if (_controller.CurrentDirection.normalized.magnitude >= AbsoluteThresholdMovement)
+			if (_controller.CurrentMovement.magnitude >= AbsoluteThresholdMovement)
 			{
 				float checkedDirection = (Mathf.Abs(_controller.CurrentDirection.normalized.x) > 0) ? _controller.CurrentDirection.normalized.x : _lastNonNullXMovement;
                 

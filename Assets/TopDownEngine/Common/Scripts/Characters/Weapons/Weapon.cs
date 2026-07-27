@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using MoreMountains.Tools;
@@ -240,17 +241,11 @@ namespace MoreMountains.TopDownEngine
 		/// the WeaponAmmo component optionnally associated to this weapon
 		public virtual WeaponAmmo WeaponAmmo { get; protected set; }
 		/// the weapon's state machine
+		[NonSerialized]
 		public MMStateMachine<WeaponStates> WeaponState;
 
 		protected SpriteRenderer _spriteRenderer;
 		protected WeaponAim _weaponAim;
-		protected float _movementMultiplierStorage = 1f;
-
-		public float MovementMultiplierStorage
-		{
-			get => _movementMultiplierStorage;
-			set => _movementMultiplierStorage = value;
-		}
 		
 		public bool IsComboWeapon { get; set; }
 		public bool IsAutoComboWeapon { get; set; }
@@ -309,6 +304,11 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		public virtual void Initialization()
 		{
+			_reloading = false;
+			_triggerReleased = false;
+			_delayBeforeUseCounter = 0f;
+			_delayBetweenUsesCounter = 0f;
+			_reloadingCounter = 0f;
 			Flipped = false;
 			_spriteRenderer = this.gameObject.GetComponent<SpriteRenderer>();
 			_comboWeapon = this.gameObject.GetComponent<ComboWeapon>();
@@ -426,8 +426,7 @@ namespace MoreMountains.TopDownEngine
 			WeaponState.ChangeState(WeaponStates.WeaponStart);
 			if ((_characterMovement != null) && (ModifyMovementWhileAttacking))
 			{
-				_movementMultiplierStorage = _characterMovement.MovementSpeedMultiplier;
-				_characterMovement.MovementSpeedMultiplier = MovementMultiplier;
+				_characterMovement.SetContextSpeedMultiplier(MovementMultiplier);
 				_movementSpeedMultiplierSet = true;
 			}
 			if (_comboWeapon != null)
@@ -826,10 +825,9 @@ namespace MoreMountains.TopDownEngine
 				return;
 			}
 			_triggerReleased = true;
-			if ((_characterMovement != null) && (ModifyMovementWhileAttacking))
+			if ((_characterMovement != null) && (ModifyMovementWhileAttacking) && TimeBetweenUsesReleaseInterruption)
 			{
-				_characterMovement.MovementSpeedMultiplier = _movementMultiplierStorage;
-				_movementMultiplierStorage = 1f;
+				ResetMovementMultiplier();
 			}
 		}
 
@@ -883,8 +881,7 @@ namespace MoreMountains.TopDownEngine
 		{
 			if ((_characterMovement != null) && (ModifyMovementWhileAttacking) && _movementSpeedMultiplierSet)
 			{
-				_characterMovement.MovementSpeedMultiplier = _movementMultiplierStorage;
-				_movementMultiplierStorage = 1f;
+				_characterMovement.ResetContextSpeedMultiplier();
 				_movementSpeedMultiplierSet = false;
 			}
 		}
@@ -905,6 +902,7 @@ namespace MoreMountains.TopDownEngine
 			if (PreventReloadIfAmmoEmpty && WeaponAmmo && WeaponAmmo.CurrentAmmoAvailable == 0)
 			{
 				WeaponReloadImpossibleMMFeedback?.PlayFeedbacks();
+				WeaponState.ChangeState(WeaponStates.WeaponReloadNeeded);
 				return;
 			}
 			
@@ -1114,6 +1112,15 @@ namespace MoreMountains.TopDownEngine
 
 					if (MirrorCharacterAnimatorParameters)
 					{
+						MMAnimatorMirror exisitngMirror = Animators[i].gameObject.GetComponent<MMAnimatorMirror>();
+						if (exisitngMirror != null)
+						{
+							if (exisitngMirror.SourceAnimator == _ownerAnimator && exisitngMirror.TargetAnimator == Animators[i])
+							{
+								continue;
+							}
+						}
+						
 						MMAnimatorMirror mirror = Animators[i].gameObject.AddComponent<MMAnimatorMirror>();
 						mirror.SourceAnimator = _ownerAnimator;
 						mirror.TargetAnimator = Animators[i];

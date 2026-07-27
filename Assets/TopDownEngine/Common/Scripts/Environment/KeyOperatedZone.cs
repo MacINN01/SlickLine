@@ -42,12 +42,20 @@ namespace MoreMountains.TopDownEngine
 		/// <param name="collider">Something colliding with the water.</param>
 		protected override void OnTriggerEnter2D(Collider2D collider)
 		{
+			if (!CheckConditions(collider.gameObject))
+			{
+				return;
+			}
 			_collidingObject = collider.gameObject;
 			base.OnTriggerEnter2D (collider);
 		}
 
 		protected override void OnTriggerEnter(Collider collider)
 		{
+			if (!CheckConditions(collider.gameObject))
+			{
+				return;
+			}
 			_collidingObject = collider.gameObject;
 			base.OnTriggerEnter(collider);
 		}

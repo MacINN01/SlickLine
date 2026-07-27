@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using System.Collections;
 using MoreMountains.Tools;
 using System.Collections.Generic;
@@ -121,6 +122,7 @@ namespace MoreMountains.TopDownEngine
 	/// <summary>
 	/// A class to store points of entry into levels, one per level.
 	/// </summary>
+	[Serializable]
 	public class PointsOfEntryStorage
 	{
 		public string LevelName;
@@ -289,7 +291,7 @@ namespace MoreMountains.TopDownEngine
 		/// <param name="status"></param>
 		protected virtual void SetActiveInventoryInputManager(bool status)
 		{
-			_inventoryInputManager = GameObject.FindObjectOfType<InventoryInputManager> ();
+			_inventoryInputManager = GameObject.FindAnyObjectByType<InventoryInputManager>();
 			if (_inventoryInputManager != null)
 			{
 				_inventoryInputManager.enabled = status;

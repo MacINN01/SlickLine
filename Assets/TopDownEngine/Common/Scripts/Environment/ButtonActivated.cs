@@ -40,6 +40,10 @@ namespace MoreMountains.TopDownEngine
 		/// if true, the zone will activate whether the button is pressed or not
 		[Tooltip("if true, the zone will activate whether the button is pressed or not")]
 		public bool AutoActivation = false;
+		/// if true, this zone will be auto activated but will still allow button interaction
+		[Tooltip("if true, this zone will be auto activated but will still allow button interaction")]
+		[MMCondition("AutoActivation", true)]
+		public bool AutoActivationAndButtonInteraction = false;
 		/// the delay, in seconds, during which the character has to be within the zone to activate it
 		[MMCondition("AutoActivation", true)]
 		[Tooltip("the delay, in seconds, during which the character has to be within the zone to activate it")]
@@ -176,7 +180,10 @@ namespace MoreMountains.TopDownEngine
 		/// a UnityEvent to trigger when this zone gets activated
 		[Tooltip("a UnityEvent to trigger when this zone gets activated")]
 		public UnityEvent OnActivation;
-		/// a UnityEvent to trigger when this zone gets exited
+		/// a UnityEvent to trigger when this zone gets entered
+		[Tooltip("a UnityEvent to trigger when this zone gets entered")]
+		public UnityEvent OnEnter;
+        /// a UnityEvent to trigger when this zone gets exited
 		[Tooltip("a UnityEvent to trigger when this zone gets exited")]
 		public UnityEvent OnExit;
 		/// a UnityEvent to trigger when a character is within the zone
@@ -291,6 +298,14 @@ namespace MoreMountains.TopDownEngine
 			if (OnExit != null)
 			{
 				OnExit.Invoke();
+			}
+		}
+
+		public virtual void TriggerEnterAction(GameObject collider)
+		{
+			if (OnEnter != null)
+			{
+				OnEnter.Invoke();
 			}
 		}
 
@@ -523,6 +538,8 @@ namespace MoreMountains.TopDownEngine
 			{
 				return;
 			}
+			
+			TriggerEnterAction(collider);
             
 			EnterFeedback?.PlayFeedbacks(this.transform.position);
 
@@ -555,12 +572,11 @@ namespace MoreMountains.TopDownEngine
 		/// <param name="collider">Something colliding with the dialogue zone.</param>
 		protected virtual void TriggerExit(GameObject collider)
 		{
-			if (!CheckConditions(collider))
+			if ((_collidingObjects.Remove(collider.gameObject) == false && CheckConditions(collider) == false))
 			{
 				return;
 			}
 
-			_collidingObjects.Remove(collider.gameObject);
 			if (!TestForLastObject(collider))
 			{
 				return;
@@ -575,10 +591,10 @@ namespace MoreMountains.TopDownEngine
 			if (ShouldUpdateState)
 			{
 				_characterButtonActivation = collider.gameObject.MMGetComponentNoAlloc<Character>()?.FindAbility<CharacterButtonActivation>();
-				if (_characterButtonActivation != null)
+				if (_characterButtonActivation != null && _characterButtonActivation.ButtonActivatedZone == this)
 				{
-					_characterButtonActivation.InButtonActivatedZone=false;
-					_characterButtonActivation.ButtonActivatedZone=null;		
+					_characterButtonActivation.InButtonActivatedZone = false;
+					_characterButtonActivation.ButtonActivatedZone = null;		
 				}
 			}
 

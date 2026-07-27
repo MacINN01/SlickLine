@@ -11,7 +11,8 @@
         "GUID:75469ad4d38634e559750d17036d5f7c",
         "GUID:ba880a3c55a41254a91d85dd28666dda",
         "GUID:1dbcca72f42070548a895178556c5bc3",
-        "GUID:6055be8ebefd69e48b49212b09b47b2f"
+        "GUID:6055be8ebefd69e48b49212b09b47b2f",
+        "GUID:2665a8d13d1b3f18800f46e256720795"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -45,6 +46,16 @@
             "name": "com.unity.cinemachine",
             "expression": "3.0.0",
             "define": "MM_CINEMACHINE3"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "2.0.0",
+            "define": "MM_UGUI2"
+        },
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "1.0.0",
+            "define": "MM_URP"
         }
     ],
     "noEngineReferences": false

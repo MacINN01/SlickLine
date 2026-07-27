@@ -21,7 +21,9 @@ namespace MoreMountains.TopDownEngine
 		/// the target the character should pathfind to
 		[Tooltip("the target the character should pathfind to")]
 		public Transform Target;
-		
+		/// if this is true, the agent will try and move to the target if one is set
+		[Tooltip("if this is true, the agent will try and move to the target if one is set")]
+		public bool ShouldMoveToTarget = true;
 		/// specifies which area mask is passable by this agent
 		[Tooltip("specifies which area mask is passable by this agent")]
 		[MMNavMeshAreaMask]
@@ -59,11 +61,20 @@ namespace MoreMountains.TopDownEngine
 		/// the current path
 		[MMReadOnly]
 		[Tooltip("the current path")]
+		[NonSerialized]
 		public NavMeshPath AgentPath;
 		/// a list of waypoints the character will go through
 		[MMReadOnly]
 		[Tooltip("a list of waypoints the character will go through")]
 		public Vector3[] Waypoints;
+		/// whether or not a TargetPosition has been set
+		[MMReadOnly]
+		[Tooltip("whether or not a TargetPosition has been set")]
+		public bool TargetPositionSet;
+		/// the current target destination
+		[MMReadOnly]
+		[Tooltip("the current target destination")]
+		public Vector3 TargetPosition;
 		/// the index of the next waypoint
 		[MMReadOnly]
 		[Tooltip("the index of the next waypoint")]
@@ -76,6 +87,18 @@ namespace MoreMountains.TopDownEngine
 		[MMReadOnly]
 		[Tooltip("the distance to the next waypoint")]
 		public float DistanceToNextWaypoint;
+
+		[Header("Debug Controls")] 
+		public Transform DebugTargetTransform;
+		[MMInspectorButton("DebugSetTargetTransformAsDestination")]
+		public bool DebugSetTargetTransformAsDestinationBtn;
+		public Vector3 DebugTargetPosition;
+		[MMInspectorButton("DebugSetTargetPositionAsDestination")]
+		public bool DebugSetTargetPositionAsDestinationBtn;
+		[MMInspectorButton("StopPathfinding")]
+		public bool StopPathfindingBtn;
+		[MMInspectorButton("CleanTarget")]
+		public bool CleanTargetBtn;
 
 		public event System.Action<int, int, float> OnPathProgress;
 
@@ -94,7 +117,7 @@ namespace MoreMountains.TopDownEngine
 		protected bool _pathFound;
 		protected float _lastRequestAt = -Single.MaxValue;
 		protected bool _initialized = false;
-
+		
 		protected override void Initialization()
 		{
 			base.Initialization();
@@ -108,7 +131,7 @@ namespace MoreMountains.TopDownEngine
 		/// Sets a new destination the character will pathfind to
 		/// </summary>
 		/// <param name="destinationTransform"></param>
-		public virtual void SetNewDestination(Transform destinationTransform)
+		public virtual void SetNewDestination(Transform destinationTransform, bool shouldMoveToTarget = true)
 		{
 			if (destinationTransform == null)
 			{
@@ -116,7 +139,38 @@ namespace MoreMountains.TopDownEngine
 				return;
 			}
 			Target = destinationTransform;
-			DeterminePath(this.transform.position, Target.position);
+			TargetPositionSet = true;
+			ShouldMoveToTarget = shouldMoveToTarget;
+			DeterminePath(this.transform.position, Target.position, true);
+		}
+
+		/// <summary>
+		/// Sets a new destination the character will pathfind to
+		/// </summary>
+		/// <param name="destinationTransform"></param>
+		public virtual void SetNewDestination(Vector3 destinationPosition, bool shouldMoveToTarget = true)
+		{
+			Target = null;
+			TargetPositionSet = true;
+			TargetPosition = destinationPosition;
+			ShouldMoveToTarget = shouldMoveToTarget;
+			DeterminePath(this.transform.position, destinationPosition, true);
+		}
+
+		/// <summary>
+		/// Stops the character 
+		/// </summary>
+		public virtual void StopPathfinding()
+		{
+			ShouldMoveToTarget = false;
+			_characterMovement.SetMovement(Vector3.zero);
+		}
+
+		public virtual void CleanTarget()
+		{
+			TargetPosition = Vector3.zero;
+			TargetPositionSet = false;
+			Target = null;
 		}
 
 		/// <summary>
@@ -124,7 +178,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		public override void ProcessAbility()
 		{
-			if (Target == null)
+			if (!TargetPositionSet)
 			{
 				return;
 			}
@@ -147,7 +201,11 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void MoveController()
 		{
-			if ((Target == null) || (NextWaypointIndex <= 0))
+			if (!ShouldMoveToTarget || !TargetPositionSet)
+			{
+				return;
+			}
+			if (NextWaypointIndex <= 0)
 			{
 				_characterMovement.SetMovement(Vector2.zero);
 				return;
@@ -163,6 +221,16 @@ namespace MoreMountains.TopDownEngine
 
 		protected virtual void PerformRefresh()
 		{
+			if (Target != null)
+			{
+				TargetPosition = Target.position;
+			}
+			
+			if (!TargetPositionSet)
+			{
+				return;
+			}
+			
 			if (PathRefreshMode == PathRefreshModes.None)
 			{
 				return;
@@ -191,7 +259,7 @@ namespace MoreMountains.TopDownEngine
 
 			if (refreshNeeded)
 			{
-				DeterminePath(this.transform.position, Target.position, true);
+				DeterminePath(this.transform.position, TargetPosition, true);
 			}
 		}
 		
@@ -315,20 +383,31 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void DrawDebugPath()
 		{
+			if (!TargetPositionSet)
+			{
+				return;
+			}
 			if (DebugDrawPath)
 			{
 				if (_waypoints <= 0)
 				{
-					if (Target != null)
-					{
-						DeterminePath(transform.position, Target.position);
-					}
+					DeterminePath(transform.position, TargetPosition);
 				}
 				for (int i = 0; i < _waypoints - 1; i++)
 				{
 					Debug.DrawLine(Waypoints[i], Waypoints[i + 1], Color.red);
 				}
 			}
+		}
+
+		protected virtual void DebugSetTargetTransformAsDestination()
+		{
+			SetNewDestination(DebugTargetTransform, true);
+		}
+
+		protected virtual void DebugSetTargetPositionAsDestination()
+		{
+			SetNewDestination(DebugTargetPosition, true);
 		}
 	}
 }

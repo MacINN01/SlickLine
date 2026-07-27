@@ -1381,7 +1381,7 @@ MonoBehaviour:
     value: 1
   intensity:
     overrideState: 1
-    value: 2
+    value: 1
   threshold:
     overrideState: 1
     value: 1
@@ -1457,7 +1457,7 @@ MonoBehaviour:
     value: 0
   intensity:
     overrideState: 1
-    value: 1.22
+    value: 1.14
   color:
     overrideState: 1
     value: {r: 0.31132078, g: 0.31132078, b: 0.31132078, a: 1}
@@ -1476,6 +1476,9 @@ MonoBehaviour:
   thicknessModifier:
     overrideState: 1
     value: 1
+  zBias:
+    overrideState: 0
+    value: 0.0001
   directLightingStrength:
     overrideState: 1
     value: 0

@@ -261,6 +261,10 @@ namespace MoreMountains.Feedbacks
 		/// </summary>
 		public virtual void Initialization()
 		{
+			if (PositionWiggleProperties == null) { PositionWiggleProperties = new WiggleProperties(); }
+			if (RotationWiggleProperties == null) { RotationWiggleProperties = new WiggleProperties(); }
+			if (ScaleWiggleProperties == null) { ScaleWiggleProperties = new WiggleProperties(); }
+			
 			_positionInternalProperties.initialValue = transform.localPosition;
 			_positionInternalProperties.startValue = this.transform.localPosition;
 
@@ -724,6 +728,18 @@ namespace MoreMountains.Feedbacks
 			transform.localPosition = _positionInternalProperties.initialValue;
 			transform.localEulerAngles = _rotationInternalProperties.initialValue;
 			transform.localScale = _scaleInternalProperties.initialValue;
+		}
+
+		/// <summary>
+		/// On Validate, if the app is running, we reinitialize to allow for faster iteration times
+		/// </summary>
+		protected virtual void OnValidate()
+		{
+			if (!Application.isPlaying)
+			{
+				return;
+			}
+			Initialization();
 		}
 	}
 }

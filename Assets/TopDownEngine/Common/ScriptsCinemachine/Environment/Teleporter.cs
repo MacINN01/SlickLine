@@ -243,6 +243,10 @@ namespace MoreMountains.TopDownEngine
 			AfterFadeOut(collider);
             
 			for (float timer = 0, duration = DelayBetweenFades; timer < duration; timer += LocalDeltaTime) { yield return null; }
+			
+			MMCameraEvent.Trigger(MMCameraEventTypes.StartFollowing);
+
+			yield return null;
 
 			AfterDelayBetweenFades(collider);
 
@@ -322,6 +326,8 @@ namespace MoreMountains.TopDownEngine
 					TargetRoom.VirtualCamera.Priority = 10;	
 				}
 				#endif
+				
+				MMCameraEvent.Trigger(MMCameraEventTypes.RefreshRotation);
 				MMSpriteMaskEvent.Trigger(MoveMaskMethod, (Vector2)TargetRoom.RoomColliderCenter, TargetRoom.RoomColliderSize, MoveMaskDuration, MoveMaskCurve);
 			}
 			#endif
@@ -383,8 +389,6 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void AfterDelayBetweenFades(GameObject collider)
 		{
-			MMCameraEvent.Trigger(MMCameraEventTypes.StartFollowing);
-
 			if (TriggerFade)
 			{
 				MMFadeOutEvent.Trigger(FadeInDuration, FadeTween, FaderID, FadeIgnoresTimescale, LevelManager.Instance.Players[0].transform.position);

@@ -162,7 +162,7 @@ namespace MoreMountains.TopDownEngine
 			if ((DamageAreaShape == MeleeDamageAreaShapes.Rectangle) || (DamageAreaShape == MeleeDamageAreaShapes.Circle))
 			{
 				Rigidbody2D rigidBody = _damageArea.AddComponent<Rigidbody2D>();
-				rigidBody.isKinematic = true;
+				rigidBody.bodyType = RigidbodyType2D.Kinematic;
 				rigidBody.sleepMode = RigidbodySleepMode2D.NeverSleep;
 			}            
 
@@ -247,6 +247,8 @@ namespace MoreMountains.TopDownEngine
 			{
 				StopCoroutine(_attackCoroutine);
 			}	
+			DisableDamageArea();
+			_attackInProgress = false;
 		}
 
 		/// <summary>

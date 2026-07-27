@@ -1,7 +1,4 @@
-using System;
 using MoreMountains.Tools;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace MoreMountains.TopDownEngine
@@ -23,6 +20,11 @@ namespace MoreMountains.TopDownEngine
 		[MMReadOnly]
 		[Tooltip("whether or not this object was disabled by the ProximityManager")]
 		public bool DisabledByManager;
+		
+		/// the frame count at which this object got disabled
+		[MMReadOnly]
+		[Tooltip("the frame count at which this object got disabled")]
+		public int LastChangeAt;
 
 		[Header("Debug")] 
 		/// a debug manager to add this object to, only used for debug
@@ -41,6 +43,14 @@ namespace MoreMountains.TopDownEngine
 		{
 			DebugProximityManager.AddControlledObject(this);
 		}
+		
+		public virtual void ProximitySetActive(bool status)
+		{
+			LastChangeAt = Time.frameCount;
+			this.gameObject.SetActive(status);
+			DisabledByManager = !status;
+		}
+		public virtual bool StateChangedThisFrame => LastChangeAt == Time.frameCount;
 
 		/// <summary>
 		/// On enable, we register to our manager

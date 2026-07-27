@@ -6,3 +6,10 @@ NativeFormatImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 89636
+  packageName: TopDown Engine
+  packageVersion: 5.0
+  assetPath: Assets/TopDownEngine/ThirdParty/MoreMountains/MMTools/Core/MMSceneLoading/Sprites/LoadingAnimationCompleteAnimator.controller
+  uploadId: 958508

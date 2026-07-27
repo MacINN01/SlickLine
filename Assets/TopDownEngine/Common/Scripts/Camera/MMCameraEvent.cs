@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace MoreMountains.TopDownEngine
 {
-	public enum MMCameraEventTypes { SetTargetCharacter, SetConfiner, StartFollowing, StopFollowing, RefreshPosition, ResetPriorities, RefreshAutoFocus }
+	public enum MMCameraEventTypes { SetTargetCharacter, SetConfiner, StartFollowing, StopFollowing, RefreshPosition, ResetPriorities, RefreshAutoFocus, RefreshRotation }
 
 	public struct MMCameraEvent
 	{

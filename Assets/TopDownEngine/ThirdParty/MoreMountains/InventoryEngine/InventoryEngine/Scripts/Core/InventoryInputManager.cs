@@ -260,7 +260,7 @@ namespace MoreMountains.InventoryEngine
 			InventoryIsOpen = false;
 			_targetInventoryHotbars = new List<InventoryHotbar>();
 			_canvasGroup = GetComponent<CanvasGroup>();
-			foreach (InventoryHotbar go in FindObjectsOfType(typeof(InventoryHotbar)) as InventoryHotbar[])
+			foreach (InventoryHotbar go in FindObjectsByType(typeof(InventoryHotbar)) as InventoryHotbar[])
 			{
 				_targetInventoryHotbars.Add(go);
 			}
@@ -535,9 +535,12 @@ namespace MoreMountains.InventoryEngine
 			// equip or use
 			if (_equipOrUseKeyPressed)
 			{
-				if (CurrentlySelectedInventorySlot.CurrentItem != null && CurrentlySelectedInventorySlot.CurrentItem.DisplayProperties.AllowEquipUseShortcut)
+				if (CurrentlySelectedInventorySlot != null)
 				{
-					EquipOrUse();
+					if (CurrentlySelectedInventorySlot.CurrentItem != null && CurrentlySelectedInventorySlot.CurrentItem.DisplayProperties.AllowEquipUseShortcut)
+					{
+						EquipOrUse();
+					}	
 				}
 			}
 

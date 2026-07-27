@@ -18,7 +18,7 @@ namespace MoreMountains.InventoryEngine
 		/// Gets the target inventory component.
 		/// </summary>
 		/// <value>The inventory target.</value>
-		public InventoryItem ItemTarget 
+		public virtual InventoryItem ItemTarget 
 		{ 
 			get 
 			{ 

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace MoreMountains.TopDownEngine
 {
 	/// <summary>
-	/// As the name implies, an action that does nothing. Just waits there.
+	/// This action lets your AI agent dash when performed
 	/// </summary>
 	[AddComponentMenu("TopDown Engine/Character/AI/Actions/AI Action Dash")]
 	public class AIActionDash : AIAction

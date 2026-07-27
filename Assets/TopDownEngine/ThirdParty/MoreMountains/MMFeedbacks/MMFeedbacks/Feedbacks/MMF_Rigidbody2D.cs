@@ -5,12 +5,14 @@ using UnityEngine.Scripting.APIUpdating;
 
 namespace MoreMountains.Feedbacks
 {
+	#if MM_PHYSICS2D
 	/// <summary>
 	/// this feedback will let you apply forces and torques (relative or not) to a Rigidbody
 	/// </summary>
 	[AddComponentMenu("")]
 	[FeedbackHelp("This feedback will let you apply forces and torques (relative or not) to a Rigidbody.")]
 	[MovedFrom(false, null, "MoreMountains.Feedbacks")]
+	[System.Serializable]
 	[FeedbackPath("GameObject/Rigidbody2D")]
 	public class MMF_Rigidbody2D : MMF_Feedback
 	{
@@ -24,6 +26,7 @@ namespace MoreMountains.Feedbacks
 		public override string RequiresSetupText { get { return "This feedback requires that a TargetRigidbody2D be set to be able to work properly. You can set one below."; } }
 		#endif
 		public override bool HasAutomatedTargetAcquisition => true;
+		
 		protected override void AutomateTargetAcquisition() => TargetRigidbody2D = FindAutomatedTarget<Rigidbody2D>();
 
 		public enum Modes { AddForce, AddRelativeForce, AddTorque}
@@ -57,9 +60,12 @@ namespace MoreMountains.Feedbacks
 		/// the force mode to apply
 		[Tooltip("the force mode to apply")]
 		public ForceMode2D AppliedForceMode = ForceMode2D.Impulse;
-		/// if this is true, the velocity of the rigidbody will be reset before applying the new force
-		[Tooltip("if this is true, the velocity of the rigidbody will be reset before applying the new force")]
+		/// if this is true, the velocity of the rigidbody 2D will be reset before applying the new force
+		[Tooltip("if this is true, the velocity of the rigidbody 2D will be reset before applying the new force")]
 		public bool ResetVelocityOnPlay = false;
+		/// if this is true, the angular velocity of the rigidbody 2D will be reset before applying the new force
+		[Tooltip("if this is true, the angular velocity of the rigidbody 2D will be reset before applying the new force")]
+		public bool ResetAngularVelocityOnPlay = false;
 
 		protected Vector2 _force;
 		protected float _torque;
@@ -92,7 +98,12 @@ namespace MoreMountains.Feedbacks
 		{
 			if(ResetVelocityOnPlay)
 			{
-				rb.velocity = Vector2.zero;
+				rb.linearVelocity = Vector2.zero;
+			}
+
+			if (ResetAngularVelocityOnPlay)
+			{
+				rb.angularVelocity = 0f;
 			}
 			
 			switch (Mode)
@@ -117,4 +128,5 @@ namespace MoreMountains.Feedbacks
 			}
 		}
 	}
+	#endif
 }

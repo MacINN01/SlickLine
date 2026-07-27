@@ -382,7 +382,7 @@ namespace MoreMountains.TopDownEngine
 		/// <param name="state"></param>
 		public override void SetKinematic(bool state)
 		{
-			_rigidBody.isKinematic = state;
+			_rigidBody.bodyType = state ? RigidbodyType2D.Kinematic : RigidbodyType2D.Dynamic;
 		}
 
 		/// <summary>
@@ -455,7 +455,7 @@ namespace MoreMountains.TopDownEngine
 			base.Reset();
 			if (_rigidBody != null)
 			{
-				_rigidBody.velocity = Vector2.zero;	
+				_rigidBody.linearVelocity = Vector2.zero;	
 			}
 		}
 	}

@@ -13,7 +13,7 @@ namespace MoreMountains.TopDownEngine
 	/// An ability that will let the Character rotate its associated camera, using the PlayerID_CameraRotationAxis input axis
 	/// </summary>
 	[AddComponentMenu("TopDown Engine/Character/Abilities/Character Rotate Camera")]
-	public class CharacterRotateCamera : CharacterAbility, MMEventListener<TopDownEngineEvent>
+	public class CharacterRotateCamera : CharacterAbility, MMEventListener<TopDownEngineEvent>, MMEventListener<MMCameraEvent>, MMEventListener<MMCinemachineZoneEvent>
 	{
 		/// This method is only used to display a helpbox text at the beginning of the ability's inspector
 		public override string HelpBoxText() { return "An ability that will let the Character rotate its associated camera, using the PlayerID_CameraRotationAxis input axis"; }
@@ -65,7 +65,10 @@ namespace MoreMountains.TopDownEngine
 		{
 			base.Initialization();
 			_mainCamera = Camera.main;
-			StartCoroutine(DelayedInitialization());
+			if (this.gameObject.activeInHierarchy)
+			{
+				StartCoroutine(DelayedInitialization());
+			}
 			if (AutoSetupInputManager)
 			{
 				_inputManager.RotateInputBasedOnCameraDirection = true;
@@ -183,12 +186,68 @@ namespace MoreMountains.TopDownEngine
 		}
 		
 		/// <summary>
+		/// On camera events, we force a new init of the camera
+		/// </summary>
+		/// <param name="engineEvent"></param>
+		public virtual void OnMMEvent(MMCameraEvent cameraEvent)
+		{
+			if (!AbilityAuthorized)
+			{
+				return;
+			}
+
+			switch (cameraEvent.EventType)
+			{
+				case MMCameraEventTypes.RefreshRotation:
+					StartCoroutine(GetCurrentCameraDelayed());
+					break;
+			}
+		}
+		
+		/// <summary>
+		/// on CM Zone events, we force a new init of the camera
+		/// </summary>
+		/// <param name="engineEvent"></param>
+		public virtual void OnMMEvent(MMCinemachineZoneEvent zoneEvent)
+		{
+			if (!AbilityAuthorized)
+			{
+				return;
+			}
+
+			switch (zoneEvent.Type)
+			{
+				case MMCinemachineZoneEventTypes.Enter:
+					StartCoroutine(GetCurrentCameraDelayed());
+					break;
+				case MMCinemachineZoneEventTypes.Exit:
+					StartCoroutine(GetCurrentCameraDelayed());
+					break;
+			}
+		}
+
+		protected virtual IEnumerator GetCurrentCameraDelayed()
+		{
+			// we wait for two frames because Cinemachine is like that
+			yield return MMCoroutine.WaitForFrames(2);
+			GetCurrentCamera();
+		}
+		
+		/// <summary>
 		/// On enable we start listening for events
 		/// </summary>
 		protected override void OnEnable()
 		{
 			base.OnEnable();
 			this.MMEventStartListening<TopDownEngineEvent>();
+			this.MMEventStartListening<MMCameraEvent>();
+			this.MMEventStartListening<MMCinemachineZoneEvent>();
+			#if MM_CINEMACHINE || MM_CINEMACHINE3
+			if (_brain == null)
+			{
+				DelayedInitialization();
+			}
+			#endif
 		}
 
 		/// <summary>
@@ -197,6 +256,8 @@ namespace MoreMountains.TopDownEngine
 		protected virtual void OnDestroy()
 		{
 			this.MMEventStopListening<TopDownEngineEvent>();
+			this.MMEventStopListening<MMCameraEvent>();
+			this.MMEventStopListening<MMCinemachineZoneEvent>();
 		}
 	}
 }

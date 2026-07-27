@@ -5,11 +5,16 @@ PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
+    serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 1831551693771866, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
       propertyPath: m_Name
-      value: HornsSword2
+      value: GrasslandsHornsSword2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
+      propertyPath: m_RootOrder
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -24,6 +29,10 @@ PrefabInstance:
       value: -0.04543307
       objectReference: {fileID: 0}
     - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
@@ -33,14 +42,6 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
-      propertyPath: m_RootOrder
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4565189611861034, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}
@@ -55,6 +56,16 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 114594623923584052, guid: dfb40995167d3fa44aecefc02ff16b8f,
+        type: 3}
+      propertyPath: PreventAllAimWhileInUse
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2057175435906166084, guid: dfb40995167d3fa44aecefc02ff16b8f,
+        type: 3}
+      propertyPath: Channel
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4479474856653214028, guid: dfb40995167d3fa44aecefc02ff16b8f,
         type: 3}
       propertyPath: Channel
@@ -65,10 +76,8 @@ PrefabInstance:
       propertyPath: Channel
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 2057175435906166084, guid: dfb40995167d3fa44aecefc02ff16b8f,
-        type: 3}
-      propertyPath: Channel
-      value: 1
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dfb40995167d3fa44aecefc02ff16b8f, type: 3}

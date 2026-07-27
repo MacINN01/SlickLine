@@ -1,4 +1,5 @@
-﻿using MoreMountains.Tools;
+﻿using System;
+using MoreMountains.Tools;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -14,17 +15,38 @@ namespace MoreMountains.TopDownEngine
     public class InputSystemManager : InputManager
     {
         /// a set of input actions to use to read input on
+        [NonSerialized]
         public TopDownEngineInputActions InputActions;
         /// the position of the mouse
         public override Vector2 MousePosition => Mouse.current.position.ReadValue();
 
+        [Header("Optional Input Asset Override")]
+        [Tooltip("If assigned, this asset is used instead of the built-in TopDownEngineInputActions generated asset.")]
+        public InputActionAsset CustomInputActionsAsset;
+        [Tooltip("Action map name to read controls from when using a custom asset.")]
+        public string PlayerControlsActionMapName = "PlayerControls";
+
         protected Vector2 _primaryMovementInput;
         protected Vector2 _secondaryMovementInput;
+        protected InputActionAsset _activeInputActionsAsset;
+        protected InputActionMap _playerControlsMap;
+        protected InputAction _primaryMovementAction;
+        protected InputAction _secondaryMovementAction;
+        protected InputAction _cameraRotationAction;
 
         protected override void Awake()
         {
             base.Awake();
-            InputActions = new TopDownEngineInputActions();
+            if (CustomInputActionsAsset != null)
+            {
+                _activeInputActionsAsset = CustomInputActionsAsset;
+                InputActions = null;
+            }
+            else
+            {
+                InputActions = new TopDownEngineInputActions();
+                _activeInputActionsAsset = InputActions.asset;
+            }
         }
         
         /// <summary>
@@ -34,13 +56,35 @@ namespace MoreMountains.TopDownEngine
         {
             base.Initialization();
 
+            if (CustomInputActionsAsset != null)
+            {
+                InitializeFromCustomAsset();
+            }
+            else
+            {
+                InitializeFromGeneratedActions();
+            }
+        }
+
+        /// <summary>
+        /// Binds all controls using the strongly-typed generated TopDownEngineInputActions class.
+        /// </summary>
+        protected virtual void InitializeFromGeneratedActions()
+        {
             InputActions.PlayerControls.PrimaryMovement.performed += context =>
             {
                 _primaryMovementInput = context.ReadValue<Vector2>();
                 TestForceDesktop();
             };
+            InputActions.PlayerControls.PrimaryMovement.canceled += context =>
+            {
+                _primaryMovementInput = context.ReadValue<Vector2>();
+                TestForceDesktop();
+            };
             InputActions.PlayerControls.SecondaryMovement.performed += context => _secondaryMovementInput = context.ReadValue<Vector2>();
+            InputActions.PlayerControls.SecondaryMovement.canceled += context => _secondaryMovementInput = context.ReadValue<Vector2>();
             InputActions.PlayerControls.CameraRotation.performed += context => _cameraRotationInput = context.ReadValue<float>();
+            InputActions.PlayerControls.CameraRotation.canceled += context => _cameraRotationInput = context.ReadValue<float>();
 
             InputActions.PlayerControls.Jump.performed += context => { BindButton(context, JumpButton); };
             InputActions.PlayerControls.Run.performed += context => { BindButton(context, RunButton); };
@@ -54,6 +98,77 @@ namespace MoreMountains.TopDownEngine
             InputActions.PlayerControls.SwitchWeapon.performed += context => { BindButton(context, SwitchWeaponButton); };
             InputActions.PlayerControls.SwitchCharacter.performed += context => { BindButton(context, SwitchCharacterButton); };
             InputActions.PlayerControls.TimeControl.performed += context => { BindButton(context, TimeControlButton); };
+        }
+
+        /// <summary>
+        /// Binds all controls using string-based action lookup on the custom InputActionAsset.
+        /// </summary>
+        protected virtual void InitializeFromCustomAsset()
+        {
+            _playerControlsMap = _activeInputActionsAsset.FindActionMap(PlayerControlsActionMapName, false);
+            if (_playerControlsMap == null)
+            {
+                Debug.LogWarning($"{nameof(InputSystemManager)} could not find action map '{PlayerControlsActionMapName}' on asset '{_activeInputActionsAsset.name}'.");
+                return;
+            }
+
+            _primaryMovementAction = FindPlayerAction("PrimaryMovement");
+            if (_primaryMovementAction != null)
+            {
+                _primaryMovementAction.performed += context => { _primaryMovementInput = context.ReadValue<Vector2>(); TestForceDesktop(); };
+                _primaryMovementAction.canceled += context => { _primaryMovementInput = context.ReadValue<Vector2>(); TestForceDesktop(); };
+            }
+
+            _secondaryMovementAction = FindPlayerAction("SecondaryMovement");
+            if (_secondaryMovementAction != null)
+            {
+                _secondaryMovementAction.performed += context => _secondaryMovementInput = context.ReadValue<Vector2>();
+                _secondaryMovementAction.canceled += context => _secondaryMovementInput = context.ReadValue<Vector2>();
+            }
+
+            _cameraRotationAction = FindPlayerAction("CameraRotation");
+            if (_cameraRotationAction != null)
+            {
+                _cameraRotationAction.performed += context => _cameraRotationInput = context.ReadValue<float>();
+                _cameraRotationAction.canceled += context => _cameraRotationInput = context.ReadValue<float>();
+            }
+
+            BindButtonAction("Jump", JumpButton);
+            BindButtonAction("Run", RunButton);
+            BindButtonAction("Dash", DashButton);
+            BindButtonAction("Crouch", CrouchButton);
+            BindButtonAction("Shoot", ShootButton);
+            BindButtonAction("SecondaryShoot", SecondaryShootButton);
+            BindButtonAction("Interact", InteractButton);
+            BindButtonAction("Reload", ReloadButton);
+            BindButtonAction("Pause", PauseButton);
+            BindButtonAction("SwitchWeapon", SwitchWeaponButton);
+            BindButtonAction("SwitchCharacter", SwitchCharacterButton);
+            BindButtonAction("TimeControl", TimeControlButton);
+        }
+
+        /// <summary>
+        /// Finds an action by name in the player controls map, logging a warning if not found.
+        /// </summary>
+        protected virtual InputAction FindPlayerAction(string actionName)
+        {
+            var action = _playerControlsMap.FindAction(actionName, false);
+            if (action == null)
+            {
+                Debug.LogWarning($"{nameof(InputSystemManager)} could not find action '{actionName}' in map '{PlayerControlsActionMapName}'.");
+            }
+            return action;
+        }
+
+        /// <summary>
+        /// Binds performed/canceled callbacks for a named action to an IMButton.
+        /// </summary>
+        protected virtual void BindButtonAction(string actionName, MMInput.IMButton imButton)
+        {
+            var action = FindPlayerAction(actionName);
+            if (action == null) { return; }
+            action.performed += context => { BindButton(context, imButton); };
+            action.canceled += context => { BindButton(context, imButton); };
         }
 
         protected virtual void TestForceDesktop()
@@ -156,7 +271,7 @@ namespace MoreMountains.TopDownEngine
         /// </summary>
         protected virtual void OnEnable()
         {
-            InputActions.Enable();
+            _activeInputActionsAsset?.Enable();
         }
 
         /// <summary>
@@ -164,7 +279,7 @@ namespace MoreMountains.TopDownEngine
         /// </summary>
         protected virtual void OnDisable()
         {
-            InputActions.Disable();
+            _activeInputActionsAsset?.Disable();
         }
     }
 }

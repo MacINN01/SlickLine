@@ -100,7 +100,7 @@ namespace MoreMountains.TopDownEngine
 				}
 
 				// if it's an auto activated zone, we do nothing	
-				if (ButtonActivatedZone.AutoActivation)
+				if (ButtonActivatedZone.AutoActivation && !ButtonActivatedZone.AutoActivationAndButtonInteraction)
 				{
 					return;
 				}

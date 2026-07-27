@@ -32,6 +32,16 @@ namespace MoreMountains.TopDownEngine
 		[MMVector("Min", "Max")]
 		public Vector2 SpeedModifier = Vector2.one;
 
+		[Header("Limit")]
+		/// the minimum angle at which the projectile can bounce off the walls, tweak this if you'd like to avoid bounces at too low angles
+		[Tooltip("the minimum angle at which the projectile can bounce off the walls, tweak this if you'd like to avoid bounces at too low angles")]
+		[Range(0f, 90f)]
+		public float MinimumBounceAngle = 10f;
+		
+		protected const float WALL_AVOIDANCE_DISTANCE = 0.001f;
+
+		protected Rigidbody _rigidbody;
+		protected Rigidbody2D _rigidbody2D;
 		protected Vector3 _positionLastFrame;
 		protected Vector3 _raycastDirection;
 		protected Vector3 _reflectedDirection;
@@ -39,12 +49,20 @@ namespace MoreMountains.TopDownEngine
 		protected int _bouncesLeft;
 		protected float _randomSpeedModifier;
         
+		protected override void OnEnable()
+		{
+			base.OnEnable();
+			SetPositionLastFrame();
+		}
+		
 		/// <summary>
 		/// On init we randomize our values, refresh our 2D collider because Unity is weird sometimes
 		/// </summary>
 		protected override void Initialization()
 		{
 			base.Initialization();
+			_rigidbody = GetComponent<Rigidbody>();
+			_rigidbody2D = GetComponent<Rigidbody2D>();
 			_randomAmountOfBounces = Random.Range(AmountOfBounces.x, AmountOfBounces.y);
 			_randomSpeedModifier = Random.Range(SpeedModifier.x, SpeedModifier.y);
 			_bouncesLeft = _randomAmountOfBounces;
@@ -55,48 +73,31 @@ namespace MoreMountains.TopDownEngine
 			}            
 		}
 
-		/// <summary>
-		/// On trigger enter 2D, we call our colliding endpoint
-		/// </summary>
-		/// <param name="collider"></param>S
-		public virtual void OnTriggerEnter2D(Collider2D collider)
+		protected override void FixedUpdate ()
 		{
-			Colliding(collider.gameObject);
-		}
-
-		/// <summary>
-		/// On trigger enter, we call our colliding endpoint
-		/// </summary>
-		/// <param name="collider"></param>
-		public virtual void OnTriggerEnter(Collider collider)
-		{
-			Colliding(collider.gameObject);
-		}
-
-		/// <summary>
-		/// Colliding endpoint
-		/// </summary>
-		/// <param name="collider"></param>
-		protected virtual void Colliding(GameObject collider)
-		{
-			if (!BounceLayers.MMContains(collider.layer))
-			{
-				return;
-			}
-
-			_raycastDirection = (this.transform.position - _positionLastFrame);
-
+			_raycastDirection = (this.transform.position - _positionLastFrame).normalized;
+			
 			if (BoundsBasedOn == WaysToDetermineBounds.Collider)
 			{
-				RaycastHit hit = MMDebug.Raycast3D(this.transform.position, Direction.normalized, BounceRaycastLength, BounceLayers, MMColors.DarkOrange, true);
+				RaycastHit hit = MMDebug.Raycast3D(_positionLastFrame, Direction.normalized, (this.transform.position - _positionLastFrame).magnitude, BounceLayers, MMColors.DarkOrange, true);
 				EvaluateHit3D(hit);
 			}
-
-			if (BoundsBasedOn == WaysToDetermineBounds.Collider2D)
+			else if (BoundsBasedOn == WaysToDetermineBounds.Collider2D)
 			{
-				RaycastHit2D hit = MMDebug.RayCast(this.transform.position, Direction.normalized, BounceRaycastLength, BounceLayers, MMColors.DarkOrange, true);
+				 RaycastHit2D hit = MMDebug.RayCast(_positionLastFrame, Direction.normalized, (this.transform.position - _positionLastFrame).magnitude, BounceLayers, MMColors.DarkOrange, true);	
 				EvaluateHit2D(hit);
 			}
+			if (_shouldMove)
+			{
+				Movement();
+			}
+
+			SetPositionLastFrame();
+		}
+
+		protected virtual void SetPositionLastFrame()
+		{
+			_positionLastFrame = this.transform.position;
 		}
 
 		/// <summary>
@@ -139,34 +140,6 @@ namespace MoreMountains.TopDownEngine
 		}
 
 		/// <summary>
-		/// If we get a prevent collision 2D message, we check if we should bounce
-		/// </summary>
-		/// <param name="hit"></param>
-		public void PreventedCollision2D(RaycastHit2D hit)
-		{
-			_raycastDirection = transform.position - _positionLastFrame;
-			if (_health.CurrentHealth <= 0)
-			{
-				return;
-			}
-			EvaluateHit2D(hit);
-		}
-
-		/// <summary>
-		/// If we get a prevent collision 3D message, we check if we should bounce
-		/// </summary>
-		/// <param name="hit"></param>
-		public void PreventedCollision3D(RaycastHit hit)
-		{
-			_raycastDirection = transform.position - _positionLastFrame;
-			if (_health.CurrentHealth <= 0)
-			{
-				return;
-			}
-			EvaluateHit3D(hit);
-		}
-
-		/// <summary>
 		/// Applies a bounce in 2D
 		/// </summary>
 		/// <param name="hit"></param>
@@ -174,11 +147,23 @@ namespace MoreMountains.TopDownEngine
 		{
 			BounceFeedback?.PlayFeedbacks();
 			_reflectedDirection = Vector3.Reflect(_raycastDirection, hit.normal);
+			
 			float angle = Vector3.Angle(_raycastDirection, _reflectedDirection);
+
+			if ( ((angle < 90) && (angle < MinimumBounceAngle))
+				|| ((angle > 90) && (angle > 180 - MinimumBounceAngle)) )
+			{
+				_reflectedDirection = Vector3.RotateTowards(_reflectedDirection, hit.normal, MinimumBounceAngle * Mathf.Deg2Rad, 0f);
+			}
+
 			Direction = _reflectedDirection.normalized;
 			this.transform.right = _spawnerIsFacingRight ? _reflectedDirection.normalized : -_reflectedDirection.normalized;
 			Speed *= _randomSpeedModifier;
 			_bouncesLeft--;
+
+			this.transform.position = hit.point + (Vector2)Direction * WALL_AVOIDANCE_DISTANCE;
+			_rigidbody2D.position = this.transform.position;
+			SetPositionLastFrame();
 		}
 
 		/// <summary>
@@ -189,19 +174,23 @@ namespace MoreMountains.TopDownEngine
 		{
 			BounceFeedback?.PlayFeedbacks();
 			_reflectedDirection = Vector3.Reflect(_raycastDirection, hit.normal);
+			
 			float angle = Vector3.Angle(_raycastDirection, _reflectedDirection);
+			
+			if ( ((angle < 90) && (angle < MinimumBounceAngle))
+			     || ((angle > 90) && (angle > 180 - MinimumBounceAngle)) )
+			{
+				_reflectedDirection = Vector3.RotateTowards(_reflectedDirection, hit.normal, MinimumBounceAngle * Mathf.Deg2Rad, 0f);
+			}
+			
 			Direction = _reflectedDirection.normalized;
 			this.transform.forward = _spawnerIsFacingRight ? _reflectedDirection.normalized : -_reflectedDirection.normalized;
 			Speed *= _randomSpeedModifier;
 			_bouncesLeft--;
-		}
-
-		/// <summary>
-		/// On late update we store our position
-		/// </summary>
-		protected virtual void LateUpdate()
-		{
-			_positionLastFrame = this.transform.position;
+			
+			this.transform.position = hit.point + Direction * WALL_AVOIDANCE_DISTANCE;
+			_rigidbody.position = this.transform.position;
+			SetPositionLastFrame();
 		}
 	}	
 }

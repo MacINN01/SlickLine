@@ -138,6 +138,7 @@ namespace MoreMountains.TopDownEngine
 			if (AutoRemoveAfterInitialization)
 			{
 				DestroyImmediate(this);
+				GUIUtility.ExitGUI();
 			}
 		}
 	}

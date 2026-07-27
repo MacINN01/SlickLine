@@ -93,7 +93,7 @@ namespace MoreMountains.Tools
 		{
 			if (AutomaticallySetupSpriteRenderers)
 			{
-				var foundSpriteRenderers = FindObjectsOfType<SpriteRenderer>();
+				var foundSpriteRenderers = FindObjectsByType<SpriteRenderer>();
 				if (foundSpriteRenderers.Length > 0)
 				{
 					foreach (SpriteRenderer renderer in foundSpriteRenderers)
@@ -108,7 +108,7 @@ namespace MoreMountains.Tools
 
 			if (AutomaticallySetupTilemaps)
 			{
-				var foundTilemapRenderers = FindObjectsOfType<TilemapRenderer>();
+				var foundTilemapRenderers = FindObjectsByType<TilemapRenderer>();
 				if (foundTilemapRenderers.Length > 0)
 				{
 					foreach (TilemapRenderer renderer in foundTilemapRenderers)
@@ -123,7 +123,7 @@ namespace MoreMountains.Tools
 
 			if (AutomaticallySetupParticleSystems)
 			{
-				var foundParticleSystems = FindObjectsOfType<ParticleSystem>();
+				var foundParticleSystems = FindObjectsByType<ParticleSystem>();
 				if (foundParticleSystems.Length > 0)
 				{
 					foreach (ParticleSystem system in foundParticleSystems)

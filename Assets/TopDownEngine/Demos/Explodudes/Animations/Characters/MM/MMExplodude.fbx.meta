@@ -1,7 +1,7 @@
 fileFormatVersion: 2
 guid: 3929d93282f993d4594e89a256ad4b81
 ModelImporter:
-  serializedVersion: 24501
+  serializedVersion: 22200
   internalIDToNameTable:
   - first:
       74: -4791504522942941401
@@ -15,7 +15,6 @@ ModelImporter:
     materialName: 0
     materialSearch: 1
     materialLocation: 1
-    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
@@ -92,11 +91,6 @@ ModelImporter:
     maxBonesPerVertex: 4
     minBoneWeight: 0.001
     optimizeBones: 1
-    generateMeshLods: 0
-    meshLodGenerationFlags: 0
-    maximumMeshLod: -1
-    importUVs: -1
-    importVertexColors: 1
     meshOptimizationFlags: -1
     indexFormat: 0
     secondaryUVAngleDistortion: 8
@@ -116,7 +110,6 @@ ModelImporter:
     legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
-    calculateBlendshapeNormalsDeltaFromImportedNormals: 1
   referencedClips: []
   importAnimation: 1
   humanDescription:
@@ -146,7 +139,8 @@ ModelImporter:
     - name: MM:Spine1
       parentName: MM:Spine
       position: {x: -0.0000000011914968, y: 0.19869627, z: 1.5596412e-13}
-      rotation: {x: -0.0000000031964347, y: -8.199821e-16, z: -0.0000000013969843, w: 1}
+      rotation: {x: -0.0000000031964347, y: -8.199821e-16, z: -0.0000000013969843,
+        w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: MM:Spine2
       parentName: MM:Spine1
@@ -191,7 +185,8 @@ ModelImporter:
     - name: MM:LeftHand
       parentName: MM:LeftForeArm
       position: {x: 0.000000001774897, y: 0.5804871, z: 0.000000022647628}
-      rotation: {x: 0.0000000015989119, y: -0.0000000013970152, z: -2.0345745e-10, w: 1}
+      rotation: {x: 0.0000000015989119, y: -0.0000000013970152, z: -2.0345745e-10,
+        w: 1}
       scale: {x: 1.0000001, y: 1.0000001, z: 1.0000002}
     - name: MM:LeftHand_end
       parentName: MM:LeftHand
@@ -216,7 +211,8 @@ ModelImporter:
     - name: MM:RightHand
       parentName: MM:RightForeArm
       position: {x: 3.9042788e-10, y: 0.5804875, z: -0.00000021217885}
-      rotation: {x: -0.0000000011456962, y: 0.0000000013969641, z: -8.785374e-11, w: 1}
+      rotation: {x: -0.0000000011456962, y: 0.0000000013969641, z: -8.785374e-11,
+        w: 1}
       scale: {x: 0.9999999, y: 0.9999999, z: 1}
     - name: MM:RightHand_end
       parentName: MM:RightHand
@@ -246,7 +242,8 @@ ModelImporter:
     - name: MM:LeftToe_End
       parentName: MM:LeftToeBase
       position: {x: 0.0000000030919909, y: 0.083900385, z: 7.4505804e-11}
-      rotation: {x: 0.000000026652515, y: 0.00000023092682, z: -0.00000022648236, w: 1}
+      rotation: {x: 0.000000026652515, y: 0.00000023092682, z: -0.00000022648236,
+        w: 1}
       scale: {x: 1.0000001, y: 1, z: 1}
     - name: MM:LeftToe_End_end
       parentName: MM:LeftToe_End
@@ -362,3 +359,10 @@ ModelImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 89636
+  packageName: TopDown Engine
+  packageVersion: 5.0
+  assetPath: Assets/TopDownEngine/Demos/Explodudes/Animations/Characters/MM/MMExplodude.fbx
+  uploadId: 958508

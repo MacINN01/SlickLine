@@ -11,10 +11,17 @@ namespace MoreMountains.TopDownEngine
 	{
 		/// the AutoFocus component on the camera
 		public virtual MMAutoFocus AutoFocus { get; set; }
+		
+		#if MM_URP
+		public virtual MMAutoFocus_URP AutoFocusURP { get; set; }
+		#endif
 
 		protected virtual void Start()
 		{
-			AutoFocus = FindObjectOfType<MMAutoFocus>();
+			AutoFocus = FindAnyObjectByType<MMAutoFocus>();
+			#if MM_URP
+			AutoFocusURP = FindAnyObjectByType<MMAutoFocus_URP>();
+			#endif
 		}
         
 		public virtual void OnMMEvent(MMCameraEvent cameraEvent)
@@ -34,13 +41,25 @@ namespace MoreMountains.TopDownEngine
 		{
 			if (AutoFocus == null)
 			{
-				AutoFocus = FindObjectOfType<MMAutoFocus>();
+				AutoFocus = FindAnyObjectByType<MMAutoFocus>();
 			}
 			if (AutoFocus != null)
 			{
 				AutoFocus.FocusTargets = new Transform[1];
 				AutoFocus.FocusTargets[0] = LevelManager.Instance.Players[0].transform; 
 			}
+			
+			#if MM_URP
+			if (AutoFocusURP == null)
+			{
+				AutoFocusURP = FindAnyObjectByType<MMAutoFocus_URP>();
+			}
+			if (AutoFocusURP != null)
+			{
+				AutoFocusURP.FocusTargets = new Transform[1];
+				AutoFocusURP.FocusTargets[0] = LevelManager.Instance.Players[0].transform; 
+			}
+			#endif
 		}
 
 		protected virtual void OnEnable()

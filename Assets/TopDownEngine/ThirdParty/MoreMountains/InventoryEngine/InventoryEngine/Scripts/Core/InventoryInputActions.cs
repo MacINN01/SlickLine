@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+using UnityEngine.InputSystem;
+#endif
 
 namespace MoreMountains.InventoryEngine
 {
@@ -19,10 +22,18 @@ namespace MoreMountains.InventoryEngine
 		{
 			/// the slot in the target inventory to bind an action to 
 			public int SlotIndex = 0;
-			/// the key that should trigger the action
-			public KeyCode InputBinding = KeyCode.Alpha0;
-			/// an alt key that will also trigger the action
-			public KeyCode AltInputBinding = KeyCode.None;
+			
+			#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+				/// the key that should trigger the action
+				public Key InputKey = Key.Digit0;
+				/// an alt key that will also trigger the action
+				public Key AltInputKey = Key.None;
+			#else
+				/// the key that should trigger the action
+				public KeyCode InputBinding = KeyCode.Alpha0;
+				/// an alt key that will also trigger the action
+				public KeyCode AltInputBinding = KeyCode.None;
+			#endif
 			/// the action to trigger when pressing the input
 			public InventoryInputActions.Actions Action = InventoryInputActions.Actions.Equip;
 			/// whether or not this action should be triggered
@@ -52,7 +63,7 @@ namespace MoreMountains.InventoryEngine
 		/// <summary>
 		/// Returns the target inventory of this component
 		/// </summary>
-		public Inventory TargetInventory
+		public virtual Inventory TargetInventory
 		{
 			get
 			{
@@ -122,7 +133,13 @@ namespace MoreMountains.InventoryEngine
 				{
 					continue;
 				}
+				#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+					bool mainKeyPressed = binding.InputKey != Key.None && Keyboard.current[binding.InputKey].wasPressedThisFrame;
+					bool altKeyPressed = binding.AltInputKey != Key.None && Keyboard.current[binding.AltInputKey].wasPressedThisFrame;
+				if (mainKeyPressed || altKeyPressed)
+				#else
 				if (Input.GetKeyDown(binding.InputBinding) || Input.GetKeyDown(binding.AltInputBinding))
+				#endif
 				{
 					ExecuteAction(binding);
 				}

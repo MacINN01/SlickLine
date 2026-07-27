@@ -17,7 +17,7 @@ namespace MoreMountains.InventoryEngine
 		/// Gets the target inventory component.
 		/// </summary>
 		/// <value>The inventory target.</value>
-		public Inventory InventoryTarget 
+		public virtual Inventory InventoryTarget 
 		{ 
 			get 
 			{ 
@@ -38,7 +38,7 @@ namespace MoreMountains.InventoryEngine
 			{
 				Editor.DrawPropertiesExcluding(serializedObject, new string[] { "TargetChoiceInventory" });
 			}
-			if (InventoryTarget.InventoryType==Inventory.InventoryTypes.Equipment)
+			else
 			{
 				Editor.DrawPropertiesExcluding(serializedObject, new string[] {  });
 			}

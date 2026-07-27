@@ -29,6 +29,10 @@ namespace MoreMountains.TopDownEngine
 		[MMEnumCondition("ReticleType", (int)ReticleTypes.Scene, (int)ReticleTypes.UI)]
 		[Tooltip("whether or not the reticle should move vertically to stay above slopes")]
 		public bool ReticleMovesWithSlopes = false;
+		/// if this is true, the ray to ground the reticle will be cast from the screen point, otherwise it'll be cast from above the reticle
+		[MMCondition("ReticleMovesWithSlopes", true)]
+		[Tooltip("if this is true, the ray to ground the reticle will be cast from the screen point, otherwise it'll be cast from above the reticle")]
+		public bool ScreenPointToRay = false;
 		/// the layers the reticle should consider as obstacles to move on
 		[MMEnumCondition("ReticleType", (int)ReticleTypes.Scene, (int)ReticleTypes.UI)]
 		[Tooltip("the layers the reticle should consider as obstacles")]
@@ -44,6 +48,7 @@ namespace MoreMountains.TopDownEngine
 		protected Vector2 _inputMovement;
 		protected Vector3 _slopeTargetPosition;
 		protected Vector3 _weaponAimCurrentAim;
+		protected CharacterOrientation3D _orientation3D;
 
 		protected override void Initialization()
 		{
@@ -53,6 +58,7 @@ namespace MoreMountains.TopDownEngine
 			}
 			base.Initialization();
 			_mainCamera = Camera.main;
+			_orientation3D = _weapon.Owner.FindAbility<CharacterOrientation3D>();
 		}
 
 		protected virtual void Reset()
@@ -320,7 +326,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected override void DetermineWeaponRotation()
 		{
-			if (ReticleMovesWithSlopes)
+			if (ReticleMovesWithSlopes && (AimControl == AimControls.Mouse))
 			{
 				if (Vector3.Distance(_slopeTargetPosition, this.transform.position) < MouseDeadZoneRadius)
 				{
@@ -332,16 +338,7 @@ namespace MoreMountains.TopDownEngine
 				{
 					if (_direction != Vector3.zero)
 					{
-						CurrentAngle = Mathf.Atan2 (_weaponAimCurrentAim.z, _weaponAimCurrentAim.x) * Mathf.Rad2Deg;
-						CurrentAngleAbsolute = Mathf.Atan2(_weaponAimCurrentAim.y, _weaponAimCurrentAim.x) * Mathf.Rad2Deg;
-						if (RotationMode == RotationModes.Strict4Directions || RotationMode == RotationModes.Strict8Directions)
-						{
-							CurrentAngle = MMMaths.RoundToClosest (CurrentAngle, _possibleAngleValues);
-						}
-						CurrentAngle += _additionalAngle;
-						CurrentAngle = Mathf.Clamp (CurrentAngle, MinimumAngle, MaximumAngle);	
-						CurrentAngle = -CurrentAngle + 90f;
-						_lookRotation = Quaternion.Euler (CurrentAngle * Vector3.up);
+						ComputeLookRotation();
 					}
 				}
 
@@ -358,23 +355,7 @@ namespace MoreMountains.TopDownEngine
 			{
 				if (_direction != Vector3.zero)
 				{
-					CurrentAngle = Mathf.Atan2 (_weaponAimCurrentAim.z, _weaponAimCurrentAim.x) * Mathf.Rad2Deg;
-					CurrentAngleAbsolute = Mathf.Atan2(_weaponAimCurrentAim.y, _weaponAimCurrentAim.x) * Mathf.Rad2Deg;
-					if (RotationMode == RotationModes.Strict4Directions || RotationMode == RotationModes.Strict8Directions)
-					{
-						CurrentAngle = MMMaths.RoundToClosest (CurrentAngle, _possibleAngleValues);
-					}
-
-					// we add our additional angle
-					CurrentAngle += _additionalAngle;
-
-					// we clamp the angle to the min/max values set in the inspector
-
-					CurrentAngle = Mathf.Clamp (CurrentAngle, MinimumAngle, MaximumAngle);	
-					CurrentAngle = -CurrentAngle + 90f;
-
-					_lookRotation = Quaternion.Euler (CurrentAngle * Vector3.up);
-                    
+					ComputeLookRotation();
 					RotateWeapon(_lookRotation);
 				}
 			}
@@ -383,6 +364,56 @@ namespace MoreMountains.TopDownEngine
 				CurrentAngle = 0f;
 				RotateWeapon(_initialRotation);	
 			}
+		}
+
+		protected virtual void ComputeLookRotation()
+		{
+			CurrentAngle = Mathf.Atan2 (_weaponAimCurrentAim.z, _weaponAimCurrentAim.x) * Mathf.Rad2Deg;
+			CurrentAngleAbsolute = Mathf.Atan2(_weaponAimCurrentAim.y, _weaponAimCurrentAim.x) * Mathf.Rad2Deg;
+			if (RotationMode == RotationModes.Strict4Directions || RotationMode == RotationModes.Strict8Directions)
+			{
+				CurrentAngle = MMMaths.RoundToClosest (CurrentAngle, _possibleAngleValues);
+			}
+			CurrentAngle += _additionalAngle;
+
+			CurrentAngle = -CurrentAngle + 90f;
+			CurrentAngle = ProcessAngleClamp(CurrentAngle);
+			_lookRotation = Quaternion.Euler (CurrentAngle * Vector3.up);
+		}
+
+		protected virtual float ProcessAngleClamp(float angleToClamp)
+		{
+			if (!ClampAngle)
+			{
+				return angleToClamp;
+			}
+			
+			angleToClamp = NormalizeAngle(angleToClamp);
+			
+			if (_orientation3D != null)
+			{
+				float modelRotation = NormalizeAngle(_orientation3D.ModelAngles.y);
+				float angleDifference = Mathf.DeltaAngle(_orientation3D.ModelAngles.y, angleToClamp);
+
+				if (angleDifference < MinimumAngle)
+				{
+					float newAngle = modelRotation + MinimumAngle;
+					return newAngle;
+				}
+				if (angleDifference > MaximumAngle)
+				{
+					float newAngle = modelRotation + MaximumAngle;
+					return newAngle;
+				}
+			}
+			return angleToClamp;
+		}
+		
+		protected virtual float NormalizeAngle(float angle)
+		{
+			angle %= 360f;
+			if (angle < 0) angle += 360f;
+			return angle;
 		}
 
 		protected override void AimAt(Vector3 target)
@@ -492,8 +523,18 @@ namespace MoreMountains.TopDownEngine
             
 			if (ReticleMovesWithSlopes)
 			{
-				// we cast a ray from above
-				RaycastHit groundCheck = MMDebug.Raycast3D(_reticlePosition + Vector3.up * MaximumSlopeElevation / 2f, Vector3.down, MaximumSlopeElevation, ReticleObstacleMask, Color.cyan, true);
+				RaycastHit groundCheck = new RaycastHit();
+				if (ScreenPointToRay)
+				{
+					Ray ray = _mainCamera.ScreenPointToRay(InputManager.Instance.MousePosition);
+					groundCheck = MMDebug.Raycast3D(ray.origin, ray.direction, MaximumSlopeElevation, ReticleObstacleMask, Color.cyan,true);
+				}
+				else
+				{
+					// we cast a ray from above
+					groundCheck = MMDebug.Raycast3D(_reticlePosition + Vector3.up * MaximumSlopeElevation / 2f, Vector3.down, MaximumSlopeElevation, ReticleObstacleMask, Color.cyan, true);	
+				}
+
 				if (groundCheck.collider != null)
 				{
 					_reticlePosition.y = groundCheck.point.y + ReticleHeight;

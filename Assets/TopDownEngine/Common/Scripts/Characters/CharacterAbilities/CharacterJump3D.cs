@@ -129,7 +129,6 @@ namespace MoreMountains.TopDownEngine
 			     || (_movement.CurrentState == CharacterStates.MovementStates.Running)
 			     || (_movement.CurrentState == CharacterStates.MovementStates.Crouching)
 			     || (_movement.CurrentState == CharacterStates.MovementStates.Crawling)
-			     || (_movement.CurrentState == CharacterStates.MovementStates.Pushing)
 			     || (_movement.CurrentState == CharacterStates.MovementStates.Falling)
 			    ))
 			{

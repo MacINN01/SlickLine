@@ -1,6 +1,9 @@
 ﻿using UnityEngine;
 using System.Collections;
 using MoreMountains.Tools;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+using UnityEngine.InputSystem;
+#endif
 
 namespace MoreMountains.TopDownEngine
 {
@@ -47,7 +50,13 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void DetectMouse()
 		{
-			if (Input.GetMouseButtonDown(0))
+			#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+			bool mouseButtonDown = (Mouse.current != null) && Mouse.current.leftButton.wasPressedThisFrame;
+			#else
+			bool mouseButtonDown = Input.GetMouseButtonDown(0);
+			#endif
+			
+			if (mouseButtonDown)
 			{
 				Ray ray = _mainCamera.ScreenPointToRay(InputManager.Instance.MousePosition);
 				Debug.DrawRay(ray.origin, ray.direction * 100, Color.yellow);

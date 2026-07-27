@@ -1,6 +1,9 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+#if MM_UGUI2
+using TMPro;
+#endif
 
 namespace MoreMountains.InventoryEngine
 {	
@@ -23,6 +26,9 @@ namespace MoreMountains.InventoryEngine
 		public RectTransform IconRectTransform;
 		public Image IconImage;
 		public Text QuantityText;
+		#if MM_UGUI2
+		public TMP_Text QuantityTextTMP;
+		#endif
 
 		public InventoryItem CurrentItem
 		{
@@ -88,18 +94,38 @@ namespace MoreMountains.InventoryEngine
 		{
 			if (quantity > 1)
 			{
-				QuantityText.gameObject.SetActive(true);
-				QuantityText.text = quantity.ToString();	
+				if (QuantityText != null)
+				{
+					QuantityText.gameObject.SetActive(true);
+					QuantityText.text = quantity.ToString();	
+				}
+				#if MM_UGUI2
+				if (QuantityTextTMP != null)
+				{
+					QuantityTextTMP.gameObject.SetActive(true);
+					QuantityTextTMP.text = quantity.ToString();
+				}
+				#endif
 			}
 			else
 			{
-				QuantityText.gameObject.SetActive(false);
+				if (QuantityText != null)
+				{
+					QuantityText.gameObject.SetActive(false);	
+				}
+				#if MM_UGUI2
+				if (QuantityTextTMP != null)
+				{
+					QuantityTextTMP.gameObject.SetActive(false);
+				}
+				#endif
 			}
 		}
 
 		public virtual void DisableIconAndQuantity()
 		{
 			IconImage.gameObject.SetActive(false);
+			QuantityText.gameObject.SetActive(false);
 		}
 
 		/// <summary>

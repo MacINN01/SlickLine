@@ -65,6 +65,9 @@ namespace MoreMountains.TopDownEngine
 		/// if this is true, health values will be reset everytime this character is enabled (usually at the start of a scene)
 		[Tooltip("if this is true, health values will be reset everytime this character is enabled (usually at the start of a scene)")]
 		public bool ResetHealthOnEnable = true;
+		/// a feedback to play when health is restored
+		[Tooltip("a feedback to play when health is restored")]
+		public MMF_Player OnHealFeedback;
 
 		[MMInspectorGroup("Damage", true, 6)]
 
@@ -75,6 +78,10 @@ namespace MoreMountains.TopDownEngine
 		/// the feedback to play when getting damage
 		[Tooltip("the feedback to play when getting damage")]
 		public MMFeedbacks DamageMMFeedbacks;
+		/// If immune to damage, whether or not to still play the damage feedback
+		[Tooltip("If immune to damage, whether or not to still play the damage feedback")]
+		[MMCondition("ImmuneToDamage", true)]
+		public bool PlayDamageFeedbackEvenIfImmune = false;
 		/// if this is true, the damage value will be passed to the MMFeedbacks as its Intensity parameter, letting you trigger more intense feedbacks as damage increases
 		[Tooltip("if this is true, the damage value will be passed to the MMFeedbacks as its Intensity parameter, letting you trigger more intense feedbacks as damage increases")]
 		public bool FeedbackIsProportionalToDamage = false;
@@ -193,6 +200,7 @@ namespace MoreMountains.TopDownEngine
 		protected int _initialLayer;
 		protected MaterialPropertyBlock _propertyBlock;
 		protected bool _hasColorProperty = false;
+		protected ProximityManaged _proximityManaged;
 
 		protected const string _deathAnimatorParameterName = "Death";
 		protected const string _healthAnimatorParameterName = "Health";
@@ -200,6 +208,10 @@ namespace MoreMountains.TopDownEngine
 		protected int _deathAnimatorParameter;
 		protected int _healthAnimatorParameter;
 		protected int _healthAsIntAnimatorParameter;
+		protected bool _hasDeathParameter = false;
+		protected bool _hasHealthParameter = false;
+		protected bool _hasHealthAsIntParameter = false;
+		protected Coroutine _damageEnabledCoroutine;
 
 		protected class InterruptiblesDamageOverTimeCoroutine
 		{
@@ -287,13 +299,13 @@ namespace MoreMountains.TopDownEngine
 			_interruptiblesDamageOverTimeCoroutines = new List<InterruptiblesDamageOverTimeCoroutine>();
 			_damageOverTimeCoroutines = new List<InterruptiblesDamageOverTimeCoroutine>();
 			_initialLayer = gameObject.layer;
-			
-			_deathAnimatorParameter = Animator.StringToHash(_deathAnimatorParameterName);
-			_healthAnimatorParameter = Animator.StringToHash(_healthAnimatorParameterName);
-			_healthAsIntAnimatorParameter = Animator.StringToHash(_healthAsIntAnimatorParameterName);
 
+			_proximityManaged = this.gameObject.GetComponentInParent<ProximityManaged>();
 			_autoRespawn = this.gameObject.GetComponentInParent<AutoRespawn>();
-			_healthBar = this.gameObject.GetComponentInParent<MMHealthBar>();
+			if (MasterHealth == null)
+			{
+				_healthBar = this.gameObject.GetComponentInParent<MMHealthBar>();	
+			}
 			_controller = this.gameObject.GetComponentInParent<TopDownController>();
 			_characterController = this.gameObject.GetComponentInParent<CharacterController>();
 			_collider2D = this.gameObject.GetComponentInParent<Collider2D>();
@@ -322,6 +334,27 @@ namespace MoreMountains.TopDownEngine
 			{
 				TargetAnimator.logWarnings = false;
 			}
+			
+			if (TargetAnimator != null)
+			{
+				if (TargetAnimator.MMHasParameterOfType(_deathAnimatorParameterName, AnimatorControllerParameterType.Trigger))
+				{
+					_hasDeathParameter = true;
+				}
+				if (TargetAnimator.MMHasParameterOfType(_healthAnimatorParameterName, AnimatorControllerParameterType.Float))
+				{
+					_hasHealthParameter = true;
+				}
+				if (TargetAnimator.MMHasParameterOfType(_healthAsIntAnimatorParameterName, AnimatorControllerParameterType.Int))
+				{
+					_hasHealthAsIntParameter = true;
+				}
+			}
+			
+			_deathAnimatorParameter = Animator.StringToHash(_deathAnimatorParameterName);
+			_healthAnimatorParameter = Animator.StringToHash(_healthAnimatorParameterName);
+			_healthAsIntAnimatorParameter = Animator.StringToHash(_healthAsIntAnimatorParameterName);
+			
 			UpdateHealthAnimationParameters();
 		}
 
@@ -382,6 +415,16 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void OnEnable()
 		{
+			if (_damageEnabledCoroutine != null)
+			{
+				Invulnerable = false;
+				_damageEnabledCoroutine = null;
+			}
+			
+			if ((_proximityManaged != null) && _proximityManaged.StateChangedThisFrame)
+			{
+				return;
+			}
 			if (ResetHealthOnEnable)
 			{
 				InitializeCurrentHealth();
@@ -430,6 +473,17 @@ namespace MoreMountains.TopDownEngine
 		}
 
 		/// <summary>
+		/// Called by DamageOnTouch when no damage is applied
+		/// </summary>
+		public virtual void ZeroDamage()
+		{
+			if (ImmuneToDamage && PlayDamageFeedbackEvenIfImmune)
+			{
+				DamageMMFeedbacks?.PlayFeedbacks(this.transform.position);
+			}
+		}
+
+		/// <summary>
 		/// Called when the object takes damage
 		/// </summary>
 		/// <param name="damage">The amount of health points that will get lost.</param>
@@ -451,6 +505,7 @@ namespace MoreMountains.TopDownEngine
 			{
 				previousHealth = MasterHealth.CurrentHealth;
 				MasterHealth.SetHealth(MasterHealth.CurrentHealth - damage);
+				SyncWithMasterHealth();
 			}
 			else
 			{
@@ -468,7 +523,7 @@ namespace MoreMountains.TopDownEngine
 			if (invincibilityDuration > 0)
 			{
 				DamageDisabled();
-				StartCoroutine(DamageEnabled(invincibilityDuration));	
+				_damageEnabledCoroutine = StartCoroutine(DamageEnabled(invincibilityDuration));	
 			}
             
 			// we trigger a damage taken event
@@ -514,6 +569,15 @@ namespace MoreMountains.TopDownEngine
 					Kill();
 				}
 					
+			}
+		}
+
+		public virtual void SyncWithMasterHealth()
+		{
+			if (MasterHealth != null)
+			{
+				CurrentHealth = MasterHealth.CurrentHealth;
+				MaximumHealth = MasterHealth.MaximumHealth;
 			}
 		}
 
@@ -572,7 +636,7 @@ namespace MoreMountains.TopDownEngine
 		/// <param name="interruptible"></param>
 		public virtual void DamageOverTime(float damage, GameObject instigator, float flickerDuration,
 			float invincibilityDuration, Vector3 damageDirection, List<TypedDamage> typedDamages = null,
-			int amountOfRepeats = 0, float durationBetweenRepeats = 1f, bool interruptible = true, DamageType damageType = null)
+			int amountOfRepeats = 0, float durationBetweenRepeats = 1f, bool interruptible = true, DamageType damageType = null, bool onlyRepeatTypedDamage = false)
 		{
 			if (ComputeDamageOutput(damage, typedDamages, false) == 0)
 			{
@@ -583,7 +647,7 @@ namespace MoreMountains.TopDownEngine
 			damageOverTime.DamageOverTimeType = damageType;
 			damageOverTime.DamageOverTimeCoroutine = StartCoroutine(DamageOverTimeCo(damage, instigator, flickerDuration,
 				invincibilityDuration, damageDirection, typedDamages, amountOfRepeats, durationBetweenRepeats,
-				interruptible));
+				interruptible, damageType, onlyRepeatTypedDamage));
 			_damageOverTimeCoroutines.Add(damageOverTime);
 			if (interruptible)
 			{
@@ -607,10 +671,14 @@ namespace MoreMountains.TopDownEngine
 		/// <returns></returns>
 		protected virtual IEnumerator DamageOverTimeCo(float damage, GameObject instigator, float flickerDuration,
 			float invincibilityDuration, Vector3 damageDirection, List<TypedDamage> typedDamages = null,
-			int amountOfRepeats = 0, float durationBetweenRepeats = 1f, bool interruptible = true, DamageType damageType = null)
+			int amountOfRepeats = 0, float durationBetweenRepeats = 1f, bool interruptible = true, DamageType damageType = null, bool onlyRepeatTypedDamage = false)
 		{
 			for (int i = 0; i < amountOfRepeats; i++)
 			{
+				if (onlyRepeatTypedDamage && (i > 0))
+				{
+					damage = 0;
+				}
 				Damage(damage, instigator, flickerDuration, invincibilityDuration, damageDirection, typedDamages);
 				yield return MMCoroutine.WaitFor(durationBetweenRepeats);
 			}
@@ -790,7 +858,7 @@ namespace MoreMountains.TopDownEngine
 				TopDownEnginePointEvent.Trigger(PointsMethods.Add, PointsWhenDestroyed);
 			}
 
-			if (TargetAnimator != null)
+			if (_hasDeathParameter)
 			{
 				TargetAnimator.SetTrigger(_deathAnimatorParameter);
 			}
@@ -944,7 +1012,7 @@ namespace MoreMountains.TopDownEngine
 		}
 
 		/// <summary>
-		/// Destroys the object, or tries to, depending on the character's settings
+		/// Destroys the object (technically only disables it, to avoid a costly runtime destruction and allow for revives), or tries to, depending on the character's settings
 		/// </summary>
 		protected virtual void DestroyObject()
 		{
@@ -998,6 +1066,7 @@ namespace MoreMountains.TopDownEngine
 			{
 				SetHealth(Mathf.Min (CurrentHealth + health,MaximumHealth));	
 			}
+			OnHealFeedback?.PlayFeedbacks(this.transform.position, health);
 			UpdateHealthBar(true);
 		}
 		
@@ -1039,9 +1108,12 @@ namespace MoreMountains.TopDownEngine
 
 		protected virtual void UpdateHealthAnimationParameters()
 		{
-			if (TargetAnimator != null)
+			if (_hasHealthParameter)
 			{
 				TargetAnimator.SetFloat(_healthAnimatorParameter, CurrentHealth);
+			}
+			if (_hasHealthAsIntParameter)
+			{
 				TargetAnimator.SetInteger(_healthAsIntAnimatorParameter, (int)CurrentHealth);
 			}
 		}
@@ -1074,6 +1146,7 @@ namespace MoreMountains.TopDownEngine
 		{
 			yield return new WaitForSeconds (delay);
 			Invulnerable = false;
+			_damageEnabledCoroutine = null;
 		}
 
 		#endregion

@@ -65,8 +65,11 @@ namespace MoreMountains.TopDownEngine
 			_character.CharacterType = Character.CharacterTypes.AI;
 			_character.PlayerID = _savedPlayerID;
 			_character.SetInputManager(null);
-			_characterMovement.SetHorizontalMovement(0f);
-			_characterMovement.SetVerticalMovement(0f);
+			if (_characterMovement != null)
+			{
+				_characterMovement.SetHorizontalMovement(0f);
+				_characterMovement.SetVerticalMovement(0f);	
+			}
 			_character.ResetInput();
 			if (_character.CharacterBrain != null)
 			{

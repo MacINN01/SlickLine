@@ -33,6 +33,9 @@ namespace MoreMountains.TopDownEngine
 		/// the the speed at which the weapon reaches its new position. Set it to zero if you want movement to directly follow input
 		[Tooltip("the the speed at which the weapon reaches its new position. Set it to zero if you want movement to directly follow input")]
 		public float WeaponRotationSpeed = 1f;
+		/// if this is true, aim angle will be clamped between MinimumAngle and MaximumAngle
+		[Tooltip("if this is true, aim angle will be clamped between MinimumAngle and MaximumAngle")]
+		public bool ClampAngle = false;
 		/// the minimum angle at which the weapon's rotation will be clamped
 		[Range(-180, 180)]
 		[Tooltip("the minimum angle at which the weapon's rotation will be clamped")]
@@ -124,6 +127,9 @@ namespace MoreMountains.TopDownEngine
 				return 0;
 			}
 		}
+
+		/// the instance of the reticle in the scene, if this weapon has one
+		public virtual GameObject ReticleInstance => _reticle;
 
 		public virtual Weapon TargetWeapon => _weapon;
         

@@ -34,7 +34,7 @@ namespace MoreMountains.MMInterface
 		{
 			_group = new List<MMRadioButton> ();
 
-			MMRadioButton[] radioButtons = FindObjectsOfType(typeof(MMRadioButton)) as MMRadioButton[];
+			MMRadioButton[] radioButtons = FindObjectsByType(typeof(MMRadioButton)) as MMRadioButton[];
 			foreach (MMRadioButton radioButton in radioButtons) 
 			{
 				if ((radioButton.RadioButtonGroupName == RadioButtonGroupName)

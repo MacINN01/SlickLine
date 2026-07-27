@@ -34,7 +34,9 @@ namespace MoreMountains.Tools
 		public StyleSheet EditorStyleSheet;
 		
 		public bool DrawerInitialized;
+		[System.NonSerialized]
 		public Dictionary<string, MMInspectorGroupData> GroupData ;
+		[System.NonSerialized]
 		public List<SerializedProperty> PropertiesList;
 		private bool _requiresConstantRepaint;
 		private bool _requiresConstantRepaintOnlyWhenPlaying;
@@ -42,6 +44,8 @@ namespace MoreMountains.Tools
 		private bool _targetMonoBehaviourIsNotNull;
 		protected bool _shouldDrawBase = true;
 		protected string _targetTypeName;
+		private string[] _mmHiddenPropertiesToHide;
+		private bool _hasMMHiddenProperties = false;
 
 		public override bool RequiresConstantRepaint()
 		{
@@ -55,9 +59,6 @@ namespace MoreMountains.Tools
 			}
 		}
 		
-		private string[] _mmHiddenPropertiesToHide;
-		private bool _hasMMHiddenProperties = false;
-
 		protected virtual void Initialization()
 		{
 			if (DrawerInitialized && PropertiesList != null)
@@ -77,7 +78,7 @@ namespace MoreMountains.Tools
 			}
 			
 			_requiresConstantRepaint = serializedObject.targetObject.GetType().GetCustomAttribute<MMRequiresConstantRepaintAttribute>() != null;
-			_requiresConstantRepaintOnlyWhenPlaying = serializedObject.targetObject.GetType().GetCustomAttribute<MMRequiresConstantRepaintOnlyWhenPlayingAttribute>() != null;
+			_requiresConstantRepaintOnlyWhenPlaying = serializedObject.targetObject.GetType().GetCustomAttribute<MMRequiresConstantRepaintOnlyWhenPlayingAttribute>() != null; 
 			
 			List<FieldInfo> fieldInfoList;
 			MMInspectorGroupAttribute previousGroupAttribute = default;
@@ -117,10 +118,6 @@ namespace MoreMountains.Tools
 				{
 					bool fallbackOpenState = true;
 					if (group.ClosedByDefault) { fallbackOpenState = false; }
-					// SLICKLINE PATCH (Unity 6 upgrade): Object.GetInstanceID() is obsolete-as-error
-					// in Unity 6000.5, and this was the only line in TopDown Engine v4.1 that failed
-					// to compile. Swapped for GetEntityId(), which does not exist before Unity 6.
-					// Delete this patch when upgrading to TopDown Engine v5 - v5 replaces this file.
 					bool groupIsOpen = EditorPrefs.GetBool(string.Format($"{group.GroupName}{fieldInfoList[i].Name}{target.GetEntityId()}"), fallbackOpenState);
 					GroupData.Add(group.GroupName, new MMInspectorGroupData
 					{

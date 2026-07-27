@@ -121,14 +121,21 @@ namespace MoreMountains.InventoryEngine
 			{
 				return null;
 			}
-            
-			foreach (Inventory inventory in RegisteredInventories)
+
+			if ((RegisteredInventories != null) && (RegisteredInventories.Count > 0))
 			{
-				if ((inventory.name == inventoryName) && (inventory.PlayerID == playerID))
+				foreach (Inventory inventory in RegisteredInventories)
 				{
-					return inventory;
-				}
+					if (inventory != null)
+					{
+						if ((inventory.name == inventoryName) && (inventory.PlayerID == playerID))
+						{
+							return inventory;
+						}	
+					}
+				}	
 			}
+			
 			return null;
 		}
 
@@ -894,6 +901,12 @@ namespace MoreMountains.InventoryEngine
 			}
 			MMInventoryEvent.Trigger(MMInventoryEventType.ItemUnEquipped, slot, this.name, item, item.Quantity, index, PlayerID);
 
+			if (!item.MoveWhenEquipped)
+			{
+				DestroyItem(index);
+				return;
+			}
+			
 			// if there's a target inventory, we'll try to add the item back to it
 			if (item.TargetInventory(PlayerID) != null)
 			{

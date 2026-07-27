@@ -12,6 +12,14 @@ namespace MoreMountains.TopDownEngine
 		
 		protected virtual void Start()
 		{
+			if (!GameManager.HasInstance)
+			{
+				return;
+			}
+			if (GameManager.Instance.StoredCharacter == null)
+			{
+				return;
+			}
 			if (GameManager.Instance.StoredCharacter.name == JulesPrefab.name)
 			{
 				this.gameObject.GetComponent<Image>().sprite = JulesAvatar;

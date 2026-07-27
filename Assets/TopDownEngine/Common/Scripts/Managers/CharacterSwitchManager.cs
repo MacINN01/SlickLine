@@ -47,7 +47,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void Start()
 		{
-			_inputManager = FindObjectOfType(typeof(InputManager)) as InputManager;
+			_inputManager = FindAnyObjectByType(typeof(InputManager)) as InputManager;
 			InstantiateCharacters();
 			InstantiateVFX();
 		}

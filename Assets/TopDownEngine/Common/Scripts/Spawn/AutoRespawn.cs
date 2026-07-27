@@ -88,6 +88,10 @@ namespace MoreMountains.TopDownEngine
 			{
 				_health = _character.CharacterHealth;
 			}
+			else
+			{
+				_health = this.gameObject.GetComponent<Health>();
+			}
 			_aiBrain = this.gameObject.GetComponent<AIBrain>();
 			if ((_aiBrain == null) && (_character != null))
 			{

@@ -66,7 +66,7 @@ namespace MoreMountains.TopDownEngine
         {
             if (AutomaticallyGrabControlledObjects)
             {
-                var items = FindObjectsOfType<ProximityManaged>();
+                var items = FindObjectsByType<ProximityManaged>();
                 foreach(ProximityManaged managed in items)
                 {
                     managed.Manager = this;
@@ -138,13 +138,11 @@ namespace MoreMountains.TopDownEngine
                 float distance = Vector3.Distance(proxy.transform.position, ProximityTarget.position);
                 if (proxy.gameObject.activeInHierarchy && (distance > proxy.DisableDistance))
                 {
-                    proxy.gameObject.SetActive(false);
-                    proxy.DisabledByManager = true;
+                    proxy.ProximitySetActive(false);
                 }
                 if (!proxy.gameObject.activeInHierarchy && proxy.DisabledByManager && (distance < proxy.EnableDistance))
                 {
-                    proxy.gameObject.SetActive(true);
-                    proxy.DisabledByManager = false;
+                    proxy.ProximitySetActive(true);
                 }
             }
         }
@@ -156,7 +154,8 @@ namespace MoreMountains.TopDownEngine
         public virtual void OnMMEvent(TopDownEngineEvent engineEvent)
         {
             if ((engineEvent.EventType == TopDownEngineEventTypes.SpawnComplete)
-                || (engineEvent.EventType == TopDownEngineEventTypes.CharacterSwap))
+                || (engineEvent.EventType == TopDownEngineEventTypes.CharacterSwap)
+                || (engineEvent.EventType == TopDownEngineEventTypes.CharacterSwitch))
             {
                 SetPlayerAsTarget();
             }

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using System.Collections;
 using MoreMountains.Tools;
@@ -71,6 +72,7 @@ namespace MoreMountains.TopDownEngine
 			set => _movementSpeedMultiplier = value;
 		}
 		/// the multiplier to apply to the horizontal movement, applied by contextual elements (movement zones, etc)
+		[NonSerialized]
 		public Stack<float> ContextSpeedStack = new Stack<float>();
 		public virtual float ContextSpeedMultiplier => ContextSpeedStack.Count > 0 ? ContextSpeedStack.Peek() : 1;
 

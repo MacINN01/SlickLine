@@ -4,7 +4,7 @@ using MoreMountains.Tools;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
-#if MM_TEXTMESHPRO
+#if MM_UGUI2
 using TMPro;
 #endif
 
@@ -53,7 +53,7 @@ namespace MoreMountains.TopDownEngine
 		/// An optional text counter displaying the remaining amount of deaths before OnLastDeath
 		[Tooltip("An optional text counter displaying the remaining amount of deaths before OnLastDeath")]
 		public Text RemainingCounter;
-		#if MM_TEXTMESHPRO
+		#if MM_UGUI2
 		/// An optional text counter displaying the total amount of deaths required before OnLastDeath triggers
 		[Tooltip("An optional text counter displaying the total amount of deaths required before OnLastDeath triggers")]
 		public TMP_Text TotalCounter_TMP;
@@ -105,7 +105,7 @@ namespace MoreMountains.TopDownEngine
 		public virtual void ComputeKillThresholdBasedOnTargetLayerMask()
 		{
 			DeathThreshold = 0;
-			Health[] healths = FindObjectsOfType<Health>();
+			Health[] healths = FindObjectsByType<Health>();
 			foreach (Health health in healths)
 			{
 				if (TargetLayerMask.MMContains(health.gameObject))
@@ -175,7 +175,7 @@ namespace MoreMountains.TopDownEngine
 				RemainingCounter.text = RemainingDeaths.ToString();
 			}
 			
-			#if MM_TEXTMESHPRO
+			#if MM_UGUI2
 				if (TotalCounter_TMP != null)
 				{
 					TotalCounter_TMP.text = DeathThreshold.ToString();

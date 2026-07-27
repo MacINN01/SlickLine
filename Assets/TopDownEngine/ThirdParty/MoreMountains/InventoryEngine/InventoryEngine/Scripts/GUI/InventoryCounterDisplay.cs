@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using MoreMountains.Tools;
 using UnityEngine;
 using UnityEngine.UI;
+#if MM_UGUI2
+using TMPro;
+#endif
 
 namespace MoreMountains.InventoryEngine
 {
@@ -19,6 +22,9 @@ namespace MoreMountains.InventoryEngine
 		[Header("Display")] 
 		/// the text UI to update with the total quantity of the item(s) in the target inventories
 		public Text TargetText;
+		#if MM_UGUI2
+		public TMP_Text TargetTMP;
+		#endif
 		/// the format to apply to the text
 		public string DisplayFormat = "0";
 
@@ -27,7 +33,16 @@ namespace MoreMountains.InventoryEngine
 		/// </summary>
 		public void UpdateText()
 		{
-			TargetText.text = ComputeQuantity().ToString(DisplayFormat);
+			if (TargetText != null)
+			{
+				TargetText.text = ComputeQuantity().ToString(DisplayFormat);	
+			}
+			#if MM_UGUI2
+			if (TargetTMP != null)
+			{
+				TargetTMP.text = ComputeQuantity().ToString(DisplayFormat);	
+			}
+			#endif
 		}
 		
 		/// <summary>

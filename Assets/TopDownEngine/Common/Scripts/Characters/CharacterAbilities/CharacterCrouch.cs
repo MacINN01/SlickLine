@@ -74,6 +74,7 @@ namespace MoreMountains.TopDownEngine
 		protected int _crawlingAnimationParameter;
 		protected bool _crouching = false;
 		protected CharacterRun _characterRun;
+		protected bool _forcedExitCrouch = false;
 
 		/// <summary>
 		/// On Start(), we set our tunnel flag to false
@@ -107,9 +108,10 @@ namespace MoreMountains.TopDownEngine
 			HandleForcedCrouch();
 			DetermineState ();
 			 
-			if (InputMode != InputModes.Toggle)
+			if (_forcedExitCrouch || (InputMode != InputModes.Toggle))
 			{
 				CheckExitCrouch();
+				_forcedExitCrouch = false;
 			}
 			
 			OffsetObjects ();
@@ -175,6 +177,7 @@ namespace MoreMountains.TopDownEngine
 		{
 			ForcedCrouch = false;
 			_crouching = false;
+			_forcedExitCrouch = true;
 		}
 
 		/// <summary>

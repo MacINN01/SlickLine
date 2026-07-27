@@ -4,6 +4,9 @@ using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
 using MoreMountains.Tools;
 using MoreMountains.MMInterface;
+#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+using UnityEngine.InputSystem;
+#endif
 
 namespace MoreMountains.TopDownEngine
 {
@@ -26,6 +29,17 @@ namespace MoreMountains.TopDownEngine
 		/// the delay after which the level should auto skip (if less than 1s, won't autoskip)
 		[Tooltip("the delay after which the level should auto skip (if less than 1s, won't autoskip)")]
 		public float AutoSkipDelay = 0f;
+
+		[Header("Input")]
+		#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+		/// the key to press to skip the start screen (new Input System)
+		[Tooltip("the key to press to skip the start screen")]
+		public Key SkipKey = Key.Space;
+		#else
+		/// the name of the Input Manager button to press to skip the start screen
+		[Tooltip("the name of the Input Manager button to press to skip the start screen")]
+		public string SkipButtonName = "Player1_Jump";
+		#endif
 
 		[Header("Fades")]
 		/// the duration of the fade from black at the start of the level
@@ -86,8 +100,13 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected virtual void Update()
 		{
-			if (!Input.GetButtonDown ("Player1_Jump"))
+			#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
+			if (Keyboard.current == null || !Keyboard.current[SkipKey].wasPressedThisFrame)
 				return;
+			#else
+			if (!Input.GetButtonDown(SkipButtonName))
+				return;
+			#endif
 			
 			ButtonPressed ();
 		}

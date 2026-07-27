@@ -47,7 +47,7 @@ namespace MoreMountains.TopDownEngine
 		protected virtual void Start()
 		{
 			_weapon = GetComponent<Weapon> ();
-			Inventory[] inventories = FindObjectsOfType<Inventory>();
+			Inventory[] inventories = FindObjectsByType<Inventory>();
 			foreach (Inventory inventory in inventories)
 			{
 				CharacterInventory characterInventory = _weapon.Owner.FindAbility<CharacterInventory>();

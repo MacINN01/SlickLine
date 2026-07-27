@@ -1,9 +1,11 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using System.Linq;
 #if UNITY_EDITOR
 using UnityEditor;
+using UnityEditor.Build.Profile;
 #endif
 
 namespace MoreMountains.TopDownEngine
@@ -28,10 +30,32 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		static TopDownEngineDefineSymbols()
 		{
-			string scriptingDefinesString = PlayerSettings.GetScriptingDefineSymbolsForGroup(EditorUserBuildSettings.selectedBuildTargetGroup);
-			List<string> scriptingDefinesStringList = scriptingDefinesString.Split(';').ToList();
-			scriptingDefinesStringList.AddRange(Symbols.Except(scriptingDefinesStringList));
-			PlayerSettings.SetScriptingDefineSymbolsForGroup(EditorUserBuildSettings.selectedBuildTargetGroup, string.Join(";", scriptingDefinesStringList.ToArray()));
+			BuildProfile activeProfile = BuildProfile.GetActiveBuildProfile();
+
+			if (activeProfile != null)
+			{
+				var symbols = PlayerSettings.GetScriptingDefineSymbols(
+					UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(EditorUserBuildSettings
+						.selectedBuildTargetGroup));
+
+				if (!symbols.Contains("MOREMOUNTAINS_TOPDOWNENGINE"))
+				{
+					string[] currentDefines = activeProfile.scriptingDefines;
+					if (!Array.Exists(currentDefines, define => define == Symbols[0]))
+					{
+						var updatedDefines = new List<string>(currentDefines);
+						updatedDefines.Add(Symbols[0]);
+						activeProfile.scriptingDefines = updatedDefines.ToArray();
+					}
+				}
+			}
+			else
+			{
+				string scriptingDefinesString = PlayerSettings.GetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(EditorUserBuildSettings.selectedBuildTargetGroup));
+				List<string> scriptingDefinesStringList = scriptingDefinesString.Split(';').ToList();
+				scriptingDefinesStringList.AddRange(Symbols.Except(scriptingDefinesStringList));
+				PlayerSettings.SetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(EditorUserBuildSettings.selectedBuildTargetGroup), string.Join(";", scriptingDefinesStringList.ToArray()));
+			}
 		}
 	}
 	#endif

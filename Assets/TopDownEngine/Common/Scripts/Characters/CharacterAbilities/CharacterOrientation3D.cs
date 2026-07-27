@@ -137,7 +137,7 @@ namespace MoreMountains.TopDownEngine
 		protected const string _relativeForwardSpeedNormalizedAnimationParameterName = "RelativeForwardSpeedNormalized";
 		protected const string _relativeLateralSpeedNormalizedAnimationParameterName = "RelativeLateralSpeedNormalized";
 		protected const string _remappedSpeedNormalizedAnimationParameterName = "RemappedSpeedNormalized";
-		protected const string _rotationSpeeddAnimationParameterName = "YRotationSpeed";
+		protected const string _rotationSpeedAnimationParameterName = "YRotationSpeed";
 		protected const string _yRotationOffsetAnimationParameterName = "YRotationOffset";
 		protected const string _yRotationOffsetSmoothedAnimationParameterName = "YRotationOffsetSmoothed";
 		protected int _relativeForwardSpeedAnimationParameter;
@@ -147,7 +147,7 @@ namespace MoreMountains.TopDownEngine
 		protected int _relativeForwardSpeedNormalizedAnimationParameter;
 		protected int _relativeLateralSpeedNormalizedAnimationParameter;
 		protected int _remappedSpeedNormalizedAnimationParameter;
-		protected int _rotationSpeeddAnimationParameter;
+		protected int _rotationSpeedAnimationParameter;
 		protected int _yRotationOffsetAnimationParameter;
 		protected int _yRotationOffsetSmoothedAnimationParameter;
 		
@@ -250,7 +250,7 @@ namespace MoreMountains.TopDownEngine
 			// if the rotation mode is smooth, we lerp towards our direction even if the input has been released
 			if (MovementRotationSpeed == RotationSpeeds.SmoothAbsolute)
 			{
-				if (_currentDirection.normalized.magnitude >= AbsoluteThresholdMovement)
+				if (_controller.CurrentMovement.magnitude >= AbsoluteThresholdMovement)
 				{
 					_lastMovement = _currentDirection;
 				}
@@ -350,9 +350,9 @@ namespace MoreMountains.TopDownEngine
 				return;
 			}
             
-			if (Time.deltaTime != 0f)
+			if ((Time.deltaTime != 0f) && (!_controllerIsNull))
 			{
-				_newSpeed = (this.transform.position - _positionLastFrame) / Time.deltaTime;
+				_newSpeed = _controller.Speed;
 			}
 
 			// relative speed
@@ -396,7 +396,7 @@ namespace MoreMountains.TopDownEngine
 			}
 			else
 			{
-				_rotationSpeed -= Time.time * RotationSpeedResetSpeed;
+				_rotationSpeed -= Time.deltaTime * RotationSpeedResetSpeed;
 			}
 			if (_rotationSpeed <= 0f)
 			{
@@ -444,7 +444,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		protected override void InitializeAnimatorParameters()
 		{
-			RegisterAnimatorParameter(_rotationSpeeddAnimationParameterName, AnimatorControllerParameterType.Float, out _rotationSpeeddAnimationParameter);
+			RegisterAnimatorParameter(_rotationSpeedAnimationParameterName, AnimatorControllerParameterType.Float, out _rotationSpeedAnimationParameter);
 			RegisterAnimatorParameter(_relativeForwardSpeedAnimationParameterName, AnimatorControllerParameterType.Float, out _relativeForwardSpeedAnimationParameter);
 			RegisterAnimatorParameter(_relativeLateralSpeedAnimationParameterName, AnimatorControllerParameterType.Float, out _relativeLateralSpeedAnimationParameter);
 			RegisterAnimatorParameter(_remappedForwardSpeedAnimationParameterName, AnimatorControllerParameterType.Float, out _remappedForwardSpeedAnimationParameter);
@@ -461,7 +461,7 @@ namespace MoreMountains.TopDownEngine
 		/// </summary>
 		public override void UpdateAnimator()
 		{
-			MMAnimatorExtensions.UpdateAnimatorFloat(_animator, _rotationSpeeddAnimationParameter, _rotationSpeed, _character._animatorParameters, _character.RunAnimatorSanityChecks);
+			MMAnimatorExtensions.UpdateAnimatorFloat(_animator, _rotationSpeedAnimationParameter, _rotationSpeed, _character._animatorParameters, _character.RunAnimatorSanityChecks);
 			MMAnimatorExtensions.UpdateAnimatorFloat(_animator, _relativeForwardSpeedAnimationParameter, _relativeSpeed.z, _character._animatorParameters, _character.RunAnimatorSanityChecks);
 			MMAnimatorExtensions.UpdateAnimatorFloat(_animator, _relativeLateralSpeedAnimationParameter, _relativeSpeed.x, _character._animatorParameters, _character.RunAnimatorSanityChecks);
 			MMAnimatorExtensions.UpdateAnimatorFloat(_animator, _remappedForwardSpeedAnimationParameter, _remappedSpeed.z, _character._animatorParameters, _character.RunAnimatorSanityChecks);

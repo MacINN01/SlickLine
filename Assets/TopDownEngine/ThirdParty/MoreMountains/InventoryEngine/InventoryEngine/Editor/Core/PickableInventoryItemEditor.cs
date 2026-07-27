@@ -22,7 +22,7 @@ namespace MoreMountains.InventoryEngine
 		/// Gets the item target for future reference
 		/// </summary>
 		/// <value>The item target.</value>
-		public ItemPicker ItemTarget 
+		public virtual ItemPicker ItemTarget 
 		{ 
 			get 
 			{ 
@@ -35,7 +35,7 @@ namespace MoreMountains.InventoryEngine
 		/// </summary>
 		protected virtual void OnEnable()
 		{
-			foreach (Inventory inventory in UnityEngine.Object.FindObjectsOfType<Inventory>())
+			foreach (Inventory inventory in UnityEngine.Object.FindObjectsByType<Inventory>())
 			{
 				_targetInventoriesList.Add(inventory.name);			
 			}

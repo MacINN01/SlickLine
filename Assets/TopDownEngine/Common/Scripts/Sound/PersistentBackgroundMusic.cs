@@ -23,7 +23,7 @@ namespace MoreMountains.TopDownEngine
 
 		protected virtual void OnEnable()
 		{
-			_otherBackgroundMusic = (PersistentBackgroundMusic)FindObjectOfType(typeof(PersistentBackgroundMusic));
+			_otherBackgroundMusic = (PersistentBackgroundMusic)FindAnyObjectByType(typeof(PersistentBackgroundMusic));
 			if ((_otherBackgroundMusic != null) && (_otherBackgroundMusic != this) )
 			{
 				_otherBackgroundMusic.enabled = false;

@@ -109,6 +109,9 @@ namespace MoreMountains.TopDownEngine
 		/// Whether or not this damage on touch zone should apply damage over time
 		[Tooltip("Whether or not this damage on touch zone should apply damage over time")]
 		public bool RepeatDamageOverTime = false;
+		/// Whether or not this damage on touch zone should apply damage over time
+		[Tooltip("Whether or not this damage on touch zone should apply damage over time")]
+		public bool OnlyRepeatTypedDamage = false;
 		/// if in damage over time mode, how many times should damage be repeated?
 		[Tooltip("if in damage over time mode, how many times should damage be repeated?")] 
 		[MMCondition("RepeatDamageOverTime", true)]
@@ -469,7 +472,7 @@ namespace MoreMountains.TopDownEngine
 		/// <summary>
 		/// On Late Update we store our position
 		/// </summary>
-		protected void LateUpdate()
+		protected virtual void LateUpdate()
 		{
 			_positionLastFrame = transform.position;
 		}
@@ -659,13 +662,17 @@ namespace MoreMountains.TopDownEngine
 				{
 					_colliderHealth.DamageOverTime(randomDamage, gameObject, InvincibilityDuration,
 						InvincibilityDuration, _damageDirection, TypedDamages, AmountOfRepeats, DurationBetweenRepeats,
-						DamageOverTimeInterruptible, RepeatedDamageType);
+						DamageOverTimeInterruptible, RepeatedDamageType, OnlyRepeatTypedDamage);
 				}
 				else
 				{
 					_colliderHealth.Damage(randomDamage, gameObject, InvincibilityDuration, InvincibilityDuration,
 						_damageDirection, TypedDamages);
 				}
+			}
+			else
+			{
+				_colliderHealth.ZeroDamage();
 			}
 
 			// we apply self damage
@@ -745,10 +752,10 @@ namespace MoreMountains.TopDownEngine
 					break;
 				case KnockbackDirections.BasedOnDirection:
 					var direction = transform.position - _positionLastFrame;
-					_knockbackForce = direction * _knockbackForce.magnitude;
+					_knockbackForce = direction.normalized * _knockbackForce.magnitude;
 					break;
 				case KnockbackDirections.BasedOnScriptDirection:
-					_knockbackForce = _knockbackScriptDirection * _knockbackForce.magnitude;
+					_knockbackForce = _knockbackScriptDirection.normalized * _knockbackForce.magnitude;
 					break;
 			}
 		}
@@ -769,15 +776,15 @@ namespace MoreMountains.TopDownEngine
 					{
 						Owner = gameObject;
 					}
-					_relativePosition = _colliderTopDownController.transform.position - Owner.transform.position;
+					_relativePosition = (_colliderTopDownController.transform.position - Owner.transform.position).normalized;
 					_knockbackForce = Quaternion.LookRotation(_relativePosition) * _knockbackForce;
 					break;
 				case KnockbackDirections.BasedOnDirection:
 					var direction = transform.position - _positionLastFrame;
-					_knockbackForce = direction * _knockbackForce.magnitude;
+					_knockbackForce = direction.normalized * _knockbackForce.magnitude;
 					break;
 				case KnockbackDirections.BasedOnScriptDirection:
-					_knockbackForce = _knockbackScriptDirection * _knockbackForce.magnitude;
+					_knockbackForce = _knockbackScriptDirection.normalized * _knockbackForce.magnitude;
 					break;
 			}
 		}

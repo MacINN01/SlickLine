@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using MoreMountains.Tools;
 using System.Collections.Generic;
@@ -55,6 +56,9 @@ namespace MoreMountains.TopDownEngine
 		/// if this is true, the mobile controls will be hidden when the primary desktop axis is active, and the input manager will switch to desktop inputs
 		[Tooltip("if this is true, the mobile controls will be hidden when the primary desktop axis is active, and the input manager will switch to desktop inputs")]
 		public bool ForceDesktopIfPrimaryAxisActive = false;
+		/// if this is true, button state changes are offset by one frame (usually useful on Android)
+		[Tooltip("if this is true, button state changes are offset by one frame (usually useful on Android)")]
+		public bool DelayedButtonPresses = false;
 
 		/// if this is true, the system will revert to mobile controls if the primary axis is inactive for more than AutoRevertToMobileIfPrimaryAxisInactiveDuration
 		[Tooltip("if this is true, the system will revert to mobile controls if the primary axis is inactive for more than AutoRevertToMobileIfPrimaryAxisInactiveDuration")]
@@ -354,13 +358,49 @@ namespace MoreMountains.TopDownEngine
 			{
 				if (button.State.CurrentState == MMInput.ButtonStates.ButtonDown)
 				{
-					button.State.ChangeState(MMInput.ButtonStates.ButtonPressed);				
+					if (DelayedButtonPresses)
+					{
+						StartCoroutine(DelayButtonPress(button));
+					}
+					else
+					{
+						button.State.ChangeState(MMInput.ButtonStates.ButtonPressed);	
+					}			
 				}	
 				if (button.State.CurrentState == MMInput.ButtonStates.ButtonUp)
 				{
-					button.State.ChangeState(MMInput.ButtonStates.Off);				
+					if (DelayedButtonPresses)
+					{
+						StartCoroutine(DelayButtonRelease(button));
+					}
+					else
+					{
+						button.State.ChangeState(MMInput.ButtonStates.Off);
+					}			
 				}	
 			}
+		}
+
+		/// <summary>
+		/// A coroutine that changes the pressed state one frame later
+		/// </summary>
+		/// <param name="button"></param>
+		/// <returns></returns>
+		protected IEnumerator DelayButtonPress(MMInput.IMButton button)
+		{
+			yield return null;
+			button.State.ChangeState(MMInput.ButtonStates.ButtonPressed);
+		}
+
+		/// <summary>
+		/// A coroutine that changes the pressed state one frame later
+		/// </summary>
+		/// <param name="button"></param>
+		/// <returns></returns>
+		protected IEnumerator DelayButtonRelease(MMInput.IMButton button)
+		{
+			yield return null;
+			button.State.ChangeState(MMInput.ButtonStates.Off);
 		}
 
 		/// <summary>

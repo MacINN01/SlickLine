@@ -1,4 +1,5 @@
-﻿using MoreMountains.Feedbacks;
+﻿using System;
+using MoreMountains.Feedbacks;
 using MoreMountains.Tools;
 using System.Collections;
 using System.Collections.Generic;
@@ -20,6 +21,7 @@ namespace MoreMountains.TopDownEngine
 		/// <summary>
 		/// A struct used to store points for each player
 		/// </summary>
+		[Serializable]
 		public struct GrasslandPoints
 		{
 			public string PlayerID;

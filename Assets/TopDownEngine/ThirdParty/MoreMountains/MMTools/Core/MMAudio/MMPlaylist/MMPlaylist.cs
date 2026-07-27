@@ -272,6 +272,7 @@ namespace MoreMountains.Tools
 		public string CurrentSongName;
 		/// the current state of this playlist
 		[MMReadOnly]
+		[System.NonSerialized]
 		public MMStateMachine<MMPlaylist.PlaylistStates> PlaylistState;
 
 		[MMInspectorGroup("Tests", true, 15)]
@@ -324,7 +325,7 @@ namespace MoreMountains.Tools
 			{
 				if (_instance == null)
 				{
-					_instance = FindObjectOfType<MMPlaylist> ();
+					_instance = FindAnyObjectByType<MMPlaylist> ();
 					if (_instance == null)
 					{
 						GameObject obj = new GameObject ();

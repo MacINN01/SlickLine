@@ -2,20 +2,26 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!21 &2100000
 Material:
-  serializedVersion: 6
+  serializedVersion: 8
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: TankExplosionSphereCenter
-  m_Shader: {fileID: 4800000, guid: 75131f2c79eb5ea41ad169e65629e780, type: 3}
-  m_ShaderKeywords: _SHADOWMIXMODE_MULTIPLY _SHARPRIMLIGHT_ON
+  m_Shader: {fileID: 4800000, guid: d4b1f8e8d330f2b49989b5d7a3a6ade5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _SHADOWMIXMODE_MULTIPLY
+  - _SHARPRIMLIGHT_ON
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2000
+  m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
@@ -83,7 +89,22 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
     m_Floats:
+    - _AddPrecomputedVelocity: 1
+    - _AlphaCutoff: 0.5
     - _BumpScale: 1
     - _Contrast: 0
     - _Cutoff: 0.5
@@ -103,9 +124,12 @@ Material:
     - _Opacity: 1
     - _OpacityMask: 1
     - _OutlineAlpha: 0
-    - _OutlineWidth: 0.1
+    - _OutlineWidth: 0
     - _Parallax: 0.02
+    - _QueueControl: 0
+    - _QueueOffset: 0
     - _RampOffset: 0.5
+    - _ReceiveShadows: 1
     - _RimAmount: 0.718
     - _RimPower: 0.605
     - _RippleAlpha: 1
@@ -147,9 +171,11 @@ Material:
     - _LightColor: {r: 1, g: 1, b: 1, a: 1}
     - _MainTexPanningSpeed: {r: -2, g: -2, b: 0, a: 0}
     - _OutlineColor: {r: 0.5451995, g: 1, b: 0, a: 1}
-    - _RampDark: {r: 0.34905657, g: 0.34905657, b: 0.34905657, a: 0}
+    - _RampDark: {r: 0.41509432, g: 0, b: 0, a: 1}
     - _RampLight: {r: 1, g: 1, b: 1, a: 0}
     - _RimColor: {r: 0, g: 0.7342432, b: 1, a: 1}
-    - _ShadowColor: {r: 1, g: 0, b: 0.11576597, a: 1}
+    - _ShadowColor: {r: 0.6698113, g: 0, b: 0.07880141, a: 1}
     - _SpecularColor: {r: 2, g: 2, b: 2, a: 1}
-    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _Tint: {r: 1, g: 0.45545834, b: 0, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

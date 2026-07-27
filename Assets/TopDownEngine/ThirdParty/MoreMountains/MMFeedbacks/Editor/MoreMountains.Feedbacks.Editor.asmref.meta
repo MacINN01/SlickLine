@@ -5,3 +5,10 @@ AssemblyDefinitionReferenceImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 89636
+  packageName: TopDown Engine
+  packageVersion: 5.0
+  assetPath: Assets/TopDownEngine/ThirdParty/MoreMountains/MMFeedbacks/Editor/MoreMountains.Feedbacks.Editor.asmref
+  uploadId: 958508

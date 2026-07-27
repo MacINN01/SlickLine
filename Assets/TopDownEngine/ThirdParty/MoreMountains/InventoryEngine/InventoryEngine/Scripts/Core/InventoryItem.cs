@@ -74,10 +74,10 @@ namespace MoreMountains.InventoryEngine
 		public bool Droppable = true;
 		/// if this is true, objects can be moved
 		[Tooltip("if this is true, objects can be moved")]
-		public bool CanMoveObject=true;
+		public bool CanMoveObject = true;
 		/// if this is true, objects can be swapped with another object
 		[Tooltip("if this is true, objects can be swapped with another object")]
-		public bool CanSwapObject=true;
+		public bool CanSwapObject = true;
 		/// a set of properties defining whether or not to show inventory action buttons when that item is selected 
 		[Tooltip("a set of properties defining whether or not to show inventory action buttons when that item is selected")]
 		public InventoryItemDisplayProperties DisplayProperties;

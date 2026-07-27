@@ -2,6 +2,9 @@
 using System.Collections;
 using UnityEngine.UI;
 using MoreMountains.Tools;
+#if MM_UGUI2
+using TMPro;
+#endif
 
 namespace MoreMountains.InventoryEngine
 {	
@@ -44,6 +47,8 @@ namespace MoreMountains.InventoryEngine
 		[MMInformation("Here you need to bind the panel components.",MMInformationAttribute.InformationType.Info,false)]
 		/// the icon container object
 		public Image Icon;
+		
+		[Header("Texts")]
 		/// the title container object
 		public Text Title;
 		/// the short description container object
@@ -52,6 +57,18 @@ namespace MoreMountains.InventoryEngine
 		public Text Description;
 		/// the quantity container object
 		public Text Quantity;
+		
+		[Header("TextMeshPro")]
+		#if MM_UGUI2
+		/// the title container object
+		public TMP_Text TitleTMP;
+		/// the short description container object
+		public TMP_Text ShortDescriptionTMP;
+		/// the description container object
+		public TMP_Text DescriptionTMP;
+		/// the quantity container object
+		public TMP_Text QuantityTMP;
+		#endif
 
 		protected float _fadeDelay=0.2f;
 		protected CanvasGroup _canvasGroup;
@@ -117,11 +134,17 @@ namespace MoreMountains.InventoryEngine
 		protected virtual IEnumerator FillDetailFields(InventoryItem item, float initialDelay)
 		{
 			yield return new WaitForSeconds(initialDelay);
-			if (Title!=null) { Title.text = item.ItemName ; }
-			if (ShortDescription!=null) { ShortDescription.text = item.ShortDescription;}
-			if (Description!=null) { Description.text = item.Description;}
+			if (Title!= null) { Title.text = item.ItemName ; }
+			if (ShortDescription!= null) { ShortDescription.text = item.ShortDescription;}
+			if (Description != null) { Description.text = item.Description;}
 			if (Quantity!=null) { Quantity.text = item.Quantity.ToString();}
 			if (Icon!=null) { Icon.sprite = item.Icon;}
+			#if MM_UGUI2
+			if (TitleTMP!= null) { TitleTMP.text = item.ItemName ; }
+			if (ShortDescriptionTMP!= null) { ShortDescriptionTMP.text = item.ShortDescription;}
+			if (DescriptionTMP != null) { DescriptionTMP.text = item.Description;}
+			if (QuantityTMP != null) { QuantityTMP.text = item.Quantity.ToString();}
+			#endif
 			
 			if (HideOnEmptySlot && !Hidden && (item.Quantity == 0))
 			{
@@ -143,6 +166,12 @@ namespace MoreMountains.InventoryEngine
 			if (Description!=null) { Description.text = DefaultDescription;}
 			if (Quantity!=null) { Quantity.text = DefaultQuantity;}
 			if (Icon!=null) { Icon.sprite = DefaultIcon;}
+			#if MM_UGUI2
+			if (TitleTMP!=null) { TitleTMP.text = DefaultTitle ;}
+			if (ShortDescriptionTMP!=null) { ShortDescriptionTMP.text = DefaultShortDescription;}
+			if (DescriptionTMP!=null) { DescriptionTMP.text = DefaultDescription;}
+			if (QuantityTMP!=null) { QuantityTMP.text = DefaultQuantity;}
+			#endif
 		}
 
 		/// <summary>

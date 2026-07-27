@@ -6,7 +6,7 @@ using MoreMountains.InventoryEngine;
 
 namespace MoreMountains.InventoryEngine
 {
-	[CustomEditor(typeof(InventorySlot))]
+	[CustomEditor(typeof(InventorySlot), true)]
 	public class InventorySlotEditor : UnityEditor.UI.ButtonEditor 
 	{
 		protected SerializedProperty _movedSprite;
@@ -19,6 +19,7 @@ namespace MoreMountains.InventoryEngine
 		protected SerializedProperty _iconRectTransform;
 		protected SerializedProperty _iconImage;
 		protected SerializedProperty _quantityText;
+		protected SerializedProperty _quantityTextTMP;
         
 		protected override void OnEnable()
 		{
@@ -34,6 +35,10 @@ namespace MoreMountains.InventoryEngine
 			_iconRectTransform = serializedObject.FindProperty("IconRectTransform");
 			_iconImage = serializedObject.FindProperty("IconImage");
 			_quantityText = serializedObject.FindProperty("QuantityText");
+			
+			#if MM_UGUI2
+				_quantityTextTMP = serializedObject.FindProperty("QuantityTextTMP");
+			#endif
 		}
         
 		public override void OnInspectorGUI() {
@@ -52,6 +57,10 @@ namespace MoreMountains.InventoryEngine
 			EditorGUILayout.PropertyField(_iconImage);
 			EditorGUILayout.PropertyField(_quantityText);
  
+			#if MM_UGUI2
+				EditorGUILayout.PropertyField(_quantityTextTMP);
+			#endif
+			
 			serializedObject.ApplyModifiedProperties();
 
 		}

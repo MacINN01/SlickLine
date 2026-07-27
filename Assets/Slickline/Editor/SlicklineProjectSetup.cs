@@ -34,6 +34,7 @@ namespace Slickline.EditorTools
 		{
 			ConfigureLayers();
 			ConfigureInputAxes();
+			ConfigureInputHandling();
 			ConfigurePlayerSettings();
 			Configure2DPhysics();
 
@@ -251,6 +252,35 @@ namespace Slickline.EditorTools
 			// Uncapped by vsync so the in-game FPS counter reflects real headroom;
 			// SlicklineBootstrap caps to 60 at runtime.
 			QualitySettings.vSyncCount = 0;
+		}
+
+		/// <summary>
+		/// Forces Active Input Handling to "Both".
+		///
+		/// Importing TopDown Engine v5 sets this project to the Input System package *only*, which
+		/// makes every legacy UnityEngine.Input read throw at runtime - the whole game goes
+		/// unresponsive while still compiling and building cleanly. This project's input stack is
+		/// legacy throughout (the engine's InputManager plus the axes generated above), so the
+		/// setting has to come back. "Both" rather than "Old" so the Input System package stays
+		/// usable if we migrate later.
+		///
+		/// Codified here rather than clicked once in Player Settings because re-importing the
+		/// engine silently resets it.
+		/// </summary>
+		private static void ConfigureInputHandling()
+		{
+			SerializedObject playerSettings = new SerializedObject(
+				AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+
+			// 0 = Input Manager (Old), 1 = Input System Package (New), 2 = Both
+			SerializedProperty inputHandler = playerSettings.FindProperty("activeInputHandler");
+			if (inputHandler != null && inputHandler.intValue != 2)
+			{
+				inputHandler.intValue = 2;
+				playerSettings.ApplyModifiedPropertiesWithoutUndo();
+				Debug.Log("[Slickline] Active Input Handling set to Both (was " +
+				          inputHandler.intValue + "). An editor restart may be needed for this to apply.");
+			}
 		}
 
 		private static void Configure2DPhysics()

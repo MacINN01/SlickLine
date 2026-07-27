@@ -84,7 +84,9 @@ namespace MoreMountains.TopDownEngine
 		public bool OptimizeForMobile = true;
 
 		/// State Machines
+		[NonSerialized]
 		public MMStateMachine<CharacterStates.MovementStates> MovementState;
+		[NonSerialized]
 		public MMStateMachine<CharacterStates.CharacterConditions> ConditionState;
 
 		/// associated camera and input manager
@@ -436,7 +438,7 @@ namespace MoreMountains.TopDownEngine
 			if (!string.IsNullOrEmpty(PlayerID))
 			{
 				LinkedInputManager = null;
-				InputManager[] foundInputManagers = FindObjectsOfType(typeof(InputManager)) as InputManager[];
+				InputManager[] foundInputManagers = FindObjectsByType(typeof(InputManager)) as InputManager[];
 				foreach (InputManager foundInputManager in foundInputManagers)
 				{
 					if (foundInputManager.PlayerID == PlayerID)

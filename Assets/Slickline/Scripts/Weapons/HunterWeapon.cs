@@ -165,7 +165,7 @@ namespace Slickline
 			GameObject cone = new GameObject("FlameCone");
 			cone.transform.SetParent(_muzzle, false);
 			_coneRenderer = cone.AddComponent<SpriteRenderer>();
-			_coneRenderer.sprite = SlicklineShapes.Cone();
+			_coneRenderer.sprite = SlicklineShapes.InkCone();
 			_coneRenderer.sortingOrder = 5;
 			_coneRenderer.enabled = false;
 
@@ -174,7 +174,7 @@ namespace Slickline
 			GameObject core = new GameObject("FlameCore");
 			core.transform.SetParent(_muzzle, false);
 			_coreRenderer = core.AddComponent<SpriteRenderer>();
-			_coreRenderer.sprite = SlicklineShapes.Cone();
+			_coreRenderer.sprite = SlicklineShapes.InkCone();
 			_coreRenderer.sortingOrder = 6;
 			_coreRenderer.enabled = false;
 

@@ -23,12 +23,17 @@ Layers, input axes and 2D physics are configured by script. If input ever looks 
 
 ## Art
 
-There are no image files in the project. The arena's surfaces — concrete, riveted steel, hazard
-paint, soot, oil — are generated from noise at load, and the whole art direction lives as constants
-in `Assets/Slickline/Scripts/Visuals/SlicklinePalette.cs`. To replace any of it with real art, drop a
-sprite named `Asphalt`, `Steel`, `Hazard`, `Grime`, `Glow` or `Vignette` into
-`Assets/Slickline/Resources/SlicklineArt/` and it is used instead, with no code change. See
-`SYSTEM-NOTES.md` for the details.
+There are no image files in the project. The arena is drawn at load: surfaces are generated from
+tiling noise and inked with the pen primitives in `Scripts/Visuals/SlicklineInk.cs`, and the whole
+art direction — a hand-inked grimy refinery — lives as constants in
+`Scripts/Visuals/SlicklinePalette.cs`. Tone is quantised into flat plates, shading is cross-hatch,
+joints and contours are wobbled ink lines, and oil is a flat black shape with a bold drawn edge.
+
+To replace any of it with real art, drop a sprite named `Asphalt`, `Steel`, `Hazard`, `Grime`, `Glow`
+or `Vignette` into `Assets/Slickline/Resources/SlicklineArt/` and it is used instead, with no code
+change. Import it as a Sprite with wrap mode Repeat; sizing is in world units, so any resolution
+keeps its texel density. See `SYSTEM-NOTES.md` for the details, including the three ways the drawn
+look collapses if the stroke maths is done the obvious way.
 
 ## Run the build
 

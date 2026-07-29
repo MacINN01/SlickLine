@@ -152,14 +152,13 @@ namespace Slickline.EditorTools
 			oilField.CellSize = 0.5f;
 
 			// Drawn through Slickline/OilSurface: the 0.5-unit cell grid is thresholded into a
-			// rounded puddle edge with a wet rim, and a thin-film sheen crawls across it.
+			// rounded puddle edge, filled flat, contoured in ink and stroked with drawn sheen.
 			oilField.UseSurfaceShader = true;
-			oilField.OilColor = SlicklinePalette.OilThin;
+			oilField.OilColor = SlicklinePalette.OilFill;
 			oilField.OilDeepColor = SlicklinePalette.OilDeep;
-			oilField.FilmStopA = SlicklinePalette.OilFilmTeal;
-			oilField.FilmStopB = SlicklinePalette.OilFilmBronze;
-			oilField.FilmStopC = SlicklinePalette.OilFilmViolet;
-			oilField.RimColor = SlicklinePalette.OilRim;
+			oilField.SheenColor = SlicklinePalette.OilSheen;
+			oilField.InkColor = SlicklinePalette.Ink;
+			oilField.ContourStrength = SlicklinePalette.OutlineStrength;
 			oilField.SealedColor = SlicklinePalette.GroundSealed;
 
 			// Only used if the shader can't run. Only a shade off the base colour, and sparse:
@@ -219,6 +218,13 @@ namespace Slickline.EditorTools
 			// Textured surfaces are sized in world units and tiled, not stretched by the transform:
 			// scaling a plate would show the same rivets at a different size on every wall. So the
 			// transform keeps unit scale and both the renderer and the collider are told the size.
+			// Contour first, as a slightly larger quad behind the plate. Drawing the outline as its
+			// own object rather than into the tile is what makes it follow the *object* - the tile
+			// repeats and has no idea where the wall ends.
+			AddWallQuad(wall.transform, "Outline", Vector2.zero,
+				size + Vector2.one * (SlicklinePalette.OutlineUnits * 2f),
+				SlicklinePalette.Ink, SlicklinePalette.OutlineStrength, 1);
+
 			TiledSurface surface = wall.AddComponent<TiledSurface>();
 			surface.Kind = TiledSurface.Surface.Steel;
 			surface.WorldSize = size;
@@ -262,7 +268,7 @@ namespace Slickline.EditorTools
 			// Same footprint as the wall, nudged away from the light. Above the oil layer, so a
 			// wall still shades a slick lying next to it; below the wall itself.
 			AddWallQuad(wall.transform, "DropShadow", new Vector2(0.20f, -0.24f), size,
-				SlicklinePalette.WallContactShadow, 0.45f, 1);
+				SlicklinePalette.ContactShadow, 0.45f, 0);
 		}
 
 		/// <summary>A flat coloured quad on a wall - highlight or shadow. Sized in world units.</summary>

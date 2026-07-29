@@ -19,7 +19,7 @@ namespace Slickline
 	public class ArenaAtmosphere : MonoBehaviour
 	{
 		[Tooltip("Strength of the corner falloff. 0 disables it.")]
-		[Range(0f, 1f)] public float VignetteStrength = 0.42f;
+		[Range(0f, 1f)] public float VignetteStrength = 0.30f;
 
 		[Tooltip("Drawn above every gameplay sprite; the HUD is a UI canvas and still sits on top.")]
 		public int SortingOrder = 200;

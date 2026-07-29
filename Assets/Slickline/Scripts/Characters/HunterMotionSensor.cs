@@ -60,7 +60,7 @@ namespace Slickline
 
 				GameObject ping = new GameObject("MotionPing");
 				SpriteRenderer renderer = ping.AddComponent<SpriteRenderer>();
-				renderer.sprite = SlicklineShapes.Ring(64, 0.22f);
+				renderer.sprite = SlicklineShapes.InkRing(96, 0.22f);
 				renderer.color = PingColor;
 				renderer.sortingOrder = 30;
 				ping.transform.localScale = Vector3.one * (PingRadius * 2f);

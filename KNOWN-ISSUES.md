@@ -60,13 +60,18 @@ menu, AI/bots, the Pull and Dragline abilities, more than three beacons, and any
 - **Scatter Gun** (listed "nice to have") is implemented as a second entry in the weapon mode list:
   short-range 5-pellet hitscan spread, semi-auto, 4 rounds, refilled by the truck. It is functional
   but has had far less play time than the flamethrower and is not balanced against it.
-- **Effects are placeholders**: expanding rings for Burst, Charge and the beacon completion, a
-  flickering translucent cone for the flamethrower. No particle systems. The arena's *surfaces* have
-  had a full pass (see `SYSTEM-NOTES.md`); the ability effects have not.
-- **Characters are still the engine's Minimal 2D demo sprite** on a role-coloured disc. The floor,
-  walls, props and oil were re-done as generated surfaces; the two characters were left alone,
-  because a Hunter and a monster made of crude are the two things on screen that most want real
-  art rather than noise, and a procedural pass on them would look worse than the placeholder.
+- **Effects are shapes, not particle systems**: expanding drawn rings for Burst, Charge and the
+  beacon completion, an inked flickering cone for the flamethrower. They now match the arena's
+  hand-inked style (wavering contours, stroked interiors) but there is still no particle work, no
+  smoke, no embers and no impact debris.
+- **Characters are still the engine's Minimal 2D demo sprite** on a role-coloured disc, and they
+  are now the one thing on screen that is *not* hand-drawn. The floor, walls, props, oil and effects
+  all got the inked pass; the two characters were left alone, because a Hunter and a monster made of
+  crude are exactly what wants real art rather than generated strokes, and a procedural pass on them
+  would look worse than the placeholder. This is the most visible gap in the look.
+- **The HUD is not hand-drawn.** Bars and panels are still flat rectangles, so the UI and the world
+  are in two different styles. Restyling it was scoped out of the inked pass; it is a separate code
+  path (uGUI, not world sprites) and none of the surface or ink work carries over directly.
 - **UI uses uGUI `Text` with Unity's built-in font, not TextMeshPro.** TMP needs its Essential
   Resources imported into the project before any text renders at all, which is a silent failure on
   a fresh clone. For counters and labels the two are interchangeable; switching later is

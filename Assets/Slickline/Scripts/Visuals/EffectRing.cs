@@ -26,7 +26,7 @@ namespace Slickline
 			go.transform.position = position;
 
 			SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
-			renderer.sprite = SlicklineShapes.Ring(64, thickness01);
+			renderer.sprite = SlicklineShapes.InkRing(96, thickness01);
 			renderer.sortingOrder = sortingOrder;
 
 			EffectRing ring = go.AddComponent<EffectRing>();

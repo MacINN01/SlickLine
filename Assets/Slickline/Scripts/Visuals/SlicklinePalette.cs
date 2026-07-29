@@ -3,93 +3,100 @@ using UnityEngine;
 namespace Slickline
 {
 	/// <summary>
-	/// Every colour the arena is built from, in one file.
+	/// Every colour the arena is drawn with, plus the handful of numbers that set how heavily it is
+	/// drawn. One file, so the art direction is one place.
 	///
-	/// The art direction is "working refinery at night": damp concrete, riveted steel, hazard
-	/// paint, sodium light, and crude oil as the one thing on screen with any shine to it. Because
-	/// the surfaces are generated rather than painted, retuning that direction means editing the
-	/// constants here - not hunting tints spread across a scene builder, three props and a HUD.
+	/// The direction is **hand-inked industrial**: a grimy refinery floor drawn with a pen. Tone is
+	/// quantised into flat plates keyed to the concrete slabs, shading is cross-hatch, every joint,
+	/// seam, crack and contour is a wobbled ink line, and the whole thing sits on faint paper tooth.
+	/// Crude oil is the one thing on screen with any shine, and even that is a few drawn glints
+	/// rather than a smooth highlight.
 	///
-	/// Readability rules that the numbers below are chosen to protect, in priority order:
+	/// Readability rules the numbers below protect, in priority order:
 	///
 	/// - Oil must read instantly against the floor. The floor therefore stays in a narrow mid-dark
-	///   band (mean luminance ~0.26) and never drifts down toward the oil's near-black.
-	/// - The two role colours must stay distinguishable on top of oil, so both are kept well
-	///   clear of the film tints below.
+	///   band and never drifts down toward oil's near-black. Going hand-drawn made this *easier*,
+	///   not harder: oil is now a flat black shape with a bold contour, which is the most legible it
+	///   has been.
+	/// - The two role colours must stay distinguishable on top of oil, so both are kept clear of
+	///   the ink and sheen values here.
 	/// - Hazard yellow is the only saturated warm on the map besides fire, so it always reads as
-	///   "structure", never as decoration.
+	///   "structure", never decoration.
 	/// </summary>
 	public static class SlicklinePalette
 	{
+		// --- pen and paper -------------------------------------------------------------------
+		/// <summary>Line colour for every contour, joint, seam, crack and hatch stroke.</summary>
+		public static readonly Color Ink = new Color(0.055f, 0.050f, 0.058f);
+
+		public static readonly Color Paper = new Color(0.800f, 0.780f, 0.720f);
+
+		/// <summary>How much paper tooth shows through. 0 removes it.</summary>
+		public const float PaperStrength = 0.15f;
+
+		/// <summary>Flat tone steps a surface is quantised into. 1 disables quantising.</summary>
+		public const int ToneSteps = 4;
+
+		/// <summary>Overall cross-hatch density. Scales every hatch layer at once.</summary>
+		public const float HatchAmount = 0.55f;
+
+		/// <summary>Strokes across one 8-unit tile, i.e. hatch fineness.</summary>
+		public const int HatchStrokes = 26;
+
+		/// <summary>Base line width, in tile UV.</summary>
+		public const float LineWidth = 0.055f;
+
+		/// <summary>Contour width around a solid object, in world units.</summary>
+		public const float OutlineUnits = 0.16f;
+
+		public const float OutlineStrength = 0.92f;
+
 		// --- ground -------------------------------------------------------------------------
-		public static readonly Color AsphaltDark = new Color(0.196f, 0.204f, 0.222f);
-		public static readonly Color AsphaltLight = new Color(0.310f, 0.322f, 0.348f);
-		public static readonly Color AsphaltGrit = new Color(0.360f, 0.372f, 0.400f);
-		public static readonly Color AsphaltStain = new Color(0.148f, 0.140f, 0.140f);
-		public static readonly Color AsphaltRust = new Color(0.300f, 0.196f, 0.138f);
-		public static readonly Color AsphaltJoint = new Color(0.128f, 0.134f, 0.148f);
+		public static readonly Color ConcreteDark = new Color(0.222f, 0.226f, 0.230f);
+		public static readonly Color ConcreteLight = new Color(0.372f, 0.372f, 0.362f);
+		public static readonly Color ConcreteRust = new Color(0.470f, 0.290f, 0.180f);
 
 		// --- structure ----------------------------------------------------------------------
-		public static readonly Color SteelDark = new Color(0.172f, 0.188f, 0.220f);
-		public static readonly Color SteelLight = new Color(0.368f, 0.394f, 0.446f);
-		public static readonly Color SteelRust = new Color(0.318f, 0.202f, 0.132f);
-		public static readonly Color SteelRustDeep = new Color(0.186f, 0.116f, 0.080f);
-		public static readonly Color SteelSeam = new Color(0.098f, 0.106f, 0.126f);
-		public static readonly Color RivetHighlight = new Color(0.520f, 0.548f, 0.600f);
-		public static readonly Color RivetShadow = new Color(0.118f, 0.126f, 0.146f);
+		public static readonly Color SteelDark = new Color(0.248f, 0.266f, 0.300f);
+		public static readonly Color SteelLight = new Color(0.470f, 0.492f, 0.532f);
+		public static readonly Color SteelRust = new Color(0.470f, 0.290f, 0.180f);
 
-		/// <summary>Top bevel on a wall, so a flat bar reads as something with height.</summary>
+		/// <summary>Lit edge along a wall's long axis. One light, from the north-west.</summary>
 		public static readonly Color WallBevel = new Color(0.520f, 0.556f, 0.618f);
 
-		/// <summary>Contact shadow along the bottom edge of a wall.</summary>
-		public static readonly Color WallContactShadow = new Color(0.055f, 0.060f, 0.075f);
+		/// <summary>Drop shadow under a wall or prop.</summary>
+		public static readonly Color ContactShadow = new Color(0.055f, 0.060f, 0.075f);
 
 		// --- paint --------------------------------------------------------------------------
-		public static readonly Color HazardYellow = new Color(0.680f, 0.545f, 0.130f);
-		public static readonly Color HazardDark = new Color(0.135f, 0.135f, 0.145f);
-		public static readonly Color PaintWorn = new Color(0.220f, 0.220f, 0.230f);
-		public static readonly Color PaintGrime = new Color(0.100f, 0.100f, 0.110f);
+		public static readonly Color HazardYellow = new Color(0.760f, 0.610f, 0.170f);
 
 		// --- oil ----------------------------------------------------------------------------
 		/// <summary>Thin film at the edge of a slick.</summary>
-		public static readonly Color OilThin = new Color(0.052f, 0.048f, 0.050f, 0.98f);
+		public static readonly Color OilFill = new Color(0.085f, 0.080f, 0.090f, 0.98f);
 
 		/// <summary>Deep pool at the middle of a slick.</summary>
-		public static readonly Color OilDeep = new Color(0.020f, 0.018f, 0.022f, 0.98f);
+		public static readonly Color OilDeep = new Color(0.030f, 0.028f, 0.034f, 1f);
 
-		// Thin-film interference, walked in this order. Weighted toward teal and bronze on
-		// purpose: an even walk that spends equal time in violet turns the whole slick mauve,
-		// which reads as spilled ink rather than crude.
-		public static readonly Color OilFilmTeal = new Color(0.070f, 0.185f, 0.175f);
-		public static readonly Color OilFilmBronze = new Color(0.285f, 0.190f, 0.082f);
-		public static readonly Color OilFilmViolet = new Color(0.185f, 0.115f, 0.250f);
-
-		/// <summary>Wet meniscus right at the edge of a slick. The single strongest liquid cue.</summary>
-		public static readonly Color OilRim = new Color(0.460f, 0.460f, 0.540f);
+		/// <summary>Drawn glints and sheen strokes on the surface of a slick.</summary>
+		public static readonly Color OilSheen = new Color(0.420f, 0.470f, 0.480f);
 
 		/// <summary>Ground a beacon has permanently scrubbed clean.</summary>
 		public static readonly Color GroundSealed = new Color(0.35f, 0.85f, 0.70f, 0.30f);
 
 		// --- light and air ------------------------------------------------------------------
 		/// <summary>Sodium-vapour pools thrown across the floor. Warm, dim, uneven.</summary>
-		public static readonly Color WorkLight = new Color(0.520f, 0.420f, 0.280f);
-
-		/// <summary>Standing damp and airborne soot, layered over the whole arena.</summary>
-		public static readonly Color ArenaGrime = new Color(0.070f, 0.075f, 0.090f);
+		public static readonly Color WorkLight = new Color(0.620f, 0.530f, 0.380f);
 
 		/// <summary>Edge-of-frame falloff. Also the camera's clear colour.</summary>
-		public static readonly Color Vignette = new Color(0.022f, 0.026f, 0.036f);
+		public static readonly Color Vignette = new Color(0.020f, 0.018f, 0.022f);
 
 		// --- props --------------------------------------------------------------------------
-		// These are *tints* multiplied into the steel surface, not absolute colours. A sprite tint
-		// can only darken, so anything meant to read as painted metal has to stay near white and
-		// lean the hue rather than state it: (0.31, 0.36, 0.30) would multiply the plate down to
-		// near-black instead of making it olive.
-		// Kept close to white: the tint only leans the plate olive, and dropping it much lower
-		// multiplies the truck down into a dark smudge the same value as the floor.
+		// Tints multiplied into the steel surface, not absolute colours. A sprite tint can only
+		// darken, so anything meant to read as painted metal stays near white and leans the hue
+		// rather than stating it: (0.31, 0.36, 0.30) would multiply the plate down to near-black
+		// instead of making it olive.
 		public static readonly Color TruckBodyTint = new Color(0.950f, 1.000f, 0.840f);
 		public static readonly Color TruckZone = new Color(0.60f, 0.90f, 0.50f, 0.22f);
-
 		public static readonly Color BeaconPlateTint = new Color(0.880f, 0.920f, 1.000f);
 	}
 }

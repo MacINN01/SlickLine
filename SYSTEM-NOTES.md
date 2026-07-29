@@ -129,50 +129,90 @@ afterwards is fine — the builder is a starting point, not a runtime system.
 ## Surfaces (`Scripts/Visuals/`)
 
 The project ships no image files. Every surface is generated at load from tiling value noise
-(`SlicklineNoise`) into a small library of sprites (`SlicklineTextures`), with the whole art
-direction — "working refinery at night" — collected as constants in `SlicklinePalette`. That keeps
-the look in version control as code a second developer can retune, and avoids binary assets and
-meta-file dependencies nobody can regenerate. It reaches stylised grime, not photographic; the
-tradeoff is deliberate and there is a seam for real art below.
+(`SlicklineNoise`), drawn with the pen primitives in `SlicklineInk`, and collected into a sprite
+library by `SlicklineTextures`. The whole art direction lives as constants in `SlicklinePalette`.
+That keeps the look in version control as code a second developer can retune, and avoids binary
+assets and meta-file dependencies nobody can regenerate.
 
-Two details in the noise are load-bearing. Its lattice **wraps**, at per-axis cell counts, which is
+The style is **hand-inked industrial**: a grimy refinery floor drawn with a pen. Tone is quantised
+into flat plates, shading is cross-hatch rather than gradient, every joint, seam, crack and contour
+is a wobbled ink line, and the whole thing sits on faint paper tooth. Crude oil is the one thing on
+screen with any shine, and even that is a few drawn glints.
+
+Four things in here are load-bearing, and the first three are all ways the drawn look collapses:
+
+- **Hatch directions are restricted to two diagonals and two axes.** Only those survive tile
+  wrapping, because only for those does stepping one tile over shift the stroke phase by a whole
+  number of strokes. An arbitrary angle leaves a seam.
+- **Never cross two hatch directions everywhere.** Two directions at fixed spacing *is* a grid
+  however hard the strokes wobble, and the surface reads as wire mesh instead of shading.
+  Cross-hatch appears only in the darkest patches.
+- **World-space strokes must not be built on a modulo.** Hatching `wx / 6f % 1f` puts a hard
+  discontinuity every 6 world units. `SlicklineInk.WorldHatch` drives everything through noise of
+  scaled world coordinates, which is periodic *and* continuous, so there is no boundary to cross.
+- **Quantise something whose shape you want to see.** Posterising a low-frequency noise field is
+  the obvious route to flat drawn tone and it produces camouflage: large soft blobs with hard edges,
+  which the eye takes for the subject while ignoring the line work on top. The concrete keys its
+  tone to the *slab grid* instead, so the flatness is architectural and quantising it reads as
+  poured concrete.
+
+The noise underneath has its own two rules. Its lattice **wraps**, at per-axis cell counts, which is
 what makes a tile line up with itself — scaling the UV instead (`noise(u * 5, v * 0.3)`) moves the
-wrap point off the tile edge and leaves a seam every few world units. And anisotropy comes from
-*unequal* periods, which is how brushed steel and vertical rust runs are built. On top of that,
-tiled surfaces are drawn by `TiledSurface`, which sizes a `SpriteRenderer` in **world units** rather
+wrap point off the tile edge. And anisotropy comes from *unequal* periods, which is how the steel
+grain and the vertical rust runs are built.
+
+Tiled surfaces are drawn by `TiledSurface`, which sizes a `SpriteRenderer` in **world units** rather
 than scaling the transform: a 13 × 1.6 wall and a 1.6 × 10 wall would otherwise show the same rivets
-at wildly different sizes. Consequence worth knowing — wall transforms now keep unit scale, so their
+at wildly different sizes. Consequence worth knowing — wall transforms keep unit scale, so their
 `BoxCollider2D` is given its size directly instead of inheriting it from `localScale`.
 
-The floor is two layers. The concrete tile repeats every 8 units and carries the detail (expansion
-joints, gravel, pitting, hairline cracks, staining). Over it sits one non-repeating sprite of soot
-and dim work-light pools stretched across the whole arena, which is what stops a tiled floor from
-reading as a tiled floor and gives the map dim and bright regions two players can refer to. Walls
-get a lit strip along their **long** axis plus an offset copy of themselves as a drop shadow: the
-long axis rather than always the top edge, because a wall running north–south presents only its
-1.6-unit end northward, so a top-edge highlight left every vertical wall on the map unshaded.
+Object contours are separate quads slightly larger than the object, behind it, not part of any tile:
+a tile repeats and has no idea where the wall ends. Walls also get a lit strip along their **long**
+axis and an offset copy of themselves as a drop shadow — the long axis rather than always the top
+edge, because a wall running north–south presents only its 1.6-unit end northward, so a top-edge
+highlight left every vertical wall on the map unshaded.
+
+The floor is two layers. The concrete tile repeats every 8 units and carries the drawn detail. Over
+it sits one non-repeating sprite of soot and dim work-light pools stretched across the whole arena,
+which is what stops a tiled floor from reading as a tiled floor. That layer is deliberately a smooth
+wash rather than hatched, unlike everything else: it is authored at about 3.6 px per world unit so it
+can cover the arena cheaply, and a stroke at that scale would be two pixels wide and alias into
+noise. A flat wash over line work is honest to the style anyway.
+
+Effects are drawn too. `SlicklineShapes.InkRing` is a circle whose radius wavers and whose line
+weight varies around it, used for the Burst shockwave, the Charge flash, the Motion Sensor ping and
+the beacon perimeter; `InkCone` gives the flamethrower a wavering contour with strokes inside. The
+ring sets its `pixelsPerUnit` from the *drawn* diameter rather than the texture size, because the
+texture is padded to leave room for the wobble and the beacon ring is the visual statement of an
+actual gameplay radius.
 
 **Swapping in real art.** Each surface first looks for a sprite of the same name under
 `Assets/Slickline/Resources/SlicklineArt/` (`Asphalt`, `Steel`, `Hazard`, `Grime`, `Glow`,
 `Vignette`) and uses it if one exists. Dropping in `Asphalt.png` imported as a Sprite with wrap mode
 Repeat bypasses the generated version with no code change, and because sizing is in world units a
-replacement at any resolution keeps its texel density.
+replacement at any resolution keeps its texel density. Going hand-drawn makes this seam more useful,
+not less: a real inked tile drops straight in.
 
 ## Oil surface (`Resources/SlicklineOilSurface.shader`)
 
-The oil grid is one texel per 0.5-unit cell, which on its own draws as a staircase. The shader
-turns it into liquid: the mask is sampled **bilinear** and thresholded, so cell corners round off
-into a puddle edge; two scrolling samples of a noise field beat against each other and walk a
-three-stop thin-film palette, weighted toward teal and bronze because an even walk through violet
-turns the whole slick mauve and reads as spilled ink rather than crude; and a tight bright rim is
-drawn where coverage crosses the threshold, for the wet meniscus that does most of the work.
+The oil grid is one texel per 0.5-unit cell, which on its own draws as a staircase. The shader inks
+it: the mask is sampled **bilinear** and thresholded so cell corners round off into a puddle edge;
+the fill is flat and quantised in a few steps from thin film to deep pool; a bold ink contour is
+drawn where coverage crosses the threshold; and sheen is a handful of wavering pen strokes plus a few
+solid glints, masked into occasional patches. The contour is doing most of the work — it is the
+single strongest hand-drawn cue on screen.
 
-Two decisions there are not cosmetic. The coverage threshold sits **below** 0.5, so drawn oil always
-covers at least the cells the simulation treats as oiled and never less — the picture must not
-promise dry ground that is actually slippery. And the shader lives in `Resources` because `OilField`
-builds its material at runtime: a shader referenced only from a runtime-created material is not
-pulled into a player build, so `Shader.Find` would have worked in the editor and shipped an
-untextured oil layer. If the shader is missing or unsupported, `OilField` logs it and falls back to
-writing finished colours per cell — the old flat look — rather than failing silently. Which path is
-active also changes what a texel *means*: mask channels (R oil, G sealed, B per-cell sheen random)
-for the shader, finished RGBA for the fallback.
+The same three traps apply here as in the surfaces, for the same reasons: no modulo-based stroke
+coordinate, one stroke direction rather than two crossed, and quantise only what should read as
+flat. The shader turns its UV back into world units through `_WorldSize` so stroke spacing stays in
+world units and does not change with the size of the field or the camera zoom.
+
+Two decisions are not cosmetic. The coverage threshold sits **below** 0.5, so drawn oil always covers
+at least the cells the simulation treats as oiled and never fewer — the picture must not promise dry
+ground that is actually slippery. And the shader lives in `Resources` because `OilField` builds its
+material at runtime: a shader referenced only from a runtime-created material is not pulled into a
+player build, so `Shader.Find` would have worked in the editor and shipped an untextured oil layer.
+If the shader is missing or unsupported, `OilField` logs it and falls back to writing finished
+colours per cell rather than failing silently. Which path is active also changes what a texel
+*means*: mask channels (R oil, G sealed, B per-cell sheen random) for the shader, finished RGBA for
+the fallback.

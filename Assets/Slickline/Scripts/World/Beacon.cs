@@ -144,11 +144,22 @@ namespace Slickline
 			glow.transform.SetParent(transform, false);
 			_glowRenderer = glow.AddComponent<SpriteRenderer>();
 			_glowRenderer.sprite = SlicklineTextures.Glow();
-			_glowRenderer.sortingOrder = -22;
+			_glowRenderer.sortingOrder = -23;
 			glow.transform.localScale = Vector3.one * (Radius * 2.4f);
 
 			// A steel deck plate the fixture is bolted to. Also gives the beacon something solid
 			// under it once the Slick has painted the surrounding floor black.
+			GameObject outline = new GameObject("BeaconOutline");
+			outline.transform.SetParent(transform, false);
+			outline.transform.localScale =
+				Vector3.one * (1.4f + SlicklinePalette.OutlineUnits * 2f);
+			outline.AddComponent<SpriteRenderer>();
+			ShapeSprite outlineShape = outline.AddComponent<ShapeSprite>();
+			outlineShape.Kind = ShapeSprite.Shape.Square;
+			outlineShape.Color = new Color(SlicklinePalette.Ink.r, SlicklinePalette.Ink.g,
+				SlicklinePalette.Ink.b, SlicklinePalette.OutlineStrength);
+			outlineShape.SortingOrder = -22;
+
 			GameObject plate = new GameObject("BeaconPlate");
 			plate.transform.SetParent(transform, false);
 			TiledSurface plateSurface = plate.AddComponent<TiledSurface>();
@@ -167,7 +178,7 @@ namespace Slickline
 			GameObject ring = new GameObject("BeaconRing");
 			ring.transform.SetParent(transform, false);
 			_ringRenderer = ring.AddComponent<SpriteRenderer>();
-			_ringRenderer.sprite = SlicklineShapes.Ring(96, 0.10f);
+			_ringRenderer.sprite = SlicklineShapes.InkRing(96, 0.10f);
 			_ringRenderer.sortingOrder = -19;
 			ring.transform.localScale = Vector3.one * (Radius * 2f);
 		}

@@ -124,11 +124,25 @@ namespace Slickline
 			shadow.AddComponent<SpriteRenderer>();
 			ShapeSprite shadowShape = shadow.AddComponent<ShapeSprite>();
 			shadowShape.Kind = ShapeSprite.Shape.Square;
-			shadowShape.Color = new Color(SlicklinePalette.WallContactShadow.r,
-				SlicklinePalette.WallContactShadow.g, SlicklinePalette.WallContactShadow.b, 0.45f);
+			shadowShape.Color = new Color(SlicklinePalette.ContactShadow.r,
+				SlicklinePalette.ContactShadow.g, SlicklinePalette.ContactShadow.b, 0.45f);
 			shadowShape.SortingOrder = 0;
 
-			AddPlate("TruckBody", Vector2.zero, bodySize, BodyTint, 1);
+			// Ink contour, as a slightly larger quad behind the plates. One contour around the body
+			// is enough - the cab sits inside it, and the silhouette is what wants outlining.
+			GameObject outline = new GameObject("TruckOutline");
+			outline.transform.SetParent(transform, false);
+			outline.transform.localScale = new Vector3(
+				bodySize.x + SlicklinePalette.OutlineUnits * 2f,
+				bodySize.y + SlicklinePalette.OutlineUnits * 2f, 1f);
+			outline.AddComponent<SpriteRenderer>();
+			ShapeSprite outlineShape = outline.AddComponent<ShapeSprite>();
+			outlineShape.Kind = ShapeSprite.Shape.Square;
+			outlineShape.Color = new Color(SlicklinePalette.Ink.r, SlicklinePalette.Ink.g,
+				SlicklinePalette.Ink.b, SlicklinePalette.OutlineStrength);
+			outlineShape.SortingOrder = 1;
+
+			AddPlate("TruckBody", Vector2.zero, bodySize, BodyTint, 2);
 
 			// Lit top edge, same light direction as the walls. Worth the extra quad: the truck is
 			// the Hunter's ammo lifeline and it has to be findable at a glance, and tinted steel on
@@ -143,7 +157,7 @@ namespace Slickline
 			bevelShape.Kind = ShapeSprite.Shape.Square;
 			bevelShape.Color = new Color(SlicklinePalette.WallBevel.r, SlicklinePalette.WallBevel.g,
 				SlicklinePalette.WallBevel.b, 0.55f);
-			bevelShape.SortingOrder = 4;
+			bevelShape.SortingOrder = 5;
 
 			// Hazard tape along the tailgate, the same as the arena walls carry.
 			GameObject tape = new GameObject("TruckTape");
@@ -152,13 +166,13 @@ namespace Slickline
 			TiledSurface tapeSurface = tape.AddComponent<TiledSurface>();
 			tapeSurface.Kind = TiledSurface.Surface.Hazard;
 			tapeSurface.WorldSize = new Vector2(0.32f, bodySize.y);
-			tapeSurface.SortingOrder = 2;
+			tapeSurface.SortingOrder = 3;
 			tapeSurface.Apply();
 
 			// Darker than the body, but built by hand rather than `BodyTint * 0.7f`: multiplying a
 			// Color scales its alpha too, which would leave the cab 30% transparent.
 			Color cabTint = new Color(BodyTint.r * 0.7f, BodyTint.g * 0.7f, BodyTint.b * 0.7f, 1f);
-			AddPlate("TruckCab", new Vector2(1.3f, 0f), new Vector2(1f, 1.5f), cabTint, 3);
+			AddPlate("TruckCab", new Vector2(1.3f, 0f), new Vector2(1f, 1.5f), cabTint, 4);
 		}
 
 		/// <summary>One steel panel of the truck, sized in world units so the rivets stay put.</summary>

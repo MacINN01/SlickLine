@@ -51,19 +51,20 @@ namespace Slickline
 		public int SortingOrder = -50;
 
 		[Header("Surface shader")]
-		[Tooltip("Draw the grid through Slickline/OilSurface: rounded puddle edges, a wet rim and a crawling thin-film sheen. Off (or if the shader can't run) writes finished colours per cell instead, which is the flat blocky look.")]
+		[Tooltip("Draw the grid through Slickline/OilSurface: rounded puddle edges, a flat quantised fill, a bold ink contour and drawn sheen strokes. Off (or if the shader can't run) writes finished colours per cell instead, which is the flat blocky look.")]
 		public bool UseSurfaceShader = true;
 
 		[Tooltip("Deep pool colour, toward the middle of a slick. Shader path only.")]
-		public Color OilDeepColor = new Color(0.020f, 0.018f, 0.022f, 1f);
+		public Color OilDeepColor = new Color(0.030f, 0.028f, 0.034f, 1f);
 
-		[Tooltip("Thin-film interference is walked across these three stops. Shader path only.")]
-		public Color FilmStopA = new Color(0.070f, 0.185f, 0.175f);
-		public Color FilmStopB = new Color(0.285f, 0.190f, 0.082f);
-		public Color FilmStopC = new Color(0.185f, 0.115f, 0.250f);
+		[Tooltip("Drawn sheen strokes and glints on the oil surface. Shader path only.")]
+		public Color SheenColor = new Color(0.420f, 0.470f, 0.480f);
 
-		[Tooltip("Wet meniscus at the edge of a slick - the strongest single liquid cue. Shader path only.")]
-		public Color RimColor = new Color(0.460f, 0.460f, 0.540f);
+		[Tooltip("Ink the puddle edge is contoured with. Shader path only.")]
+		public Color InkColor = new Color(0.055f, 0.050f, 0.058f);
+
+		[Tooltip("Flat tone steps between thin film and deep pool. Low numbers read as brushed-in shapes; high numbers slide back toward a smooth gradient.")]
+		[Range(2, 8)] public int ToneSteps = 3;
 
 		[Tooltip("How much of the edge rounding to apply. Higher smooths the 0.5-unit cell grid harder; too high and small dabs of oil dissolve.")]
 		[Range(0.01f, 0.5f)] public float EdgeSoftness = 0.22f;
@@ -71,13 +72,19 @@ namespace Slickline
 		[Tooltip("Coverage a texel needs before it draws as oil. Kept below 0.5 so drawn oil always covers at least the cells the simulation treats as oiled - the picture must never promise dry ground that is actually slippery.")]
 		[Range(0.05f, 0.95f)] public float CoverageThreshold = 0.35f;
 
-		[Tooltip("World size of one repeat of the sheen's noise field.")]
-		public float FlowTileWorldSize = 8f;
+		[Tooltip("World-unit spacing of the sheen strokes.")]
+		public float StrokeSpacing = 0.95f;
 
+		[Tooltip("How far the strokes waver, in world units. Zero gives ruled lines.")]
+		public float StrokeWobble = 1.8f;
+
+		[Tooltip("How fast the sheen drifts across the slick.")]
 		public float FlowSpeed = 0.035f;
 
-		[Range(0f, 2f)] public float SheenStrength = 0.58f;
-		[Range(0f, 2f)] public float RimStrength = 0.55f;
+		[Range(0f, 2f)] public float SheenStrength = 0.55f;
+
+		[Tooltip("Weight of the drawn contour around a slick - the single strongest hand-drawn cue.")]
+		[Range(0f, 2f)] public float ContourStrength = 0.92f;
 
 		[Header("Passive creep")]
 		[Tooltip("Oil slowly spreads outward on its own, so a slick left alone keeps growing and the Hunter can never fully ignore one.")]
@@ -300,19 +307,20 @@ namespace Slickline
 			_material.SetTexture("_FlowTex", SlicklineTextures.OilFlowTexture());
 			_material.SetColor("_OilColor", OilColor);
 			_material.SetColor("_OilDeepColor", OilDeepColor);
-			_material.SetColor("_FilmA", FilmStopA);
-			_material.SetColor("_FilmB", FilmStopB);
-			_material.SetColor("_FilmC", FilmStopC);
-			_material.SetColor("_RimColor", RimColor);
+			_material.SetColor("_SheenColor", SheenColor);
+			_material.SetColor("_InkColor", InkColor);
 			_material.SetColor("_SealedColor", SealedColor);
 			_material.SetFloat("_Coverage", CoverageThreshold);
 			_material.SetFloat("_EdgeSoftness", EdgeSoftness);
-			// The shader samples the flow field in the sprite's own UV space, so the tile count is
-			// how many times the field should repeat across the whole arena.
-			_material.SetFloat("_FlowScale", ArenaSize.x / Mathf.Max(0.5f, FlowTileWorldSize));
+			_material.SetFloat("_ToneSteps", ToneSteps);
+			// The shader turns its UV back into world units with this, so stroke spacing stays in
+			// world units and does not change with the size of the field.
+			_material.SetFloat("_WorldSize", ArenaSize.x);
+			_material.SetFloat("_StrokeSpacing", StrokeSpacing);
+			_material.SetFloat("_StrokeWobble", StrokeWobble);
 			_material.SetFloat("_FlowSpeed", FlowSpeed);
 			_material.SetFloat("_Sheen", SheenStrength);
-			_material.SetFloat("_Rim", RimStrength);
+			_material.SetFloat("_Contour", ContourStrength);
 
 			_renderer.sharedMaterial = _material;
 			_encodeMask = true;

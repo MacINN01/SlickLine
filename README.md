@@ -13,6 +13,23 @@ Layers, input axes and 2D physics are configured by script. If input ever looks 
 **Slickline → Setup → Configure Project**. To regenerate the map from scratch, run
 **Slickline → Setup → Build Arena Scene**.
 
+> **After pulling the surfaces work, run Build Arena Scene once.** The walls and props changed shape
+> (textured surfaces are sized in world units instead of by transform scale), and the committed
+> `Arena.unity` still holds the old flat-colour versions. Headless equivalent:
+>
+> ```bash
+> "C:\Program Files\Unity\Hub\Editor\2022.3.44f1\Editor\Unity.exe" -batchmode -quit -projectPath . -executeMethod Slickline.EditorTools.SlicklineSceneBuilder.Build
+> ```
+
+## Art
+
+There are no image files in the project. The arena's surfaces — concrete, riveted steel, hazard
+paint, soot, oil — are generated from noise at load, and the whole art direction lives as constants
+in `Assets/Slickline/Scripts/Visuals/SlicklinePalette.cs`. To replace any of it with real art, drop a
+sprite named `Asphalt`, `Steel`, `Hazard`, `Grime`, `Glow` or `Vignette` into
+`Assets/Slickline/Resources/SlicklineArt/` and it is used instead, with no code change. See
+`SYSTEM-NOTES.md` for the details.
+
 ## Run the build
 
 `Build/Windows/Slickline.exe` — no Unity install required.

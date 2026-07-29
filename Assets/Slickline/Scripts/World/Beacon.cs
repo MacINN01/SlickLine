@@ -43,6 +43,7 @@ namespace Slickline
 
 		private SpriteRenderer _fillRenderer;
 		private SpriteRenderer _ringRenderer;
+		private SpriteRenderer _glowRenderer;
 
 		private void Awake()
 		{
@@ -137,6 +138,26 @@ namespace Slickline
 
 		private void BuildVisuals()
 		{
+			// A wide soft pool of the state colour thrown past the ring, so a beacon is legible
+			// from further away than its own footprint and reads as a light rather than a marking.
+			GameObject glow = new GameObject("BeaconGlow");
+			glow.transform.SetParent(transform, false);
+			_glowRenderer = glow.AddComponent<SpriteRenderer>();
+			_glowRenderer.sprite = SlicklineTextures.Glow();
+			_glowRenderer.sortingOrder = -22;
+			glow.transform.localScale = Vector3.one * (Radius * 2.4f);
+
+			// A steel deck plate the fixture is bolted to. Also gives the beacon something solid
+			// under it once the Slick has painted the surrounding floor black.
+			GameObject plate = new GameObject("BeaconPlate");
+			plate.transform.SetParent(transform, false);
+			TiledSurface plateSurface = plate.AddComponent<TiledSurface>();
+			plateSurface.Kind = TiledSurface.Surface.Steel;
+			plateSurface.WorldSize = new Vector2(1.4f, 1.4f);
+			plateSurface.Tint = SlicklinePalette.BeaconPlateTint;
+			plateSurface.SortingOrder = -21;
+			plateSurface.Apply();
+
 			GameObject fill = new GameObject("BeaconFill");
 			fill.transform.SetParent(transform, false);
 			_fillRenderer = fill.AddComponent<SpriteRenderer>();
@@ -191,6 +212,12 @@ namespace Slickline
 			Color fillColor = color;
 			fillColor.a *= 0.45f;
 			_fillRenderer.color = fillColor;
+
+			// The pool brightens as the channel progresses, and doubles as the tell that a Slick
+			// has stepped in: the state colour already carries that, this just makes it carry far.
+			Color glowColor = color;
+			glowColor.a = color.a * (0.16f + 0.22f * ActivationProgress);
+			_glowRenderer.color = glowColor;
 		}
 
 		#endregion

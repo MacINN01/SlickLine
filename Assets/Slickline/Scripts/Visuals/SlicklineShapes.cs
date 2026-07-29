@@ -4,11 +4,14 @@ using UnityEngine;
 namespace Slickline
 {
 	/// <summary>
-	/// Procedural sprites (filled discs, rings, squares) generated once and cached.
+	/// Procedural primitives (filled discs, rings, squares, cones, arrows) generated once and cached.
 	///
-	/// The brief rules out art, and hunting for placeholder PNGs would leave the project with
-	/// meta-file dependencies a second developer can't regenerate. Generating a handful of small
-	/// textures at load costs nothing and keeps every visual in the repo as code.
+	/// Hunting for placeholder PNGs would leave the project with meta-file dependencies a second
+	/// developer can't regenerate. Generating a handful of small textures at load costs nothing and
+	/// keeps every visual in the repo as code.
+	///
+	/// Shapes only. The arena's *surfaces* - concrete, steel, hazard paint, oil - live in
+	/// <see cref="SlicklineTextures"/>, which is the same idea with grime on top.
 	/// </summary>
 	public static class SlicklineShapes
 	{
@@ -72,49 +75,6 @@ namespace Slickline
 			}
 
 			return Finish(texture, pixels, resolution, key);
-		}
-
-		/// <summary>
-		/// A flat floor panel with grid lines, one texel-cell per world unit. Gives the arena a
-		/// sense of scale and speed without needing a texture asset.
-		/// </summary>
-		public static Sprite GridPanel(int cells, int pixelsPerCell, Color background, Color line)
-		{
-			string key = "grid_" + cells + "_" + pixelsPerCell;
-			if (Cache.TryGetValue(key, out Sprite cached) && cached != null)
-			{
-				return cached;
-			}
-
-			int resolution = cells * pixelsPerCell;
-			Texture2D texture = NewTexture(resolution);
-			texture.filterMode = FilterMode.Point;
-			Color32[] pixels = new Color32[resolution * resolution];
-
-			Color32 backgroundColor = background;
-			Color32 lineColor = line;
-
-			for (int y = 0; y < resolution; y++)
-			{
-				bool lineRow = y % pixelsPerCell == 0;
-				for (int x = 0; x < resolution; x++)
-				{
-					bool lineColumn = x % pixelsPerCell == 0;
-					pixels[y * resolution + x] = (lineRow || lineColumn) ? lineColor : backgroundColor;
-				}
-			}
-
-			texture.SetPixels32(pixels);
-			texture.Apply(false);
-
-			// pixelsPerUnit = pixelsPerCell so one grid cell is exactly one world unit.
-			Sprite sprite = Sprite.Create(texture, new Rect(0, 0, resolution, resolution),
-				new Vector2(0.5f, 0.5f), pixelsPerCell, 0, SpriteMeshType.FullRect);
-			sprite.name = key;
-			sprite.hideFlags = HideFlags.DontSave;
-
-			Cache[key] = sprite;
-			return sprite;
 		}
 
 		/// <summary>An arrow/triangle pointing +X, used as the Hunter's aim indicator.</summary>

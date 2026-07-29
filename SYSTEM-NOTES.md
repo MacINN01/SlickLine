@@ -125,3 +125,54 @@ as wide as the map, so a hard clamp pinned any cornered player to the edge of th
 than hand-authored, so the map layout is a readable list of numbers in version control instead of a
 binary blob, and any reviewer can regenerate it after a bad merge. Editing the saved scene by hand
 afterwards is fine — the builder is a starting point, not a runtime system.
+
+## Surfaces (`Scripts/Visuals/`)
+
+The project ships no image files. Every surface is generated at load from tiling value noise
+(`SlicklineNoise`) into a small library of sprites (`SlicklineTextures`), with the whole art
+direction — "working refinery at night" — collected as constants in `SlicklinePalette`. That keeps
+the look in version control as code a second developer can retune, and avoids binary assets and
+meta-file dependencies nobody can regenerate. It reaches stylised grime, not photographic; the
+tradeoff is deliberate and there is a seam for real art below.
+
+Two details in the noise are load-bearing. Its lattice **wraps**, at per-axis cell counts, which is
+what makes a tile line up with itself — scaling the UV instead (`noise(u * 5, v * 0.3)`) moves the
+wrap point off the tile edge and leaves a seam every few world units. And anisotropy comes from
+*unequal* periods, which is how brushed steel and vertical rust runs are built. On top of that,
+tiled surfaces are drawn by `TiledSurface`, which sizes a `SpriteRenderer` in **world units** rather
+than scaling the transform: a 13 × 1.6 wall and a 1.6 × 10 wall would otherwise show the same rivets
+at wildly different sizes. Consequence worth knowing — wall transforms now keep unit scale, so their
+`BoxCollider2D` is given its size directly instead of inheriting it from `localScale`.
+
+The floor is two layers. The concrete tile repeats every 8 units and carries the detail (expansion
+joints, gravel, pitting, hairline cracks, staining). Over it sits one non-repeating sprite of soot
+and dim work-light pools stretched across the whole arena, which is what stops a tiled floor from
+reading as a tiled floor and gives the map dim and bright regions two players can refer to. Walls
+get a lit strip along their **long** axis plus an offset copy of themselves as a drop shadow: the
+long axis rather than always the top edge, because a wall running north–south presents only its
+1.6-unit end northward, so a top-edge highlight left every vertical wall on the map unshaded.
+
+**Swapping in real art.** Each surface first looks for a sprite of the same name under
+`Assets/Slickline/Resources/SlicklineArt/` (`Asphalt`, `Steel`, `Hazard`, `Grime`, `Glow`,
+`Vignette`) and uses it if one exists. Dropping in `Asphalt.png` imported as a Sprite with wrap mode
+Repeat bypasses the generated version with no code change, and because sizing is in world units a
+replacement at any resolution keeps its texel density.
+
+## Oil surface (`Resources/SlicklineOilSurface.shader`)
+
+The oil grid is one texel per 0.5-unit cell, which on its own draws as a staircase. The shader
+turns it into liquid: the mask is sampled **bilinear** and thresholded, so cell corners round off
+into a puddle edge; two scrolling samples of a noise field beat against each other and walk a
+three-stop thin-film palette, weighted toward teal and bronze because an even walk through violet
+turns the whole slick mauve and reads as spilled ink rather than crude; and a tight bright rim is
+drawn where coverage crosses the threshold, for the wet meniscus that does most of the work.
+
+Two decisions there are not cosmetic. The coverage threshold sits **below** 0.5, so drawn oil always
+covers at least the cells the simulation treats as oiled and never less — the picture must not
+promise dry ground that is actually slippery. And the shader lives in `Resources` because `OilField`
+builds its material at runtime: a shader referenced only from a runtime-created material is not
+pulled into a player build, so `Shader.Find` would have worked in the editor and shipped an
+untextured oil layer. If the shader is missing or unsupported, `OilField` logs it and falls back to
+writing finished colours per cell — the old flat look — rather than failing silently. Which path is
+active also changes what a texel *means*: mask channels (R oil, G sealed, B per-cell sheen random)
+for the shader, finished RGBA for the fallback.

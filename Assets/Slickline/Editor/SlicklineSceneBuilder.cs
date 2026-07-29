@@ -95,7 +95,11 @@ namespace Slickline.EditorTools
 			camera.orthographic = true;
 			camera.orthographicSize = 14f;
 			camera.clearFlags = CameraClearFlags.SolidColor;
-			camera.backgroundColor = new Color(0.05f, 0.06f, 0.08f);
+			// Same colour the vignette fades to, so the join where a cornered player pushes the
+			// view past the arena wall is invisible.
+			camera.backgroundColor = SlicklinePalette.Vignette;
+
+			cameraObject.AddComponent<ArenaAtmosphere>();
 
 			ArenaCamera arenaCamera = cameraObject.AddComponent<ArenaCamera>();
 			arenaCamera.MinimumSize = 10f;
@@ -140,21 +144,28 @@ namespace Slickline.EditorTools
 		{
 			GameObject floor = new GameObject("ArenaFloor");
 			ArenaFloor arenaFloor = floor.AddComponent<ArenaFloor>();
-			arenaFloor.Cells = Mathf.RoundToInt(OilFieldSize);
-			// Light enough that near-black oil reads as a clear silhouette on top of it.
-			arenaFloor.FloorColor = new Color(0.26f, 0.29f, 0.34f);
-			arenaFloor.LineColor = new Color(0.31f, 0.35f, 0.41f);
+			arenaFloor.Size = new Vector2(OilFieldSize, OilFieldSize);
 
 			GameObject oil = new GameObject("OilField");
 			OilField oilField = oil.AddComponent<OilField>();
 			oilField.ArenaSize = new Vector2(OilFieldSize, OilFieldSize);
 			oilField.CellSize = 0.5f;
-			oilField.OilColor = new Color(0.05f, 0.04f, 0.09f, 0.98f);
-			// Only a shade off the base colour, and sparse: enough to catch the eye as a wet sheen,
-			// not enough to break the slick into speckles.
+
+			// Drawn through Slickline/OilSurface: the 0.5-unit cell grid is thresholded into a
+			// rounded puddle edge with a wet rim, and a thin-film sheen crawls across it.
+			oilField.UseSurfaceShader = true;
+			oilField.OilColor = SlicklinePalette.OilThin;
+			oilField.OilDeepColor = SlicklinePalette.OilDeep;
+			oilField.FilmStopA = SlicklinePalette.OilFilmTeal;
+			oilField.FilmStopB = SlicklinePalette.OilFilmBronze;
+			oilField.FilmStopC = SlicklinePalette.OilFilmViolet;
+			oilField.RimColor = SlicklinePalette.OilRim;
+			oilField.SealedColor = SlicklinePalette.GroundSealed;
+
+			// Only used if the shader can't run. Only a shade off the base colour, and sparse:
+			// enough to catch the eye as a wet sheen, not enough to break the slick into speckles.
 			oilField.OilColorVariant = new Color(0.11f, 0.08f, 0.18f, 0.98f);
 			oilField.VariantEveryNCells = 9;
-			oilField.SealedColor = new Color(0.35f, 0.85f, 0.70f, 0.30f);
 			// Creep: slow enough that a Hunter who keeps burning stays ahead of it, fast enough that
 			// ignoring a slick for twenty seconds costs ground.
 			oilField.CreepEnabled = true;
@@ -172,48 +183,128 @@ namespace Slickline.EditorTools
 			float border = ArenaHalfSize + WallThickness * 0.5f;
 			float span = ArenaHalfSize * 2f + WallThickness * 2f;
 
-			CreateWall(root.transform, "Wall_Top", new Vector2(0f, border), new Vector2(span, WallThickness));
-			CreateWall(root.transform, "Wall_Bottom", new Vector2(0f, -border), new Vector2(span, WallThickness));
-			CreateWall(root.transform, "Wall_Left", new Vector2(-border, 0f), new Vector2(WallThickness, span));
-			CreateWall(root.transform, "Wall_Right", new Vector2(border, 0f), new Vector2(WallThickness, span));
+			// Border walls carry hazard paint on their inner face only - the outer one is off-map.
+			CreateWall(root.transform, "Wall_Top", new Vector2(0f, border),
+				new Vector2(span, WallThickness), Vector2.down);
+			CreateWall(root.transform, "Wall_Bottom", new Vector2(0f, -border),
+				new Vector2(span, WallThickness), Vector2.up);
+			CreateWall(root.transform, "Wall_Left", new Vector2(-border, 0f),
+				new Vector2(WallThickness, span), Vector2.right);
+			CreateWall(root.transform, "Wall_Right", new Vector2(border, 0f),
+				new Vector2(WallThickness, span), Vector2.left);
 
 			for (int i = 0; i < InteriorWalls.Length; i++)
 			{
 				Vector4 wall = InteriorWalls[i];
+				// Free-standing cover, seen from both sides, so both long edges get painted.
 				CreateWall(root.transform, "Wall_Interior_" + i,
-					new Vector2(wall.x, wall.y), new Vector2(wall.z, wall.w));
+					new Vector2(wall.x, wall.y), new Vector2(wall.z, wall.w), Vector2.zero);
 			}
 		}
 
-		private static void CreateWall(Transform parent, string name, Vector2 position, Vector2 size)
+		/// <summary>
+		/// One wall: riveted steel plate, hazard paint along its long edge(s), a lit top bevel and
+		/// a contact shadow on the floor below it.
+		///
+		/// hazardSide picks which long edge is painted; Vector2.zero paints both.
+		/// </summary>
+		private static void CreateWall(Transform parent, string name, Vector2 position, Vector2 size,
+			Vector2 hazardSide)
 		{
 			GameObject wall = new GameObject(name);
 			wall.transform.SetParent(parent);
 			wall.transform.position = position;
 			wall.layer = ObstaclesLayer;
 
-			// Generated sprites must be requested at runtime, hence ShapeSprite rather than
-			// assigning SpriteRenderer.sprite here (see ShapeSprite's summary).
-			wall.AddComponent<SpriteRenderer>();
-			ShapeSprite shape = wall.AddComponent<ShapeSprite>();
-			shape.Kind = ShapeSprite.Shape.Square;
-			shape.Color = new Color(0.40f, 0.44f, 0.52f);
-			shape.SortingOrder = 2;
-			wall.transform.localScale = new Vector3(size.x, size.y, 1f);
+			// Textured surfaces are sized in world units and tiled, not stretched by the transform:
+			// scaling a plate would show the same rivets at a different size on every wall. So the
+			// transform keeps unit scale and both the renderer and the collider are told the size.
+			TiledSurface surface = wall.AddComponent<TiledSurface>();
+			surface.Kind = TiledSurface.Surface.Steel;
+			surface.WorldSize = size;
+			surface.SortingOrder = 2;
+			surface.Apply();
 
-			// Collider sized in local space, so it tracks the scale above.
 			BoxCollider2D collider = wall.AddComponent<BoxCollider2D>();
-			collider.size = Vector2.one;
+			collider.size = size;
 
-			// A lighter inset strip so walls read as solid objects rather than flat rectangles.
-			GameObject cap = new GameObject("Cap");
-			cap.transform.SetParent(wall.transform, false);
-			cap.transform.localScale = new Vector3(0.94f, 0.6f, 1f);
-			cap.AddComponent<SpriteRenderer>();
-			ShapeSprite capShape = cap.AddComponent<ShapeSprite>();
-			capShape.Kind = ShapeSprite.Shape.Square;
-			capShape.Color = new Color(0.47f, 0.52f, 0.61f);
-			capShape.SortingOrder = 3;
+			bool horizontal = size.x >= size.y;
+
+			if (hazardSide == Vector2.zero)
+			{
+				AddHazardStrip(wall.transform, size, horizontal ? Vector2.up : Vector2.right);
+				AddHazardStrip(wall.transform, size, horizontal ? Vector2.down : Vector2.left);
+			}
+			else
+			{
+				AddHazardStrip(wall.transform, size, hazardSide);
+			}
+
+			// Two cues that a wall stands up off the floor, both consistent with one light from the
+			// north-west: a lit strip along the wall's long axis, and a copy of the wall offset
+			// south-east as its shadow.
+			//
+			// The lit strip has to follow the long axis rather than always the top edge. A wall
+			// running north-south only presents its 1.6-unit end to the north, so a top-edge
+			// highlight would give every vertical wall on the map no shading at all while the
+			// horizontal ones got a strong one.
+			const float bevelThickness = 0.24f;
+			Vector2 bevelSize = horizontal
+				? new Vector2(size.x, Mathf.Min(bevelThickness, size.y * 0.3f))
+				: new Vector2(Mathf.Min(bevelThickness, size.x * 0.3f), size.y);
+			Vector2 bevelOffset = horizontal
+				? new Vector2(0f, size.y * 0.5f - bevelSize.y * 0.5f)
+				: new Vector2(-size.x * 0.5f + bevelSize.x * 0.5f, 0f);
+
+			AddWallQuad(wall.transform, "Bevel", bevelOffset, bevelSize,
+				SlicklinePalette.WallBevel, 0.55f, 4);
+
+			// Same footprint as the wall, nudged away from the light. Above the oil layer, so a
+			// wall still shades a slick lying next to it; below the wall itself.
+			AddWallQuad(wall.transform, "DropShadow", new Vector2(0.20f, -0.24f), size,
+				SlicklinePalette.WallContactShadow, 0.45f, 1);
+		}
+
+		/// <summary>A flat coloured quad on a wall - highlight or shadow. Sized in world units.</summary>
+		private static void AddWallQuad(Transform wall, string name, Vector2 localPosition,
+			Vector2 size, Color color, float alpha, int sortingOrder)
+		{
+			GameObject go = new GameObject(name);
+			go.transform.SetParent(wall, false);
+			go.transform.localPosition = localPosition;
+			// A plain square sprite is one unit across, so localScale is the size in world units.
+			// Safe here because the wall itself keeps unit scale.
+			go.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+			go.AddComponent<SpriteRenderer>();
+			ShapeSprite shape = go.AddComponent<ShapeSprite>();
+			shape.Kind = ShapeSprite.Shape.Square;
+			shape.Color = new Color(color.r, color.g, color.b, alpha);
+			shape.SortingOrder = sortingOrder;
+		}
+
+		/// <summary>Hazard tape along one edge of a wall. `side` is the outward direction.</summary>
+		private static void AddHazardStrip(Transform wall, Vector2 size, Vector2 side)
+		{
+			const float stripWidth = 0.34f;
+
+			GameObject strip = new GameObject("Hazard");
+			strip.transform.SetParent(wall, false);
+
+			Vector2 stripSize = Mathf.Abs(side.x) > 0f
+				? new Vector2(stripWidth, size.y)
+				: new Vector2(size.x, stripWidth);
+
+			strip.transform.localPosition = new Vector3(
+				side.x * (size.x * 0.5f - stripWidth * 0.5f),
+				side.y * (size.y * 0.5f - stripWidth * 0.5f),
+				0f);
+
+			TiledSurface surface = strip.AddComponent<TiledSurface>();
+			surface.Kind = TiledSurface.Surface.Hazard;
+			surface.WorldSize = stripSize;
+			surface.SortingOrder = 3;
+			surface.Apply();
 		}
 
 		#endregion
@@ -243,6 +334,8 @@ namespace Slickline.EditorTools
 
 			AmmoTruck ammoTruck = truck.AddComponent<AmmoTruck>();
 			ammoTruck.Radius = 2.5f;
+			ammoTruck.BodyTint = SlicklinePalette.TruckBodyTint;
+			ammoTruck.ZoneColor = SlicklinePalette.TruckZone;
 			// Longer than before: with the flamethrower nerfed, ammo is a real budget, and standing
 			// still for three seconds in the open is the price of resetting it.
 			ammoTruck.RefillTime = 3f;

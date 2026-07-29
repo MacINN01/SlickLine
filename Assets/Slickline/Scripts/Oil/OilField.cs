@@ -39,16 +39,45 @@ namespace Slickline
 		[Header("Look")]
 		public Color OilColor = new Color(0.09f, 0.07f, 0.13f, 0.92f);
 
-		[Tooltip("Second oil shade, scattered by a hash so the slick isn't a flat block of colour. Keep it close to OilColor - push the contrast up and a slick stops reading as one surface and starts looking like confetti.")]
+		[Tooltip("Second oil shade, scattered by a hash so the slick isn't a flat block of colour. Keep it close to OilColor - push the contrast up and a slick stops reading as one surface and starts looking like confetti. Flat-colour path only; the surface shader varies sheen per cell instead.")]
 		public Color OilColorVariant = new Color(0.11f, 0.08f, 0.17f, 0.92f);
 
-		[Tooltip("One cell in this many gets the variant shade. Higher = sparser speckle.")]
+		[Tooltip("One cell in this many gets the variant shade. Higher = sparser speckle. Flat-colour path only.")]
 		[Range(2, 16)] public int VariantEveryNCells = 8;
 
 		[Tooltip("Colour of ground permanently cleaned by an activated beacon.")]
 		public Color SealedColor = new Color(0.35f, 0.62f, 0.55f, 0.18f);
 
 		public int SortingOrder = -50;
+
+		[Header("Surface shader")]
+		[Tooltip("Draw the grid through Slickline/OilSurface: rounded puddle edges, a wet rim and a crawling thin-film sheen. Off (or if the shader can't run) writes finished colours per cell instead, which is the flat blocky look.")]
+		public bool UseSurfaceShader = true;
+
+		[Tooltip("Deep pool colour, toward the middle of a slick. Shader path only.")]
+		public Color OilDeepColor = new Color(0.020f, 0.018f, 0.022f, 1f);
+
+		[Tooltip("Thin-film interference is walked across these three stops. Shader path only.")]
+		public Color FilmStopA = new Color(0.070f, 0.185f, 0.175f);
+		public Color FilmStopB = new Color(0.285f, 0.190f, 0.082f);
+		public Color FilmStopC = new Color(0.185f, 0.115f, 0.250f);
+
+		[Tooltip("Wet meniscus at the edge of a slick - the strongest single liquid cue. Shader path only.")]
+		public Color RimColor = new Color(0.460f, 0.460f, 0.540f);
+
+		[Tooltip("How much of the edge rounding to apply. Higher smooths the 0.5-unit cell grid harder; too high and small dabs of oil dissolve.")]
+		[Range(0.01f, 0.5f)] public float EdgeSoftness = 0.22f;
+
+		[Tooltip("Coverage a texel needs before it draws as oil. Kept below 0.5 so drawn oil always covers at least the cells the simulation treats as oiled - the picture must never promise dry ground that is actually slippery.")]
+		[Range(0.05f, 0.95f)] public float CoverageThreshold = 0.35f;
+
+		[Tooltip("World size of one repeat of the sheen's noise field.")]
+		public float FlowTileWorldSize = 8f;
+
+		public float FlowSpeed = 0.035f;
+
+		[Range(0f, 2f)] public float SheenStrength = 0.58f;
+		[Range(0f, 2f)] public float RimStrength = 0.55f;
 
 		[Header("Passive creep")]
 		[Tooltip("Oil slowly spreads outward on its own, so a slick left alone keeps growing and the Hunter can never fully ignore one.")]
@@ -85,9 +114,18 @@ namespace Slickline
 		private Color32[] _pixels;
 		private Texture2D _texture;
 		private SpriteRenderer _renderer;
+		private Material _material;
 		private bool _pixelsDirty;
 		private Vector2 _origin; // bottom-left corner of the grid, in world space
 		private float _nextCreepTime;
+
+		/// <summary>
+		/// True when the grid is uploaded as a channel mask for the surface shader rather than as
+		/// finished per-cell colours. Decided once in Build, and it changes what a texel means.
+		/// </summary>
+		private bool _encodeMask;
+
+		private const string SurfaceShaderResource = "SlicklineOilSurface";
 
 		// Reused between passes so creep allocates nothing after the first one.
 		private readonly System.Collections.Generic.List<int> _creepCandidates =
@@ -148,6 +186,7 @@ namespace Slickline
 			{
 				Instance = null;
 			}
+			ReleaseMaterial();
 			if (_texture != null)
 			{
 				if (Application.isPlaying)
@@ -192,21 +231,25 @@ namespace Slickline
 				_pixels[i] = clear;
 			}
 
-			_texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
-			{
-				name = "OilFieldTexture",
-				filterMode = FilterMode.Point,
-				wrapMode = TextureWrapMode.Clamp,
-				hideFlags = HideFlags.DontSave
-			};
-			_texture.SetPixels32(_pixels);
-			_texture.Apply(false);
-
 			_renderer = GetComponent<SpriteRenderer>();
 			if (_renderer == null)
 			{
 				_renderer = gameObject.AddComponent<SpriteRenderer>();
 			}
+
+			BuildMaterial();
+
+			_texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
+			{
+				name = "OilFieldTexture",
+				// Bilinear only makes sense with the shader, which thresholds the blur back into a
+				// rounded edge. Without it, filtering would just make the blocks fuzzy.
+				filterMode = _encodeMask ? FilterMode.Bilinear : FilterMode.Point,
+				wrapMode = TextureWrapMode.Clamp,
+				hideFlags = HideFlags.DontSave
+			};
+			_texture.SetPixels32(_pixels);
+			_texture.Apply(false);
 
 			// pixelsPerUnit = 1/CellSize makes one texel exactly one cell wide in world space.
 			Sprite sprite = Sprite.Create(_texture, new Rect(0, 0, Width, Height),
@@ -216,6 +259,87 @@ namespace Slickline
 
 			_renderer.sprite = sprite;
 			_renderer.sortingOrder = SortingOrder;
+		}
+
+		/// <summary>
+		/// Sets up the surface shader if it is available, and records in <see cref="_encodeMask"/>
+		/// which of the two upload formats the grid will use.
+		///
+		/// The shader is loaded from Resources rather than found by name: a shader referenced only
+		/// by a material created at runtime is not pulled into a player build, so Shader.Find would
+		/// work in the editor and leave the oil untextured in the shipped executable.
+		/// </summary>
+		private void BuildMaterial()
+		{
+			ReleaseMaterial();
+			_encodeMask = false;
+
+			// On every path that doesn't end with a material, the renderer is left exactly as it
+			// was. A SpriteRenderer arrives holding Unity's Sprites/Default; assigning null instead
+			// would leave it with no material at all and the oil layer would draw nothing.
+			if (!UseSurfaceShader)
+			{
+				return;
+			}
+
+			Shader shader = Resources.Load<Shader>(SurfaceShaderResource);
+			if (shader == null || !shader.isSupported)
+			{
+				Debug.LogWarning("[OilField] " + SurfaceShaderResource + " unavailable" +
+					(shader == null ? " (not found in Resources)" : " (unsupported on this device)") +
+					"; falling back to flat per-cell colours.");
+				return;
+			}
+
+			_material = new Material(shader)
+			{
+				name = "OilSurface",
+				hideFlags = HideFlags.DontSave
+			};
+
+			_material.SetTexture("_FlowTex", SlicklineTextures.OilFlowTexture());
+			_material.SetColor("_OilColor", OilColor);
+			_material.SetColor("_OilDeepColor", OilDeepColor);
+			_material.SetColor("_FilmA", FilmStopA);
+			_material.SetColor("_FilmB", FilmStopB);
+			_material.SetColor("_FilmC", FilmStopC);
+			_material.SetColor("_RimColor", RimColor);
+			_material.SetColor("_SealedColor", SealedColor);
+			_material.SetFloat("_Coverage", CoverageThreshold);
+			_material.SetFloat("_EdgeSoftness", EdgeSoftness);
+			// The shader samples the flow field in the sprite's own UV space, so the tile count is
+			// how many times the field should repeat across the whole arena.
+			_material.SetFloat("_FlowScale", ArenaSize.x / Mathf.Max(0.5f, FlowTileWorldSize));
+			_material.SetFloat("_FlowSpeed", FlowSpeed);
+			_material.SetFloat("_Sheen", SheenStrength);
+			_material.SetFloat("_Rim", RimStrength);
+
+			_renderer.sharedMaterial = _material;
+			_encodeMask = true;
+		}
+
+		/// <summary>
+		/// Destroys the generated material, if there is one. Note this does not put the renderer
+		/// back on Sprites/Default - turning UseSurfaceShader off after it has been on needs a
+		/// scene reload, which is fine for what is a debug toggle.
+		/// </summary>
+		private void ReleaseMaterial()
+		{
+			if (_material == null)
+			{
+				return;
+			}
+
+			if (Application.isPlaying)
+			{
+				Destroy(_material);
+			}
+			else
+			{
+				DestroyImmediate(_material);
+			}
+
+			_material = null;
 		}
 
 		#endregion
@@ -608,15 +732,36 @@ namespace Slickline
 			_pixelsDirty = true;
 		}
 
+		/// <summary>
+		/// What one texel holds. Two formats, chosen once by <see cref="BuildMaterial"/>:
+		///
+		/// - shader path: a mask. R = oil, G = sealed, B = a per-cell random the shader uses to
+		///   vary sheen, A = occupancy. Colour decisions live in the material.
+		/// - flat path: the finished colour, blended straight to screen.
+		/// </summary>
 		private Color32 ColorForCell(int x, int y, byte state)
 		{
+			// Cheap deterministic hash, used by both paths. Modulo rather than a bit mask below:
+			// a power-of-two mask on this hash lines cells up into visible diagonal stripes.
+			int hash = (x * 73856093) ^ (y * 19349663);
+
+			if (_encodeMask)
+			{
+				switch (state)
+				{
+					case CellOil:
+						return new Color32(255, 0, (byte)((hash >> 7) & 0xff), 255);
+					case CellSealed:
+						return new Color32(0, 255, 0, 255);
+					default:
+						return new Color32(0, 0, 0, 0);
+				}
+			}
+
 			switch (state)
 			{
 				case CellOil:
-					// Cheap deterministic hash so the slick has two shades instead of one flat
-					// colour. Modulo rather than a bit mask: a power-of-two mask on this hash lines
-					// the variant cells up into visible diagonal stripes.
-					int hash = (x * 73856093) ^ (y * 19349663);
+					// Two shades instead of one flat colour, so a slick isn't a solid block.
 					bool variant = (hash & 0x7fffffff) % Mathf.Max(2, VariantEveryNCells) == 0;
 					return variant ? OilColorVariant : OilColor;
 				case CellSealed:

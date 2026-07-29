@@ -38,6 +38,17 @@ Honest list. Nothing here is a surprise waiting at handoff.
   would need a line-of-sight test.
 - **`Health.DestroyOnDeath` is off for players** so the HUD can keep showing an eliminated player's
   panel. The character stays in the scene with its controller, model and collider disabled.
+- **Drawn oil is slightly larger than simulated oil.** The surface shader thresholds a bilinear
+  sample of the cell grid to round the 0.5-unit staircase into a puddle edge, so the painted edge no
+  longer sits exactly on a cell boundary. The threshold is deliberately below the midpoint, which
+  makes the error one-directional: drawn oil always covers at least the cells the simulation treats
+  as oiled, never fewer. A lone cell therefore paints roughly 1.7 cells wide. Erring the other way
+  would show dry ground the physics treats as slippery, which is the version players would call a
+  bug.
+- **Tiled surfaces align to each object, not to a world grid.** A tiled `SpriteRenderer` starts its
+  pattern at its own corner, so rivets and panel seams on two different walls do not line up with
+  each other. Visible only if you look for it; fixing it needs a custom mesh or a UV offset per
+  object rather than the built-in tiled draw mode.
 
 ## Not built (out of scope per the brief)
 
@@ -50,7 +61,12 @@ menu, AI/bots, the Pull and Dragline abilities, more than three beacons, and any
   short-range 5-pellet hitscan spread, semi-auto, 4 rounds, refilled by the truck. It is functional
   but has had far less play time than the flamethrower and is not balanced against it.
 - **Effects are placeholders**: expanding rings for Burst, Charge and the beacon completion, a
-  flickering translucent cone for the flamethrower. No particle systems.
+  flickering translucent cone for the flamethrower. No particle systems. The arena's *surfaces* have
+  had a full pass (see `SYSTEM-NOTES.md`); the ability effects have not.
+- **Characters are still the engine's Minimal 2D demo sprite** on a role-coloured disc. The floor,
+  walls, props and oil were re-done as generated surfaces; the two characters were left alone,
+  because a Hunter and a monster made of crude are the two things on screen that most want real
+  art rather than noise, and a procedural pass on them would look worse than the placeholder.
 - **UI uses uGUI `Text` with Unity's built-in font, not TextMeshPro.** TMP needs its Essential
   Resources imported into the project before any text renders at all, which is a silent failure on
   a fresh clone. For counters and labels the two are interchangeable; switching later is

@@ -95,8 +95,8 @@ namespace Slickline
 			// silhouette while standing in its own slick.
 			Color32 body = new Color32(38, 30, 58, 255);
 			Color32 bodyDark = new Color32(24, 18, 38, 255);
-			Color32 rim = new Color32(96, 76, 160, 255);
-			Color32 eye = new Color32(210, 190, 255, 255);
+			Color32 rim = new Color32(120, 96, 200, 255);
+			Color32 eye = new Color32(228, 214, 255, 255);
 			Color32 eyeCore = new Color32(255, 252, 255, 255);
 
 			// Blob silhouette: a tall dome whose radius wobbles with a fixed-seed sine mix, so the
@@ -144,11 +144,13 @@ namespace Slickline
 			FillRect(pixels, 32, 62, 12, 5, rim);
 			FillRect(pixels, 30, 58, 6, 5, rim);
 
-			// Eyes: two uneven glowing slits. Bright enough that bloom picks them up.
-			FillRect(pixels, 36, 46, 10, 7, eye);
-			FillRect(pixels, 54, 44, 12, 8, eye);
-			FillRect(pixels, 39, 48, 4, 3, eyeCore);
-			FillRect(pixels, 58, 46, 5, 4, eyeCore);
+			// Eyes: two uneven glowing slits. Big - the character stands about thirty screen
+			// pixels tall at the usual zoom, and a subtle eye simply is not there. Bright enough
+			// that bloom picks them up; the eyes are what make the blob a creature.
+			FillRect(pixels, 32, 46, 14, 10, eye);
+			FillRect(pixels, 52, 44, 16, 11, eye);
+			FillRect(pixels, 36, 49, 6, 5, eyeCore);
+			FillRect(pixels, 57, 47, 7, 6, eyeCore);
 
 			OutlineOpaque(pixels);
 			return Finish(pixels, "slick");

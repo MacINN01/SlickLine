@@ -1429,28 +1429,21 @@ namespace Slickline.EditorTools
 
 			GameObject model = new GameObject("Model");
 			model.transform.SetParent(upright.transform, false);
-			// The engine's Minimal 2D sprite is about 0.8 units tall, which reads as a speck on a
-			// 40-unit arena, so the model is scaled up to roughly match the collider.
-			model.transform.localScale = Vector3.one * 1.7f;
-			SpriteRenderer renderer = model.AddComponent<SpriteRenderer>();
-			renderer.sprite = LoadMinimalCharacterSprite();
-			// Left untinted: the engine's sprite carries its own colours, and multiplying a role
-			// colour into it produced muddy browns that made the two roles hard to tell apart.
-			renderer.color = Color.white;
-			renderer.sortingOrder = 10;
-			// The engine's sprite has an off-centre pivot, which left the role disc visibly
-			// lopsided under it. Centre the model from the sprite's own pivot data rather than a
-			// magic offset, so swapping in a different sprite stays aligned.
-			// Two offsets stacked: centred from the sprite's own pivot, then raised by half its height
-			// along the billboard's local up so the *bottom* of the sprite sits on the character's
-			// ground position. Without the lift the sprite is buried to the waist in the floor.
-			float spriteHalfHeight = renderer.sprite != null && renderer.sprite.pixelsPerUnit > 0f
-				? renderer.sprite.rect.height / renderer.sprite.pixelsPerUnit
-					* model.transform.localScale.y * 0.5f
-				: 0.7f;
-			model.transform.localPosition =
-				CenteringOffset(renderer.sprite, model.transform.localScale.x)
-				+ new Vector3(0f, spriteHalfHeight, 0f);
+			// Character sprites are one unit tall (SlicklineCharacterSprites); 1.4 stands them a
+			// head above the 0.9-unit collider, which reads right for a person seen at this tilt.
+			model.transform.localScale = Vector3.one * 1.4f;
+			model.AddComponent<SpriteRenderer>();
+			// Assigned through ShapeSprite so the generated sprite comes back at runtime - a
+			// sprite assigned here directly would be null in the saved scene (see ShapeSprite).
+			ShapeSprite modelShape = model.AddComponent<ShapeSprite>();
+			modelShape.Kind = isHunter ? ShapeSprite.Shape.HunterCharacter : ShapeSprite.Shape.SlickCharacter;
+			modelShape.Color = Color.white;
+			modelShape.SortingOrder = 10;
+			// Raised by half its height along the billboard's local up so the *bottom* of the
+			// sprite sits on the character's ground position. Without the lift the sprite is
+			// buried to the waist in the floor. The generated character sprites are centred and
+			// exactly one unit tall, so the lift is just half the model scale - no pivot algebra.
+			model.transform.localPosition = new Vector3(0f, model.transform.localScale.y * 0.5f, 0f);
 
 			// The role colour lives in a solid disc under the sprite instead, which keeps both
 			// silhouettes unmistakable even on top of near-black oil.
@@ -1507,6 +1500,15 @@ namespace Slickline.EditorTools
 			characterObject.AddComponent<SlowEffect>();
 			// White flash on damage, scaled to the size of the hit (see HitFlash).
 			characterObject.AddComponent<HitFlash>();
+
+			// Facing flip and idle squash-and-stretch. The Slick wobbles harder - it is liquid.
+			CharacterModelMotion motion = characterObject.AddComponent<CharacterModelMotion>();
+			if (!isHunter)
+			{
+				motion.BobAmplitude = 0.05f;
+				motion.BobFrequency = 2.1f;
+				motion.RunSquash = 0.05f;
+			}
 
 			if (isHunter)
 			{
@@ -1585,26 +1587,6 @@ namespace Slickline.EditorTools
 		}
 
 		/// <summary>
-		/// Local offset that moves a sprite so its visual centre sits on its transform origin,
-		/// whatever pivot the sprite was imported with.
-		/// </summary>
-		private static Vector3 CenteringOffset(Sprite sprite, float scale)
-		{
-			if (sprite == null || sprite.rect.width <= 0f || sprite.rect.height <= 0f)
-			{
-				return Vector3.zero;
-			}
-
-			Vector2 normalizedPivot = new Vector2(
-				sprite.pivot.x / sprite.rect.width,
-				sprite.pivot.y / sprite.rect.height);
-			Vector2 sizeInUnits = sprite.rect.size / sprite.pixelsPerUnit;
-			Vector2 offset = (new Vector2(0.5f, 0.5f) - normalizedPivot) * sizeInUnits * scale;
-
-			return new Vector3(offset.x, offset.y, 0f);
-		}
-
-		/// <summary>
 		/// Loads a UI sprite and complains loudly if it is missing.
 		///
 		/// Unlike the world art, these have no sensible fallback: a null here does not degrade the
@@ -1657,15 +1639,6 @@ namespace Slickline.EditorTools
 		private static Color Shade(Color color, float amount)
 		{
 			return new Color(color.r * amount, color.g * amount, color.b * amount, color.a);
-		}
-
-		private static Sprite LoadMinimalCharacterSprite()
-		{
-			// The brief asked to start from the engine's Minimal 2D demo, so the players wear its
-			// character sprite, tinted per role.
-			const string path = "Assets/TopDownEngine/Demos/Minimal2D/Sprites/MinimalCharacter.png";
-			Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-			return sprite != null ? sprite : SlicklineShapes.Disc();
 		}
 
 		#endregion

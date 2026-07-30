@@ -19,7 +19,11 @@ namespace Slickline
 		{
 			Square,
 			Disc,
-			Ring
+			Ring,
+			// The two character drawings live in SlicklineCharacterSprites but are assigned
+			// through this same component, for the same reason every generated sprite is.
+			HunterCharacter,
+			SlickCharacter
 		}
 
 		public Shape Kind = Shape.Square;
@@ -54,6 +58,12 @@ namespace Slickline
 					break;
 				case Shape.Ring:
 					renderer.sprite = SlicklineShapes.Ring(64, RingThickness);
+					break;
+				case Shape.HunterCharacter:
+					renderer.sprite = SlicklineCharacterSprites.Hunter();
+					break;
+				case Shape.SlickCharacter:
+					renderer.sprite = SlicklineCharacterSprites.Slick();
 					break;
 				default:
 					renderer.sprite = SlicklineShapes.Square();

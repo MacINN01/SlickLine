@@ -130,11 +130,13 @@ namespace Slickline.EditorTools
 			Bloom bloom = profile.AddSettings<Bloom>();
 			bloom.enabled.Override(true);
 			// Threshold below 1: the scene is LDR-authored, so "bright" means the white flame
-			// core, the mint activation ring, hit flashes - not everything.
-			bloom.threshold.Override(0.75f);
-			bloom.intensity.Override(2.4f);
-			bloom.softKnee.Override(0.6f);
-			bloom.diffusion.Override(8f);
+			// core, the mint activation ring, hit flashes - not everything. First pass ran at
+			// 0.75/2.4 and smeared every ability ring into a haze cloud; these are the numbers
+			// after looking at actual captures.
+			bloom.threshold.Override(0.8f);
+			bloom.intensity.Override(1.8f);
+			bloom.softKnee.Override(0.55f);
+			bloom.diffusion.Override(7f);
 			AssetDatabase.AddObjectToAsset(bloom, profile);
 
 			Vignette vignette = profile.AddSettings<Vignette>();
@@ -147,7 +149,7 @@ namespace Slickline.EditorTools
 			grading.enabled.Override(true);
 			grading.gradingMode.Override(GradingMode.HighDefinitionRange);
 			grading.tonemapper.Override(Tonemapper.Neutral);
-			grading.postExposure.Override(0.2f);
+			grading.postExposure.Override(0.05f);
 			grading.saturation.Override(8f);
 			grading.contrast.Override(10f);
 			AssetDatabase.AddObjectToAsset(grading, profile);

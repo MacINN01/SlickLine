@@ -41,6 +41,19 @@ namespace Slickline.EditorTools
 		// wall thickness or below stays put, because a fractional-thickness wall cuts the tile row
 		// mid-sprite and gameplay-sized props (caps, sills' height) shouldn't fatten with the map.
 		private const float MapScale = 2f;
+
+		// How tall the walls are drawn. Presentation only: colliders stay flat in the Z=0 plane, so
+		// the arena's shape is unchanged. Height runs along -Z because the camera sits at negative Z.
+		/// <summary>1/cos(tilt) - how much taller the view has to be to cover the same ground.</summary>
+		private static float TiltFraming
+		{
+			get { return 1f / Mathf.Cos(ArenaTilt.DefaultDegrees * Mathf.Deg2Rad); }
+		}
+
+		private const float WallVisualHeight = 2.2f;
+		private const float SillVisualHeight = 0.9f;
+		private const float CrateVisualHeight = 1.5f;
+		private const float FenceVisualHeight = 1.3f;
 		// Covers the scaled silhouette (x ±44, y -34..32) including the yard.
 		private const float OilFieldSize = 88f;
 
@@ -383,8 +396,13 @@ namespace Slickline.EditorTools
 			cameraObject.transform.position = new Vector3(0f, 0f, -10f);
 
 			Camera camera = cameraObject.AddComponent<Camera>();
+			// Tilted, but still orthographic. A perspective camera would add convergence and mean
+			// rewriting every framing distance in ArenaCamera as an angle; an orthographic camera
+			// pitched back gives the same height read for one line, and the existing size maths
+			// keeps working.
 			camera.orthographic = true;
-			camera.orthographicSize = 14f * MapScale;
+			camera.orthographicSize = 14f * MapScale * TiltFraming;
+			cameraObject.transform.rotation = ArenaTilt.CameraRotation;
 			camera.clearFlags = CameraClearFlags.SolidColor;
 			// Near-black: everything past the fence and the shell is night.
 			camera.backgroundColor = new Color(0.03f, 0.035f, 0.055f);
@@ -396,15 +414,17 @@ namespace Slickline.EditorTools
 			// MinimumSize - a 20-unit-tall window onto an 88-unit map. Rooms, floor plates and lamp
 			// pools were all off-screen, and the zone labels, which *are* scaled with the map,
 			// looked like a debug overlay at 40% of frame height instead of 11%.
-			arenaCamera.MinimumSize = 10f * MapScale;
+			// Divided by cos(tilt): a pitched camera foreshortens the ground, so covering the same
+			// number of world units needs a taller view than it did flat.
+			arenaCamera.MinimumSize = 10f * MapScale * TiltFraming;
 			// At the old cap two players at opposite ends of the bigger depot would both leave the
 			// frame, and the camera's job is to always contain them.
-			arenaCamera.MaximumSize = 18f * MapScale;
+			arenaCamera.MaximumSize = 18f * MapScale * TiltFraming;
 			// The depot is wider than it is tall, unlike the old square arena.
 			arenaCamera.ArenaSize = S(new Vector2(45f, 33f));
 			// Solo-vs-bot view. Set explicitly rather than left on the script default, which sits
 			// below this arena's MinimumSize and would silently clamp.
-			arenaCamera.FocusSize = 11f * MapScale;
+			arenaCamera.FocusSize = 11f * MapScale * TiltFraming;
 
 			// Route this camera through the 2D renderer so Light2D works. The default renderer
 			// stays the 3D one, so nothing else in the project changes behaviour.
@@ -868,7 +888,8 @@ namespace Slickline.EditorTools
 			foreach (WallSeg seg in FenceWalls)
 			{
 				// No shadow caster: a chain-link fence doesn't black out half the yard.
-				CreateWall(root.transform, Scaled(seg), FenceTint, shadowCaster: false);
+				CreateWall(root.transform, Scaled(seg), FenceTint, shadowCaster: false,
+					height: FenceVisualHeight);
 			}
 
 			foreach (WallSeg seg in InteriorWalls)
@@ -944,7 +965,8 @@ namespace Slickline.EditorTools
 			foreach (WallSeg seg in Sills)
 			{
 				// Pale and low, no caps, no shadow caster: cover you notionally see over.
-				CreateWall(root.transform, Scaled(seg), SillTint, shadowCaster: false, sortingOrder: 1);
+				CreateWall(root.transform, Scaled(seg), SillTint, shadowCaster: false, sortingOrder: 1,
+					height: SillVisualHeight);
 			}
 		}
 
@@ -955,7 +977,8 @@ namespace Slickline.EditorTools
 
 			foreach (WallSeg seg in Crates)
 			{
-				CreateWall(root.transform, Scaled(seg), CrateTint, shadowCaster: true, sortingOrder: 1);
+				CreateWall(root.transform, Scaled(seg), CrateTint, shadowCaster: true, sortingOrder: 1,
+					height: CrateVisualHeight);
 			}
 		}
 
@@ -985,11 +1008,14 @@ namespace Slickline.EditorTools
 		}
 
 		private static void CreateWall(Transform parent, WallSeg seg, Color tint,
-			bool shadowCaster, int sortingOrder = 2)
+			bool shadowCaster, int sortingOrder = 2, float height = WallVisualHeight)
 		{
 			GameObject wall = new GameObject(seg.Name);
 			wall.transform.SetParent(parent);
-			wall.transform.position = seg.Centre;
+			// Raised along -Z so the sprite reads as the *top* of a solid block under the tilted
+			// camera. Safe for gameplay: 2D physics ignores Z, so the collider riding along with it
+			// still occupies exactly the footprint it did flat.
+			wall.transform.position = new Vector3(seg.Centre.x, seg.Centre.y, -height);
 			wall.transform.rotation = Quaternion.Euler(0f, 0f, seg.Angle);
 			wall.layer = ObstaclesLayer;
 
@@ -1016,7 +1042,10 @@ namespace Slickline.EditorTools
 				// wall's shadow still has to fall down-right.
 				GameObject shadow = new GameObject("Shadow");
 				shadow.transform.SetParent(wall.transform, false);
-				shadow.transform.position = wall.transform.position + (Vector3)WallShadowOffset;
+				shadow.transform.position = new Vector3(
+						wall.transform.position.x + WallShadowOffset.x,
+						wall.transform.position.y + WallShadowOffset.y,
+						0f);   // the block is raised; its shadow is not
 				SpriteRenderer shadowRenderer = shadow.AddComponent<SpriteRenderer>();
 				shadowRenderer.sprite = block;
 				shadowRenderer.color = WallShadowTint;
@@ -1030,6 +1059,18 @@ namespace Slickline.EditorTools
 				{
 					AddWallCaps(wall.transform, seg.Size);
 				}
+
+				// The three faces that can be seen. The camera is always south of the arena looking
+				// north, so a north face is turned away from it for the whole game.
+				AddWallFace(wall.transform, "FaceSouth", block, tint, 0.68f, sortingOrder,
+					new Vector3(0f, -seg.Size.y * 0.5f, height * 0.5f),
+					Vector3.down, new Vector2(seg.Size.x, height));
+				AddWallFace(wall.transform, "FaceEast", block, tint, 0.52f, sortingOrder,
+					new Vector3(seg.Size.x * 0.5f, 0f, height * 0.5f),
+					Vector3.right, new Vector2(seg.Size.y, height));
+				AddWallFace(wall.transform, "FaceWest", block, tint, 0.52f, sortingOrder,
+					new Vector3(-seg.Size.x * 0.5f, 0f, height * 0.5f),
+					Vector3.left, new Vector2(seg.Size.y, height));
 
 				BoxCollider2D tiledCollider = wall.AddComponent<BoxCollider2D>();
 				tiledCollider.size = seg.Size;
@@ -1058,6 +1099,29 @@ namespace Slickline.EditorTools
 		/// long run of it has no ends - the cap is what tells you where a wall stops and a gap you
 		/// can shoot through begins.
 		/// </summary>
+		/// <summary>
+		/// One standing side of a raised block. localPosition is in the wall's own space and the wall
+		/// root sits at z = -height, so a local +height/2 puts the face at half height in the world.
+		/// Darkened relative to the top, as one light from above.
+		/// </summary>
+		private static void AddWallFace(Transform wall, string name, Sprite block, Color tint,
+			float shade, int sortingOrder, Vector3 localPosition, Vector3 normal, Vector2 size)
+		{
+			GameObject face = new GameObject(name);
+			face.transform.SetParent(wall, false);
+			face.transform.localPosition = localPosition;
+			face.transform.localRotation = ArenaTilt.FaceRotation(normal);
+
+			SpriteRenderer renderer = face.AddComponent<SpriteRenderer>();
+			renderer.sprite = block;
+			renderer.color = new Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a);
+			renderer.drawMode = SpriteDrawMode.Tiled;
+			renderer.tileMode = SpriteTileMode.Continuous;
+			renderer.size = size;
+			renderer.sortingOrder = sortingOrder;
+			SetLit(renderer);
+		}
+
 		private static void AddWallCaps(Transform wall, Vector2 size)
 		{
 			Sprite pillar = AssetDatabase.LoadAssetAtPath<Sprite>(PillarSpritePath);
@@ -1280,8 +1344,16 @@ namespace Slickline.EditorTools
 			collider.radius = 0.45f;
 
 			// --- model ----------------------------------------------------------------------
+			// A pivot at the character's feet that always faces the camera, with the sprite hung off
+			// it. Without the billboard the sprite lies flat in the ground plane and the tilted camera
+			// foreshortens a character exactly as hard as it foreshortens the floor, so it reads as a
+			// decal painted on the ground instead of someone standing on it.
+			GameObject upright = new GameObject("Upright");
+			upright.transform.SetParent(characterObject.transform, false);
+			upright.AddComponent<Billboard>();
+
 			GameObject model = new GameObject("Model");
-			model.transform.SetParent(characterObject.transform, false);
+			model.transform.SetParent(upright.transform, false);
 			// The engine's Minimal 2D sprite is about 0.8 units tall, which reads as a speck on a
 			// 40-unit arena, so the model is scaled up to roughly match the collider.
 			model.transform.localScale = Vector3.one * 1.7f;
@@ -1294,7 +1366,16 @@ namespace Slickline.EditorTools
 			// The engine's sprite has an off-centre pivot, which left the role disc visibly
 			// lopsided under it. Centre the model from the sprite's own pivot data rather than a
 			// magic offset, so swapping in a different sprite stays aligned.
-			model.transform.localPosition = CenteringOffset(renderer.sprite, model.transform.localScale.x);
+			// Two offsets stacked: centred from the sprite's own pivot, then raised by half its height
+			// along the billboard's local up so the *bottom* of the sprite sits on the character's
+			// ground position. Without the lift the sprite is buried to the waist in the floor.
+			float spriteHalfHeight = renderer.sprite != null && renderer.sprite.pixelsPerUnit > 0f
+				? renderer.sprite.rect.height / renderer.sprite.pixelsPerUnit
+					* model.transform.localScale.y * 0.5f
+				: 0.7f;
+			model.transform.localPosition =
+				CenteringOffset(renderer.sprite, model.transform.localScale.x)
+				+ new Vector3(0f, spriteHalfHeight, 0f);
 
 			// The role colour lives in a solid disc under the sprite instead, which keeps both
 			// silhouettes unmistakable even on top of near-black oil.

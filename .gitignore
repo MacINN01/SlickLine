@@ -15,6 +15,13 @@
 # Never ignore Asset meta data
 !/[Aa]ssets/**/*.meta
 
+# Capture-harness output and batchmode logs at the repository root: per-session
+# working artifacts, never assets of record.
+/shots_*/
+/shots/
+/*.log
+/lens_texture_comparison.png
+
 # Visual Studio / Rider / VS Code
 .vs/
 .idea/

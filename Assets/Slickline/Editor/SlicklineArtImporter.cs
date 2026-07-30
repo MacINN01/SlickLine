@@ -42,6 +42,13 @@ namespace Slickline.EditorTools
 			public int TileSize;
 			public string Description;
 			/// <summary>
+			/// Bilinear filtering with mipmaps instead of the default point/no-mips. The pixel
+			/// packs are magnified on screen, where point keeps them crisp; the Grunge pack is 64
+			/// PPU against a camera that shows ~20-45 screen pixels per unit, so it is *minified*,
+			/// and point-sampling a minified texture shimmers as the camera zooms.
+			/// </summary>
+			public bool SmoothFiltering;
+			/// <summary>
 			/// Per-file exceptions to the pack's grid, matched on the file name.
 			///
 			/// Needed because the Deadline art is not one grid: its wall square is 8px, its crate
@@ -98,6 +105,28 @@ namespace Slickline.EditorTools
 					// 256px grating, drawn as a four-unit floor panel.
 					("DeadlineGrate", 64, 64)
 				}
+			},
+			new ArtPack
+			{
+				// Generated in-house: near-white greyscale with inked comic detail, drawn for the
+				// same tint-and-light pipeline as Deadline but at four times the pixel density so
+				// the linework survives the camera. See scratchpad texgen.py in the repo history
+				// for provenance; the PNGs are the asset of record.
+				Root = "Assets/Slickline/Art/Grunge",
+				PixelsPerUnit = 64,
+				TileSize = 64,
+				Description = "Grunge comic (64 PPU greyscale, inked)",
+				SmoothFiltering = true,
+				Overrides = new[]
+				{
+					// 192px cells at 64 PPU: one slab is three world units, same footprint as the
+					// Deadline floor it replaces.
+					("GrungeFloor_tiles", 64, 192),
+					// 96px cap block at 96 PPU stays exactly one world unit.
+					("GrungeWallPillar", 96, 96),
+					// 256px grate is a four-unit panel, like the Deadline one.
+					("GrungeGrate", 64, 256)
+				}
 			}
 		};
 
@@ -141,7 +170,8 @@ namespace Slickline.EditorTools
 						continue;
 					}
 
-					if (ConfigureImporter(importer, IsTileSheet(path), Resolve(pack, path).pixelsPerUnit))
+					if (ConfigureImporter(importer, IsTileSheet(path), Resolve(pack, path).pixelsPerUnit,
+						pack.SmoothFiltering))
 					{
 						configured++;
 					}
@@ -243,10 +273,13 @@ namespace Slickline.EditorTools
 			return Vector4.zero;
 		}
 
-		private static bool ConfigureImporter(TextureImporter importer, bool isTileSheet, int pixelsPerUnit)
+		private static bool ConfigureImporter(TextureImporter importer, bool isTileSheet, int pixelsPerUnit,
+			bool smoothFiltering)
 		{
 			TextureImporterSettings settings = new TextureImporterSettings();
 			importer.ReadTextureSettings(settings);
+
+			FilterMode filter = smoothFiltering ? FilterMode.Bilinear : FilterMode.Point;
 
 			settings.textureType = TextureImporterType.Sprite;
 			settings.spriteMode = isTileSheet
@@ -259,15 +292,15 @@ namespace Slickline.EditorTools
 			settings.spriteMeshType = SpriteMeshType.FullRect;
 			settings.spriteExtrude = 0;
 			settings.alphaIsTransparency = true;
-			settings.mipmapEnabled = false;
+			settings.mipmapEnabled = smoothFiltering;
 			settings.readable = false;
-			settings.filterMode = FilterMode.Point;
+			settings.filterMode = filter;
 			settings.wrapMode = TextureWrapMode.Clamp;
 
 			importer.SetTextureSettings(settings);
 			importer.textureCompression = TextureImporterCompression.Uncompressed;
 			importer.maxTextureSize = 2048;
-			importer.filterMode = FilterMode.Point;
+			importer.filterMode = filter;
 
 			// Only the UI sprites get one; everything else resolves to zero and is left alone.
 			Vector4 border = ResolveBorder(importer.assetPath);

@@ -190,18 +190,20 @@ namespace Slickline.EditorTools
 		private static readonly Vector2 SlickSpawn = new Vector2(-7f, -13.5f); // deep in B1
 
 		// --- art pack ---------------------------------------------------------------------------
-		// The arena is dressed in the engine's own Deadline demo art, copied into
-		// Assets/Slickline/Art/Deadline and reimported at this project's scale by
-		// SlicklineArtImporter. It is drawn as flat greyscale meant to be tinted by the
-		// SpriteRenderer, which is why one 8px square can be both a wall and its own shadow.
-		private const string DeadlineRoot = "Assets/Slickline/Art/Deadline/";
-		private const string FloorSheet = DeadlineRoot + "DeadlineFloor_tiles.png";
+		// The arena is dressed in the generated Grunge comic pack: near-white greyscale with inked
+		// outlines, cross-hatching, halftone and cracks, tinted by the SpriteRenderer exactly like
+		// the Deadline art it replaces - the whole palette below and the lighting tuned against it
+		// carry over unchanged. Imported at 64 PPU by SlicklineArtImporter (bilinear + mips: this
+		// pack is minified on screen, unlike the pixel packs).
+		private const string GrungeRoot = "Assets/Slickline/Art/Grunge/";
+		private const string FloorSheet = GrungeRoot + "GrungeFloor_tiles.png";
 
-		// 2 for the field: at three world units a slab the grout lines fall every 1.5 units. 3 for
-		// plates, 1 (the plank/deck pattern) for lanes and the outdoor asphalt.
-		private const string FloorTile = "DeadlineFloor_tiles_2";
-		private const string PlateTile = "DeadlineFloor_tiles_3";
-		private const string DeckTile = "DeadlineFloor_tiles_1";
+		// Same index semantics as the Deadline sheet had: 2 for the field slab (grout every three
+		// world units), 3 for room plates, 1 (the plank/deck pattern) for lanes and the outdoor
+		// asphalt. 0 is a damaged slab variant, unused so far.
+		private const string FloorTile = "GrungeFloor_tiles_2";
+		private const string PlateTile = "GrungeFloor_tiles_3";
+		private const string DeckTile = "GrungeFloor_tiles_1";
 
 		// --- UI art -----------------------------------------------------------------------------
 		private const string UIRoot = "Assets/Slickline/Art/PostApocalypse/UI/";
@@ -214,9 +216,9 @@ namespace Slickline.EditorTools
 		private const string HealthBarFramePath = UIRoot + "HP/HP-Bar.png";
 		private const string TankBarFramePath = UIRoot + "Hunger/Hunger-Bar.png";
 
-		private const string WallSpritePath = DeadlineRoot + "DeadlineWallSquare.png";
-		private const string PillarSpritePath = DeadlineRoot + "DeadlineWallPillar.png";
-		private const string GrateSpritePath = DeadlineRoot + "DeadlineGrate.png";
+		private const string WallSpritePath = GrungeRoot + "GrungeWallSquare.png";
+		private const string PillarSpritePath = GrungeRoot + "GrungeWallPillar.png";
+		private const string GrateSpritePath = GrungeRoot + "GrungeGrate.png";
 		private const string BarrelSpritePath =
 			"Assets/Slickline/Art/PostApocalypse/Objects/Barrel_rust_red_1.png";
 

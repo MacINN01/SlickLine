@@ -31,6 +31,9 @@ namespace Slickline
 		[Tooltip("Vertical field of view. Narrow keeps the perspective gentle; wide exaggerates the depth and bows the arena edges.")]
 		[Range(12f, 70f)] public float FieldOfView = 34f;
 
+		[Tooltip("Orthographic lens instead of perspective. The old flat look when combined with TiltDegrees 0; exists so capture builds can compare lenses without a rebuild.")]
+		public bool Orthographic;
+
 		[Header("Framing")]
 		[Tooltip("Smallest half-height of ground covered, used when both players are on top of each other.")]
 		public float MinimumSize = 8f;
@@ -115,6 +118,7 @@ namespace Slickline
 			_instance = this;
 			_camera = GetComponent<Camera>();
 			_size = Mathf.Clamp(MaximumSize, MinimumSize, MaximumSize);
+			ApplyCommandLineOverrides();
 			ApplyLens();
 
 			// Start already in place. A perspective camera framing this depot sits tens of units
@@ -141,6 +145,40 @@ namespace Slickline
 			}
 		}
 
+		/// <summary>
+		/// Lens overrides from the player's command line, so one build can capture every candidate
+		/// projection: `-slFov 15`, `-slTilt 0`, `-slOrtho`. Batch captures only exercise the public
+		/// API, so a lens that ships broken would otherwise need a rebuild per variant to notice.
+		/// </summary>
+		private void ApplyCommandLineOverrides()
+		{
+			string[] args = System.Environment.GetCommandLineArgs();
+			for (int i = 0; i < args.Length; i++)
+			{
+				if (string.Equals(args[i], "-slOrtho", System.StringComparison.OrdinalIgnoreCase))
+				{
+					Orthographic = true;
+					continue;
+				}
+
+				if (i + 1 >= args.Length
+				    || !float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
+					    System.Globalization.CultureInfo.InvariantCulture, out float value))
+				{
+					continue;
+				}
+
+				if (string.Equals(args[i], "-slFov", System.StringComparison.OrdinalIgnoreCase))
+				{
+					FieldOfView = Mathf.Clamp(value, 12f, 70f);
+				}
+				else if (string.Equals(args[i], "-slTilt", System.StringComparison.OrdinalIgnoreCase))
+				{
+					TiltDegrees = Mathf.Clamp(value, 0f, 65f);
+				}
+			}
+		}
+
 		/// <summary>Publishes the tilt and sets up the lens and the transparency sort axis.</summary>
 		private void ApplyLens()
 		{
@@ -151,8 +189,17 @@ namespace Slickline
 				return;
 			}
 
-			_camera.orthographic = false;
-			_camera.fieldOfView = FieldOfView;
+			_camera.orthographic = Orthographic;
+			if (Orthographic)
+			{
+				// _size is 0 when OnValidate runs before Awake; the edit-time view just needs
+				// something sensible.
+				_camera.orthographicSize = _size > 0f ? _size : MaximumSize;
+			}
+			else
+			{
+				_camera.fieldOfView = FieldOfView;
+			}
 			transform.rotation = ArenaTilt.CameraRotation;
 
 			// Depth for transparent sprites comes from world Y rather than distance to the camera.
@@ -307,6 +354,10 @@ namespace Slickline
 			}
 
 			_size = Mathf.SmoothDamp(_size, targetSize, ref _sizeVelocity, SmoothTime);
+			if (Orthographic)
+			{
+				_camera.orthographicSize = _size;
+			}
 
 			// Keep the view inside the arena. Uses the smoothed size so clamping and zoom agree.
 			float limitX = Mathf.Max(0f, (ArenaSize.x * 0.5f) + EdgeOvershoot - _size * WidthPerSize);

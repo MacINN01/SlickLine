@@ -42,6 +42,10 @@ namespace Slickline
 		[Tooltip("Knockback applied to a Hunter that gets hit, oiled or not.")]
 		public float KnockbackForce = 12f;
 
+		[Header("Scripted control")]
+		[Tooltip("Set by the bot AI (and the capture harness) immediately before UseAbility to steer the dash. Cleared the moment it is used.")]
+		[HideInInspector] public Vector2 ScriptDirection;
+
 		[Header("Feedback")]
 		public Color RingColor = new Color(0.4f, 0.85f, 1f, 0.8f);
 
@@ -210,6 +214,16 @@ namespace Slickline
 
 		private Vector2 ResolveDirection()
 		{
+			// A scripted aim wins over everything: the bot and the capture harness have no input
+			// manager to steer with. Consumed on read so a stale direction can never leak into the
+			// next Charge the player triggers themselves.
+			if (ScriptDirection.sqrMagnitude > 0.01f)
+			{
+				Vector2 scripted = ScriptDirection;
+				ScriptDirection = Vector2.zero;
+				return scripted;
+			}
+
 			// Prefer where the player is actually steering; fall back to the last direction they
 			// held so a standing-still Charge still goes somewhere sensible.
 			if (_inputManager != null)

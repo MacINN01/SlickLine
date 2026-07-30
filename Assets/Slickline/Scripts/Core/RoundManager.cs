@@ -36,7 +36,14 @@ namespace Slickline
 			}
 		}
 
+		[Header("Round clock")]
+		[Tooltip("Length of a round in seconds. When the clock reaches zero the Slick has survived, which is its second win condition.")]
+		public float RoundDuration = 180f;
+
 		public RoundState State { get; private set; } = RoundState.Playing;
+
+		/// <summary>Seconds left on the round clock. Only ever counts down while Playing.</summary>
+		public float TimeRemaining { get; private set; }
 
 		/// <summary>Raised once when the round ends. The end screen listens to this.</summary>
 		public event Action<RoundState> OnRoundEnded;
@@ -70,6 +77,32 @@ namespace Slickline
 		{
 			_instance = this;
 			State = RoundState.Playing;
+			TimeRemaining = RoundDuration;
+		}
+
+		private void Update()
+		{
+			if (State != RoundState.Playing || TimeRemaining <= 0f)
+			{
+				return;
+			}
+
+			TimeRemaining = Mathf.Max(0f, TimeRemaining - Time.deltaTime);
+			if (TimeRemaining <= 0f)
+			{
+				// The Slick's other win condition: outlast the round. Handled here rather than in
+				// NotifyPlayerEliminated because nothing died - the clock is the event.
+				EndRound(RoundState.SlicksWin);
+			}
+		}
+
+		/// <summary>
+		/// Overrides the clock. Used by the capture harness, which parks it far out of the way for
+		/// most of a run and then winds it down deliberately to exercise the expiry path.
+		/// </summary>
+		public void SetTimeRemaining(float seconds)
+		{
+			TimeRemaining = Mathf.Max(0f, seconds);
 		}
 
 		private void OnDestroy()

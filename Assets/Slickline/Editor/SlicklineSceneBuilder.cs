@@ -1429,16 +1429,31 @@ namespace Slickline.EditorTools
 
 			GameObject model = new GameObject("Model");
 			model.transform.SetParent(upright.transform, false);
-			// Character sprites are one unit tall (SlicklineCharacterSprites); 1.4 stands them a
-			// head above the 0.9-unit collider, which reads right for a person seen at this tilt.
+			// Character sprites are one unit tall at their import PPU; 1.4 stands them a head
+			// above the 0.9-unit collider, which reads right for a person seen at this tilt.
 			model.transform.localScale = Vector3.one * 1.4f;
-			model.AddComponent<SpriteRenderer>();
-			// Assigned through ShapeSprite so the generated sprite comes back at runtime - a
-			// sprite assigned here directly would be null in the saved scene (see ShapeSprite).
-			ShapeSprite modelShape = model.AddComponent<ShapeSprite>();
-			modelShape.Kind = isHunter ? ShapeSprite.Shape.HunterCharacter : ShapeSprite.Shape.SlickCharacter;
-			modelShape.Color = Color.white;
-			modelShape.SortingOrder = 10;
+			SpriteRenderer modelRenderer = model.AddComponent<SpriteRenderer>();
+
+			// Tiny Dungeon (CC0) characters: the full-helm knight and the slime recolored onto
+			// the oil ramp. Real imported assets, so a direct reference survives the scene save.
+			// If the pack is missing (or Import Art Packs hasn't run), fall back to the generated
+			// drawings via ShapeSprite, same degrade-don't-break policy as the rest of the art.
+			SlicklineArtImporter.GenerateOilSlime();
+			Sprite characterSprite = AssetDatabase.LoadAssetAtPath<Sprite>(isHunter
+				? "Assets/Slickline/Art/TinyDungeon/TinyKnight.png"
+				: SlicklineArtImporter.OilSlimePath);
+			if (characterSprite != null)
+			{
+				modelRenderer.sprite = characterSprite;
+				modelRenderer.sortingOrder = 10;
+			}
+			else
+			{
+				ShapeSprite modelShape = model.AddComponent<ShapeSprite>();
+				modelShape.Kind = isHunter ? ShapeSprite.Shape.HunterCharacter : ShapeSprite.Shape.SlickCharacter;
+				modelShape.Color = Color.white;
+				modelShape.SortingOrder = 10;
+			}
 			// Raised by half its height along the billboard's local up so the *bottom* of the
 			// sprite sits on the character's ground position. Without the lift the sprite is
 			// buried to the waist in the floor. The generated character sprites are centred and

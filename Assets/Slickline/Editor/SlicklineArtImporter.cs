@@ -77,6 +77,16 @@ namespace Slickline.EditorTools
 			},
 			new ArtPack
 			{
+				// Kenney's Tiny Dungeon (CC0), of which this project carries exactly two tiles:
+				// the full-helm knight (the Hunter) and the slime (the Slick, recolored to oil by
+				// GenerateOilSlime below). 16px figures on the environment's own pixel grid.
+				Root = "Assets/Slickline/Art/TinyDungeon",
+				PixelsPerUnit = 16,
+				TileSize = 16,
+				Description = "Tiny Dungeon characters (16px, CC0)"
+			},
+			new ArtPack
+			{
 				// Copies of the engine's Deadline demo sprites, which are the only top-down 2D art
 				// the engine ships. They live here rather than being referenced in place because
 				// the demo imports them at its own camera scale - the floor sheet at 200 PPU is a
@@ -104,16 +114,83 @@ namespace Slickline.EditorTools
 		[MenuItem("Slickline/Setup/Import Art Packs")]
 		public static void ImportAllPacks()
 		{
+			GenerateOilSlime();
 			for (int i = 0; i < Packs.Length; i++)
 			{
 				ImportPack(Packs[i]);
 			}
 		}
 
+		private const string SlimeSourcePath = "Assets/Slickline/Art/TinyDungeon/TinySlime.png";
+		public const string OilSlimePath = "Assets/Slickline/Art/TinyDungeon/TinySlimeOil.png";
+
+		/// <summary>
+		/// Writes the oil-recolored slime next to the green original. Kenney's slime is the right
+		/// creature and the wrong colour; this remaps every green-dominant pixel onto the oil
+		/// field's own dark violet ramp by luminance, leaving the outline and the pale eyes alone,
+		/// so the Slick reads as a lump of the same substance it paints. A generated file rather
+		/// than a runtime tint because a multiply can shift a hue but can never turn green violet.
+		/// Idempotent: skips if the output already exists.
+		/// </summary>
+		public static void GenerateOilSlime()
+		{
+			if (System.IO.File.Exists(OilSlimePath) || !System.IO.File.Exists(SlimeSourcePath))
+			{
+				return;
+			}
+
+			// LoadImage sidesteps the importer, so this works whatever the import settings say.
+			Texture2D source = new Texture2D(2, 2);
+			source.LoadImage(System.IO.File.ReadAllBytes(SlimeSourcePath));
+
+			Color32[] pixels = source.GetPixels32();
+			Color oilDark = new Color(0.10f, 0.07f, 0.17f);
+			Color oilLight = new Color(0.42f, 0.33f, 0.66f);
+
+			for (int i = 0; i < pixels.Length; i++)
+			{
+				Color32 pixel = pixels[i];
+				if (pixel.a == 0 || pixel.g <= pixel.r || pixel.g <= pixel.b)
+				{
+					continue; // outline, eyes, transparency
+				}
+
+				float luminance = (0.299f * pixel.r + 0.587f * pixel.g + 0.114f * pixel.b) / 255f;
+				Color remapped = Color.Lerp(oilDark, oilLight, luminance);
+				pixels[i] = new Color32(
+					(byte)(remapped.r * 255f), (byte)(remapped.g * 255f),
+					(byte)(remapped.b * 255f), pixel.a);
+			}
+
+			Texture2D output = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+			output.SetPixels32(pixels);
+			System.IO.File.WriteAllBytes(OilSlimePath, output.EncodeToPNG());
+			Object.DestroyImmediate(source);
+			Object.DestroyImmediate(output);
+
+			AssetDatabase.ImportAsset(OilSlimePath);
+			Debug.Log("[Slickline] Generated oil-recolored slime at " + OilSlimePath);
+		}
+
 		[MenuItem("Slickline/Setup/Import Art Pack")]
 		public static void ImportArtPack()
 		{
 			ImportPack(Packs[0]);
+		}
+
+		/// <summary>Just the two character tiles - cheap to run from the build scripts.</summary>
+		[MenuItem("Slickline/Setup/Import Character Pack")]
+		public static void ImportCharacterPack()
+		{
+			GenerateOilSlime();
+			for (int i = 0; i < Packs.Length; i++)
+			{
+				if (Packs[i].Root.Contains("TinyDungeon"))
+				{
+					ImportPack(Packs[i]);
+					return;
+				}
+			}
 		}
 
 		private static void ImportPack(ArtPack pack)

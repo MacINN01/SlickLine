@@ -184,6 +184,11 @@ namespace Slickline
 			// smaller than the character - a puff wider than the Slick looks like an explosion.
 			Vector2 behind = position - velocity.normalized * 0.6f;
 			EffectRing.Spawn(behind, 0.18f, 0.5f, 0.26f, SprayColor, 1f, -40);
+
+			// The wet, bubbling note under the Slick while it is swimming. Deliberately tied to the
+			// spray puff rather than to speed: the two cues then always agree, and the cue's own
+			// minimum interval thins it out so it stays a texture instead of a rhythm.
+			SlicklineAudio.Play(SoundCue.OilSpray, behind);
 		}
 
 		private void HandleDeposit(OilField field, Vector2 position)

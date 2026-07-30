@@ -194,6 +194,13 @@ namespace Slickline
 			_muzzle.rotation = Quaternion.Euler(0f, 0f, angle);
 
 			bool showCone = Time.time < _coneVisibleUntil;
+
+			// The flame loop is driven off the same visibility window as the cone rather than off the
+			// trigger: the window already outlives one tick, so the roar stops with the flame instead
+			// of stuttering between shots, and it ends by itself when the tank runs dry.
+			SlicklineAudio.SetLoop(SoundLoop.Flamethrower,
+				showCone && CurrentMode.Kind == WeaponKind.Cone);
+
 			bool showCore = showCone && CurrentMode.BurnsOil;
 			if (_coneRenderer.enabled != showCone)
 			{
@@ -285,6 +292,16 @@ namespace Slickline
 			UpdateVisuals();
 		}
 
+		/// <summary>
+		/// Death disables the whole character, which stops ProcessAbility - and a loop that is only
+		/// ever switched off from there would keep roaring over the end screen.
+		/// </summary>
+		protected override void OnDisable()
+		{
+			base.OnDisable();
+			SlicklineAudio.SetLoop(SoundLoop.Flamethrower, false);
+		}
+
 		private void UpdateAim()
 		{
 			if (UseMouseAim && !_inputManager.IsMobile)
@@ -328,6 +345,9 @@ namespace Slickline
 			if (mode.CurrentAmmo < mode.AmmoPerUse)
 			{
 				State = WeaponState.Empty;
+				// Throttled by the cue's own minimum interval, so holding the trigger on an empty
+				// tank clicks once a second rather than every frame.
+				SlicklineAudio.Play(SoundCue.WeaponEmpty, transform.position);
 				return;
 			}
 
@@ -369,8 +389,17 @@ namespace Slickline
 			{
 				// Deliberately shorter and narrower than the damage cone: the flame protects the
 				// ground the Hunter is standing on, it does not clear a lane from across the room.
-				OilCellsBurned += OilField.Instance.RemoveOilInCone(origin, AimDirection,
+				int burned = OilField.Instance.RemoveOilInCone(origin, AimDirection,
 					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01);
+				OilCellsBurned += burned;
+
+				// A sizzle only when the flame is actually eating oil. It is the audible version of
+				// the burn cone the hot core already draws: sweeping dry ground is silent, so the
+				// Hunter can hear whether the ammo is buying anything.
+				if (burned > 0)
+				{
+					SlicklineAudio.Play(SoundCue.FlameSizzle, origin + AimDirection);
+				}
 			}
 
 			DamagePlayersInCone(origin, mode);
@@ -397,6 +426,7 @@ namespace Slickline
 			_coneVisibleUntil = Time.time + 0.08f;
 
 			SpawnMuzzleFlash(origin, mode, 1.35f);
+			SlicklineAudio.Play(SoundCue.ScatterShot, origin);
 			ArenaCamera.Shake(0.32f, 0.22f);
 		}
 
@@ -575,6 +605,7 @@ namespace Slickline
 			_modeIndex = (_modeIndex + 1) % Modes.Length;
 			_triggerHeldSinceLastShot = true; // don't let the switch press also fire
 			UpdateState();
+			SlicklineAudio.Play(SoundCue.WeaponSwitch, transform.position);
 		}
 
 		private void UpdateState()

@@ -98,6 +98,7 @@ namespace Slickline
 			yield return Phase_AmmoTruck();
 			yield return Phase_OilStress();
 			yield return Phase_Beacon();
+			yield return Phase_Feedback();
 			yield return Phase_Elimination();
 
 			Log("CAPTURE COMPLETE");
@@ -754,6 +755,92 @@ namespace Slickline
 			    $"slick can re-oil sealed ground={oilCanReturn}");
 
 			yield return Shot("beacon_activated");
+		}
+
+		/// <summary>
+		/// Checks the feedback layer is actually wired, rather than silently no-oping. Every call
+		/// into it is deliberately safe when the manager or a clip is missing, which is exactly the
+		/// kind of failure that survives to handoff unnoticed - so this counts what resolved and
+		/// fires one of each so a broken pool throws here instead of mid-round.
+		/// </summary>
+		private IEnumerator Phase_Feedback()
+		{
+			SlicklineAudio audio = FindObjectOfType<SlicklineAudio>();
+			SlicklineVfx vfx = FindObjectOfType<SlicklineVfx>();
+			DamageNumbers numbers = FindObjectOfType<DamageNumbers>();
+
+			int cuesWithClips = 0;
+			int clipsResolved = 0;
+			if (audio != null)
+			{
+				for (int i = 0; i < audio.Cues.Length; i++)
+				{
+					int resolved = 0;
+					AudioClip[] clips = audio.Cues[i].Clips;
+					for (int j = 0; j < clips.Length; j++)
+					{
+						if (clips[j] != null)
+						{
+							resolved++;
+						}
+					}
+
+					clipsResolved += resolved;
+					if (resolved > 0)
+					{
+						cuesWithClips++;
+					}
+				}
+			}
+
+			int loopsWired = 0;
+			if (audio != null)
+			{
+				for (int i = 0; i < audio.Loops.Length; i++)
+				{
+					if (audio.Loops[i].Clip != null)
+					{
+						loopsWired++;
+					}
+				}
+			}
+
+			int pooledEffects = 0;
+			if (vfx != null)
+			{
+				for (int i = 0; i < vfx.Effects.Length; i++)
+				{
+					pooledEffects += vfx.Effects[i].Instances?.Length ?? 0;
+				}
+			}
+
+			Log($"FEEDBACK: audio {(audio == null ? "MISSING" : "present")}, " +
+			    $"{cuesWithClips}/{audio?.Cues.Length ?? 0} cues wired, {clipsResolved} clips resolved, " +
+			    $"{loopsWired} loops, listener={(FindObjectOfType<AudioListener>() != null ? "yes" : "NO")}");
+			Log($"FEEDBACK: vfx {(vfx == null ? "MISSING" : "present")}, {pooledEffects} pooled instances, " +
+			    $"damage numbers {(numbers?.Spawner == null ? "MISSING" : "present")}");
+
+			// Fire one of everything at the Slick, then measure what is actually alive on screen.
+			Vector2 where = _slick.Position;
+			SlicklineVfx.Play(VfxKind.Explosion, where, 1f);
+			SlicklineVfx.Play(VfxKind.Sparks, where + Vector2.right * 2f, 1.4f);
+			SlicklineAudio.Play(SoundCue.Burst, where);
+			DamageNumbers.Report(_slick, 24f);
+			yield return new WaitForSeconds(0.35f);
+
+			int liveParticles = 0;
+			ParticleSystem[] systems = FindObjectsOfType<ParticleSystem>();
+			for (int i = 0; i < systems.Length; i++)
+			{
+				liveParticles += systems[i].particleCount;
+			}
+
+			Log($"FEEDBACK: {liveParticles} live particles after one explosion and one spark burst");
+			yield return Shot("feedback");
+
+			// Leave the arena as it was found: the elimination phase runs next and its screenshot
+			// should not have this test's debris in it.
+			yield return new WaitForSeconds(1.9f);
 		}
 
 		private IEnumerator Phase_Elimination()

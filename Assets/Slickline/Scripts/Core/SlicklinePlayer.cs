@@ -46,6 +46,12 @@ namespace Slickline
 
 		public Vector2 Position => transform.position;
 
+		/// <summary>
+		/// Running damage total waiting to be shown as a floating number. Stored on the player so
+		/// each target accumulates independently and the state dies with them; see DamageNumbers.
+		/// </summary>
+		public DamageNumbers.Pending PendingDamageNumber;
+
 		private SpriteRenderer _discRenderer;
 		private Color _discColor;
 		private Vector3 _discScale;
@@ -92,6 +98,13 @@ namespace Slickline
 			if (current < _lastHealth - 0.01f && IsAlive)
 			{
 				_flashRemaining = HitFlashDuration;
+
+				// One place catches every damage path in the game, which is exactly why the flash
+				// lives here - so the sound and the number can't drift out of sync with it.
+				float taken = _lastHealth - current;
+				DamageNumbers.Report(this, taken);
+				SlicklineAudio.Play(Role == PlayerRole.Hunter ? SoundCue.HunterHurt : SoundCue.SlickHurt,
+					Position);
 			}
 			_lastHealth = current;
 		}
@@ -149,6 +162,10 @@ namespace Slickline
 			// its own or the round looks like it just stopped.
 			EffectRing.Spawn(transform.position, 0.4f, 4.5f, 0.5f, RoleColor, 0.3f);
 			EffectRing.Spawn(transform.position, 0.2f, 2.2f, 0.25f, new Color(1f, 1f, 1f, 0.85f), 0.5f);
+			// The prefab's own fire colours are left alone here: an elimination is the one moment
+			// that should look like an explosion rather than like a team colour.
+			SlicklineVfx.Play(VfxKind.Explosion, transform.position, 1.3f);
+			SlicklineAudio.Play(SoundCue.Death, Position);
 			ArenaCamera.Shake(0.7f, 0.5f);
 
 			RoundManager.Instance?.NotifyPlayerEliminated(this);

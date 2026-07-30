@@ -113,6 +113,52 @@ would compete with `RoundManager` over who ends the round, so the two characters
 directly in the scene with their `PlayerID`s set, which is all the engine needs to link each
 character to its `InputManager`.
 
+## Sound, particles and damage numbers (`Scripts/Audio/`, `Scripts/Visuals/`)
+
+The demo was silent, and silence is where most of its missing punch was. Every clip and prefab used
+here already ships with the TopDown Engine and is already tracked in this repo — the Loft3D, Koala,
+Colonel and Tanks demo sounds, the MMInterface UI beeps, `DeadlineExplosion` and
+`KoalaLootExplosion` — so nothing new was added to version control except references. The table of
+what plays for what lives in `Editor/SlicklineSceneBuilder.cs` next to the map layout, and the clips
+are assigned onto the scene rather than loaded from `Resources`, because a scene reference is what a
+player build actually ships.
+
+`SlicklineAudio` is a fixed pool of 16 `AudioSource`s plus a table of cues; a cue names its clips,
+its volume, a random pitch range and a **minimum interval**. That interval is the load-bearing part:
+the flamethrower burns oil ten times a second, so without it the sizzle is white noise rather than
+information. Cues with several clips never play the same one twice running, which is what stops
+three hits in a row sounding like a stuck record. Playback is flat 2D — the camera always frames the
+whole arena, so distance attenuation would only punish the far player — but each sound is panned by
+its position relative to the camera, so on a shared screen a fight on the left is audibly on the
+left. Two sustained channels fade rather than switch: the flamethrower roar (the tank engine loop,
+pitched up) and the music bed. The roar is driven off the same visibility window as the flame cone,
+not off the trigger, so it stops with the flame instead of stuttering between ticks and ends by
+itself when the tank runs dry. Anything can call `SlicklineAudio.Play` statically, the same contract
+as `ArenaCamera.Shake`, and a missing clip or a missing manager is a silent no-op so the capture
+harness and any hand-made scene keep working.
+
+Two sound choices carry design rather than decoration. The flame **only sizzles on ticks that
+actually burned oil**, so the Hunter can hear whether the ammo is buying ground — it is the burn
+cone the hot inner flame already draws, in audio. And a beacon's channel beeps **close up as it
+fills**, from 0.9 s apart to 0.22 s, which is the only warning a Slick on the far side of the map
+gets that a beacon is about to fall.
+
+`SlicklineVfx` pools particle instances from those two demo prefabs, pre-warmed at load with
+`playOnAwake` cleared so nothing fires while it sits in the pool. Recycling is a timer sweep over a
+float array rather than a coroutine per effect. An elimination plays the explosion in its authored
+fire colours; a Burst plays the same prefab tinted to the Slick's purple, because a Burst and a
+death must not look like the same event. The generated `EffectRing`s stay exactly as they were — the
+particles play underneath them and add the thing a procedural ring cannot, which is debris that
+scatters with weight.
+
+`DamageNumbers` drives the engine's `MMFloatingTextSpawner` and its pooled TextMeshPro prefab. The
+part worth reading is the accumulator in front of it: damage is summed per target and flushed as one
+number after 0.35 s without a hit, or immediately once the running total passes 12. A sustained burn
+therefore reads as a single **23**, while a Charge crit reads as **32** on the frame it lands —
+one number per damage *event*, at 2.5 damage a tick, would say nothing at all. `SlicklinePlayer`
+already polls health for its hit flash, so the flash, the hurt sound and the number all come off the
+same comparison and cannot drift apart.
+
 ## Camera and scene generation
 
 `ArenaCamera` frames every living player, zooming out as they separate and clamping to the arena

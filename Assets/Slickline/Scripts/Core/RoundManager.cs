@@ -169,6 +169,11 @@ namespace Slickline
 				_players[i].FreezeForRoundEnd();
 			}
 
+			// Music stops with the round, so the sting lands in silence rather than over a loop.
+			SlicklineAudio.SetLoop(SoundLoop.Music, false);
+			SlicklineAudio.SetLoop(SoundLoop.Flamethrower, false);
+			SlicklineAudio.Play(result == RoundState.HuntersWin ? SoundCue.HuntersWin : SoundCue.SlicksWin);
+
 			OnRoundEnded?.Invoke(result);
 		}
 

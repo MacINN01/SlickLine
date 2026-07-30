@@ -30,6 +30,13 @@ namespace Slickline
 		public Color ActivatedColor = new Color(0.35f, 0.98f, 0.72f, 0.95f);
 		public Color BlockedColor = new Color(1f, 0.32f, 0.36f, 0.95f);
 
+		[Header("Channel audio")]
+		[Tooltip("Seconds between channel beeps at 0% progress.")]
+		public float SlowTickInterval = 0.9f;
+
+		[Tooltip("Seconds between channel beeps as the channel completes. Beeps closing up is the only warning the Slick gets that a beacon is about to fall.")]
+		public float FastTickInterval = 0.22f;
+
 		public bool IsActivated { get; private set; }
 
 		/// <summary>0-1 channel progress. Never decreases.</summary>
@@ -43,6 +50,8 @@ namespace Slickline
 
 		private SpriteRenderer _fillRenderer;
 		private SpriteRenderer _ringRenderer;
+		private float _nextTickTime;
+		private bool _wasContested;
 
 		private void Awake()
 		{
@@ -70,9 +79,19 @@ namespace Slickline
 
 			EvaluateOccupants(round);
 
+			// One beep on the frame a Slick takes the ring, not every frame it stands there: the
+			// halt is an event, and the red pulse already carries the ongoing state.
+			if (IsContested && !_wasContested)
+			{
+				SlicklineAudio.Play(SoundCue.BeaconBlocked, transform.position);
+			}
+			_wasContested = IsContested;
+
 			if (CurrentActivator != null)
 			{
 				ActivationProgress += Time.deltaTime / Mathf.Max(0.01f, ActivationTime);
+				HandleChannelTick();
+
 				if (ActivationProgress >= 1f)
 				{
 					Activate();
@@ -116,6 +135,23 @@ namespace Slickline
 			CurrentActivator = IsContested ? null : hunterInside;
 		}
 
+		/// <summary>
+		/// Beeps that close up as the channel fills. The world-space fill disc already shows
+		/// progress, but only to whoever is looking at it - the accelerating beep is what tells a
+		/// Slick on the far side of the arena that it is running out of time.
+		/// </summary>
+		private void HandleChannelTick()
+		{
+			if (Time.time < _nextTickTime)
+			{
+				return;
+			}
+
+			_nextTickTime = Time.time +
+			                Mathf.Lerp(SlowTickInterval, FastTickInterval, ActivationProgress);
+			SlicklineAudio.Play(SoundCue.BeaconTick, transform.position);
+		}
+
 		private void Activate()
 		{
 			IsActivated = true;
@@ -127,6 +163,8 @@ namespace Slickline
 
 			EffectRing.Spawn(transform.position, Radius * 0.4f, Radius * 1.3f, 0.6f, ActivatedColor);
 			EffectRing.Spawn(transform.position, 0.2f, Radius * 0.9f, 0.3f, new Color(1f, 1f, 1f, 0.8f), 0.4f);
+			SlicklineVfx.Play(VfxKind.Sparks, transform.position, 2f, ActivatedColor);
+			SlicklineAudio.Play(SoundCue.BeaconComplete, transform.position);
 			ArenaCamera.Shake(0.5f, 0.45f);
 			UpdateVisuals();
 

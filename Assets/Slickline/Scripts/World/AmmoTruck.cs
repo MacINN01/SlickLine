@@ -73,6 +73,8 @@ namespace Slickline
 				Progress = 0f;
 				_readyAgainAt = Time.time + CooldownAfterRefill;
 				EffectRing.Spawn(transform.position, Radius * 0.3f, Radius, 0.4f, ZoneColor);
+				SlicklineVfx.Play(VfxKind.Sparks, transform.position, 1.2f, ZoneColor);
+				SlicklineAudio.Play(SoundCue.TruckRefill, transform.position);
 			}
 
 			UpdateVisuals();

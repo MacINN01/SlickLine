@@ -66,6 +66,11 @@ namespace Slickline
 			EffectRing.Spawn(origin, Radius * 0.3f, Radius * 1.25f, 0.75f,
 				new Color(RingColor.r, RingColor.g, RingColor.b, 0.35f), 0.08f);
 
+			// Tinted to the ability's own colour: the debris has to read as thrown oil, not as fire,
+			// or a Burst and an elimination look like the same event.
+			SlicklineVfx.Play(VfxKind.Explosion, origin, Radius * 0.32f, RingColor);
+			SlicklineAudio.Play(SoundCue.Burst, origin);
+
 			ArenaCamera.Shake(0.4f, 0.35f);
 		}
 

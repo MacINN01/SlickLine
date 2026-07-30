@@ -41,16 +41,27 @@ Honest list. Nothing here is a surprise waiting at handoff.
 
 ## Not built (out of scope per the brief)
 
-Networking, matchmaking, mobile touch controls, sound, animation beyond the static sprite, main
-menu, AI/bots, the Pull and Dragline abilities, more than three beacons, and any level selection.
+Networking, matchmaking, mobile touch controls, animation beyond the static sprite, main menu,
+AI/bots, the Pull and Dragline abilities, more than three beacons, and any level selection.
 
 ## Cut or simplified deliberately
 
 - **Scatter Gun** (listed "nice to have") is implemented as a second entry in the weapon mode list:
   short-range 5-pellet hitscan spread, semi-auto, 4 rounds, refilled by the truck. It is functional
   but has had far less play time than the flamethrower and is not balanced against it.
-- **Effects are placeholders**: expanding rings for Burst, Charge and the beacon completion, a
-  flickering translucent cone for the flamethrower. No particle systems.
+- **Sound and particles are borrowed, not authored.** Every clip and both particle prefabs are
+  TopDown Engine demo assets already in this repo (Loft3D, Koala, Colonel, Tanks, MMInterface,
+  `DeadlineExplosion`, `KoalaLootExplosion`). They are chosen and mixed for this game, but they are
+  stock: the flamethrower roar is a pitched-up tank engine, and the music is the Koala demo's track
+  sitting low under everything. Replacing any of them is one path in the table in
+  `SlicklineSceneBuilder.BuildAudio`.
+- **The generated shapes are still the primary effects layer**: expanding rings for Burst, Charge
+  and the beacon completion, a flickering translucent cone for the flamethrower. The pooled particle
+  systems play underneath them on the loud moments (elimination, Burst, beacon activation, resupply,
+  a Charge connecting in oil), not on every hit.
+- **Damage numbers use TextMeshPro**, unlike the HUD. That is safe here because the engine ships its
+  own TMP resources inside `TopDownEngine/ThirdParty/TextMesh Pro`, which are in this repo — no
+  Essential Resources import step on a fresh clone.
 - **UI uses uGUI `Text` with Unity's built-in font, not TextMeshPro.** TMP needs its Essential
   Resources imported into the project before any text renders at all, which is a silent failure on
   a fresh clone. For counters and labels the two are interchangeable; switching later is

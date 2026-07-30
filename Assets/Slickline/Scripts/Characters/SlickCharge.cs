@@ -89,6 +89,7 @@ namespace Slickline
 
 			_oil?.SpendTank(TankCost);
 			EffectRing.Spawn(_origin, 0.3f, 2.2f, 0.3f, RingColor, 0.3f);
+			SlicklineAudio.Play(SoundCue.ChargeLaunch, _origin);
 			ArenaCamera.Shake(0.22f, 0.2f);
 			_nextAfterimageTime = 0f;
 		}
@@ -197,6 +198,15 @@ namespace Slickline
 					targetIsOiled ? 0.35f : 0.22f,
 					targetIsOiled ? new Color(1f, 0.95f, 0.85f, 0.9f) : new Color(1f, 1f, 1f, 0.5f),
 					0.4f);
+
+				// Same split as the ring and the shake: the oiled hit gets debris and a heavy
+				// impact, the dry hit gets a thump. Three channels all saying "this one mattered".
+				if (targetIsOiled)
+				{
+					SlicklineVfx.Play(VfxKind.Sparks, target.Position, 1.4f);
+				}
+				SlicklineAudio.Play(targetIsOiled ? SoundCue.ChargeHitOiled : SoundCue.ChargeHitDry,
+					target.Position);
 				ArenaCamera.Shake(targetIsOiled ? 0.55f : 0.25f, 0.3f);
 			}
 		}

@@ -49,6 +49,7 @@ namespace Slickline
 
 			ClearPings();
 			_revealEndsAt = Time.time + RevealDuration;
+			SlicklineAudio.Play(SoundCue.SensorPing, transform.position);
 
 			for (int i = 0; i < round.PlayerCount; i++)
 			{

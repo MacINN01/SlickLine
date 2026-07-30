@@ -44,6 +44,14 @@ the Hunter; Charge hits nearly three times harder if the Hunter is standing in o
 
 Round ends when one side is wiped out, or when all three beacons are activated.
 
+## Sound and effects
+
+Every clip and particle effect is a TopDown Engine demo asset the project already ships — nothing new
+was added to the repo. The whole mix scales from one field: **Managers → Audio → Master Volume**, and
+the music bed is a separate volume next to it. Two of the sounds carry rules rather than decoration:
+the flamethrower only sizzles on ticks that actually burned oil, and a beacon's channel beeps speed
+up as it fills. What plays for what is a table in `Assets/Slickline/Editor/SlicklineSceneBuilder.cs`.
+
 ## Rebuild the executable
 
 Menu **Slickline → Build → Windows 64-bit**, or headless:

@@ -62,3 +62,41 @@ backlog is kept against `DESIGN.md` instead. The Dragline has since been built a
 |---|---|
 | **Characters are still the Minimal 2D sprite** | The retexture stopped at the world. Deadline ships eight-direction character sheets with idle, run and death, which would also give the demo its first real animation — today it is one static sprite per player over a role-coloured disc |
 | **Unused art packs** | Jawbreaker and the PostApocalypse world tiles and props are referenced by nothing now. Safe to delete; `PostApocalypse/UI` has to stay, the loadout screen is drawn from it |
+
+## Still open on the tilt
+
+The arena is now a tilted perspective view (`ArenaCamera.TiltDegrees`, 40 degrees). What that left
+behind, worst first.
+
+| Item | Note |
+|---|---|
+| **Perspective flattens the 2D lighting** | The one real regression, and it shipped knowingly. URP's 2D renderer is built around an orthographic camera, so `Light2D` cannot pool under perspective and the lamps smear across the frame. The floor reads flat mid-grey where the `0.20` ambient was tuned for near-black with islands of warm light. Three ways back, cheapest first: narrow `FieldOfView` toward 15 and see how much of the mood returns for how little convergence lost; go orthographic and buy the depth read from taller walls and stronger face shading; or keep perspective and replace `Light2D` with additive glow sprites, losing the shadow casters. Only the first has been costed, and none has been tried |
+| **Characters draw through walls** | Sorting was left alone: characters sit at order 10, walls at 2, so a character behind a raised block still draws over it. Fine when walls were flat paint, inconsistent now they have height. The camera already sorts on world Y, so the fix is to put characters and wall faces on one shared order and let Y resolve them - but that makes walls genuinely hide players, which is a gameplay change and wants a playtest, not a commit |
+| **Wall faces are lit from their base** | A standing face is a sprite rotated out of the Z=0 plane and 2D lights are evaluated in that plane, so the whole face takes the light of the ground line it stands on. Reads acceptably today; will look wrong the first time a lamp sits close to a wall |
+| **`WallVisualHeight` is 2.2 and untested** | Never decided. Now that convergence is doing the work, 3.0-3.5 would read much more like the reference, at the cost of hiding more floor behind each block. On a map whose rooms already occlude, that is a gameplay call |
+| **Framing numbers are eyeballed** | `MinimumSize` 16 and `FocusSize` 18 were tuned against one reference screenshot, never played. They replaced a genuine bug - `MinimumSize` and `FocusSize` had not been scaled with `MapScale` while `MaximumSize` had, so the camera showed a 20-unit window onto an 88-unit map - but the replacements are guesses |
+| **Retexture never started** | The other half of the original request. The world is dressed in Deadline art; Jawbreaker and the PostApocalypse world tiles are still referenced by nothing. Worth deciding whether "new textures" means dressing the depot in one of those packs, or generating detail over the Deadline tiles, before any of it is touched |
+| **The billboard makes the placeholder character worse** | Standing the Minimal 2D sprite upright next to blocks that now have real geometry makes it the most obviously unfinished thing on screen. See "Still open on art" above - Deadline's eight-direction sheets would fix the sprite and give the demo its first animation in one go |
+| **`DistanceForSize` approximates** | The camera treats the tilted ground as a rectangle when it images as a trapezoid, so the zoom slightly over- or under-frames depending on where the players sit. The error is smaller than `ArenaCamera.Padding`, which is why it is left alone |
+
+### Suggested order
+
+1. Narrow the field of view and capture it. One build, and it decides whether perspective is
+   survivable or whether the arena should go back to orthographic. Everything else is downstream of
+   that answer.
+2. Settle the wall height, with a playtest rather than a screenshot.
+3. Characters: the Deadline sheets, then decide the occlusion question with something real to look at.
+4. Retexture, once there is a decision about which pack.
+
+### Two things worth keeping
+
+- **The batchmode loop is the only thing that told the truth all session.** Build the scene, build the
+  player, run `--capture`, read the screenshots. Offline mock-ups misled repeatedly - most of all about
+  the lighting, which no renderer outside Unity was going to reproduce. Worth capturing as a project
+  skill so it is not rediscovered.
+- **`.gitignore` had swallowed source.** `[Bb]uild/` was unanchored and matched
+  `Packages/com.coplaydev.unity-mcp/Editor/Tools/Build`, so four files were never committed and any
+  fresh clone failed to compile - the existing checkout only worked because they sat there untracked.
+  Fixed by anchoring every Unity-output pattern to the repository root. Worth remembering the class of
+  bug: an unanchored ignore pattern hides files that only a clean clone will miss.
+

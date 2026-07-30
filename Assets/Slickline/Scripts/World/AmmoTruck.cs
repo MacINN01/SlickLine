@@ -117,6 +117,11 @@ namespace Slickline
 			bodyRenderer.sortingOrder = 1;
 			body.transform.localScale = new Vector3(3.2f, 1.8f, 1f);
 
+			DropShadow bodyShadow = body.AddComponent<DropShadow>();
+			bodyShadow.WorldOffset = new Vector2(0.22f, -0.26f);
+			bodyShadow.Alpha = 0.4f;
+			bodyShadow.SortingOrder = 0;
+
 			GameObject cab = new GameObject("TruckCab");
 			cab.transform.SetParent(transform, false);
 			SpriteRenderer cabRenderer = cab.AddComponent<SpriteRenderer>();

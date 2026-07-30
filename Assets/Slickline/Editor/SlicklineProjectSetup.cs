@@ -26,7 +26,10 @@ namespace Slickline.EditorTools
 			(15, "Hole"),
 			(16, "MovingPlatform"),
 			(17, "FallingPlatform"),
-			(18, "Projectile")
+			(18, "Projectile"),
+			// Post-processing volume layer, so the PostProcessLayer doesn't have to scan
+			// "Everything" for volumes every frame.
+			(30, "PostFX")
 		};
 
 		[MenuItem("Slickline/Setup/Configure Project")]
@@ -239,6 +242,9 @@ namespace Slickline.EditorTools
 		{
 			PlayerSettings.companyName = "Slickline";
 			PlayerSettings.productName = "Slickline";
+			// Linear colour: additive effects (fire, bloom) sum correctly instead of going chalky.
+			// Safe to flip here because the project has almost no imported art to re-author.
+			PlayerSettings.colorSpace = ColorSpace.Linear;
 			PlayerSettings.defaultScreenWidth = 1600;
 			PlayerSettings.defaultScreenHeight = 900;
 			PlayerSettings.fullScreenMode = FullScreenMode.Windowed;

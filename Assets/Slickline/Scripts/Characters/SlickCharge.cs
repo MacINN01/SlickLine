@@ -56,6 +56,7 @@ namespace Slickline
 		private Vector3 _origin;
 		private Vector3 _destination;
 		private Vector2 _lastTrailPosition;
+		private TrailRenderer _trail;
 
 		protected override void Initialization()
 		{
@@ -67,6 +68,41 @@ namespace Slickline
 			{
 				InputHint = "LShift / RShift";
 			}
+
+			BuildTrail();
+		}
+
+		/// <summary>
+		/// A glowing streak that follows the dash. The afterimage rings mark where the Slick was;
+		/// this connects them into one continuous motion the eye can actually track.
+		/// </summary>
+		private void BuildTrail()
+		{
+			GameObject trailObject = new GameObject("ChargeTrail");
+			trailObject.transform.SetParent(transform, false);
+
+			_trail = trailObject.AddComponent<TrailRenderer>();
+			_trail.material = SlicklineParticles.AdditiveMaterial();
+			_trail.time = 0.35f;
+			_trail.minVertexDistance = 0.12f;
+			_trail.widthCurve = new AnimationCurve(new Keyframe(0f, 0.9f), new Keyframe(1f, 0.05f));
+			_trail.numCapVertices = 4;
+			_trail.sortingOrder = 8;
+			_trail.emitting = false;
+
+			Gradient gradient = new Gradient();
+			gradient.SetKeys(
+				new[]
+				{
+					new GradientColorKey(RingColor, 0f),
+					new GradientColorKey(RingColor, 1f)
+				},
+				new[]
+				{
+					new GradientAlphaKey(0.85f, 0f),
+					new GradientAlphaKey(0f, 1f)
+				});
+			_trail.colorGradient = gradient;
 		}
 
 		protected override void OnAbilityUsed()
@@ -91,6 +127,12 @@ namespace Slickline
 			EffectRing.Spawn(_origin, 0.3f, 2.2f, 0.3f, RingColor, 0.3f);
 			ArenaCamera.Shake(0.22f, 0.2f);
 			_nextAfterimageTime = 0f;
+
+			if (_trail != null)
+			{
+				_trail.Clear();
+				_trail.emitting = true;
+			}
 		}
 
 		public override void ProcessAbility()
@@ -198,6 +240,9 @@ namespace Slickline
 					targetIsOiled ? new Color(1f, 0.95f, 0.85f, 0.9f) : new Color(1f, 1f, 1f, 0.5f),
 					0.4f);
 				ArenaCamera.Shake(targetIsOiled ? 0.55f : 0.25f, 0.3f);
+				// The oiled hit is the ability's whole payoff, so it earns the longest freeze
+				// in the game; the dry clip barely registers.
+				HitStop.Do(targetIsOiled ? 0.09f : 0.04f);
 			}
 		}
 
@@ -206,6 +251,12 @@ namespace Slickline
 			_charging = false;
 			_controller.FreeMovement = true;
 			_movement.ChangeState(CharacterStates.MovementStates.Idle);
+
+			// Stops adding new points; the existing streak fades out on its own time.
+			if (_trail != null)
+			{
+				_trail.emitting = false;
+			}
 		}
 
 		private Vector2 ResolveDirection()

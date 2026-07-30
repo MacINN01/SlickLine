@@ -132,6 +132,8 @@ namespace Slickline
 		private SpriteRenderer _coreRenderer;
 		private SpriteRenderer _aimRenderer;
 		private float _coneVisibleUntil;
+		private ParticleSystem _flameParticles;
+		private ParticleSystem _emberParticles;
 
 		protected override void Initialization()
 		{
@@ -186,6 +188,55 @@ namespace Slickline
 			_aimRenderer.sprite = SlicklineShapes.Arrow();
 			_aimRenderer.color = new Color(1f, 1f, 1f, 0.5f);
 			_aimRenderer.sortingOrder = 6;
+
+			BuildParticles();
+		}
+
+		private void BuildParticles()
+		{
+			// Fire puffs. Parented under the muzzle with +Z rotated onto +X: a ParticleSystem
+			// cone emits along its local +Z, and the muzzle aims along +X, so this one rotation
+			// makes the emission cone follow the aim for free.
+			_flameParticles = SlicklineParticles.CreateSystem("FlameParticles", _muzzle,
+				SlicklineParticles.AdditiveMaterial(), 12);
+			_flameParticles.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+			ParticleSystem.MainModule flameMain = _flameParticles.main;
+			flameMain.startLifetime = new ParticleSystem.MinMaxCurve(0.26f, 0.42f);
+			flameMain.startSpeed = new ParticleSystem.MinMaxCurve(8f, 12f);
+			flameMain.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+			flameMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+
+			ParticleSystem.ShapeModule flameShape = _flameParticles.shape;
+			flameShape.enabled = true;
+			flameShape.shapeType = ParticleSystemShapeType.Cone;
+			flameShape.radius = 0.12f;
+
+			// White-hot at the nozzle, orange in flight, dark red as it dies - the classic ramp.
+			ParticleSystem.ColorOverLifetimeModule flameColor = _flameParticles.colorOverLifetime;
+			flameColor.enabled = true;
+			flameColor.color = SlicklineParticles.FadeGradient(
+				new Color(1f, 0.92f, 0.6f), new Color(0.9f, 0.3f, 0.08f), 0.9f, 0.55f);
+
+			// Puffs swell as they cool, which is what makes the stream read as a volume of gas.
+			ParticleSystem.SizeOverLifetimeModule flameSize = _flameParticles.sizeOverLifetime;
+			flameSize.enabled = true;
+			flameSize.size = new ParticleSystem.MinMaxCurve(1f,
+				new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.6f, 1f), new Keyframe(1f, 1.25f)));
+
+			// Embers: burning oil spits short-lived sparks. Also reused as the scatter gun's
+			// muzzle sparks - same look, different colour per emit.
+			_emberParticles = SlicklineParticles.CreateSystem("EmberParticles", transform,
+				SlicklineParticles.AdditiveMaterial(), 13);
+
+			ParticleSystem.MainModule emberMain = _emberParticles.main;
+			emberMain.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.55f);
+			emberMain.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
+
+			ParticleSystem.ColorOverLifetimeModule emberColor = _emberParticles.colorOverLifetime;
+			emberColor.enabled = true;
+			emberColor.color = SlicklineParticles.FadeGradient(
+				new Color(1f, 0.85f, 0.4f), new Color(1f, 0.35f, 0.1f), 1f, 0.7f);
 		}
 
 		private void UpdateVisuals()
@@ -364,20 +415,71 @@ namespace Slickline
 		private void FireCone(WeaponMode mode)
 		{
 			Vector2 origin = transform.position;
+			int burnedThisTick = 0;
 
 			if (mode.BurnsOil && OilField.Instance != null)
 			{
 				// Deliberately shorter and narrower than the damage cone: the flame protects the
 				// ground the Hunter is standing on, it does not clear a lane from across the room.
-				OilCellsBurned += OilField.Instance.RemoveOilInCone(origin, AimDirection,
+				burnedThisTick = OilField.Instance.RemoveOilInCone(origin, AimDirection,
 					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01);
+				OilCellsBurned += burnedThisTick;
 			}
 
 			DamagePlayersInCone(origin, mode);
 			_coneVisibleUntil = Time.time + mode.TimeBetweenUses * 1.6f;
 
+			EmitFlame(mode);
+			EmitBurnEmbers(origin, mode, burnedThisTick);
 			SpawnMuzzleFlash(origin, mode, 0.5f);
 			ArenaCamera.Shake(0.045f, 0.09f);
+		}
+
+		/// <summary>One tick's worth of fire puffs, sized to the current mode's reach.</summary>
+		private void EmitFlame(WeaponMode mode)
+		{
+			if (_flameParticles == null)
+			{
+				return;
+			}
+
+			// Speed x lifetime ~ range: the puffs die out right around the cone's tip, so the
+			// particle stream and the damage code agree about how far the weapon reaches.
+			float averageLifetime = 0.34f;
+			ParticleSystem.MainModule main = _flameParticles.main;
+			float speed = mode.Range / averageLifetime;
+			main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.75f, speed * 1.1f);
+
+			ParticleSystem.ShapeModule shape = _flameParticles.shape;
+			shape.angle = mode.HalfAngle * 0.8f;
+
+			_flameParticles.Emit(6);
+		}
+
+		/// <summary>
+		/// Sparks where oil is actually burning away, scaled by how much this tick destroyed.
+		/// Doubles as a gameplay readout: embers mean the flame is really clearing ground, no
+		/// embers over dry floor means ammo wasted.
+		/// </summary>
+		private void EmitBurnEmbers(Vector2 origin, WeaponMode mode, int cellsBurned)
+		{
+			if (_emberParticles == null || cellsBurned <= 0)
+			{
+				return;
+			}
+
+			float burnRange = mode.Range * mode.BurnRange01;
+			float burnHalfAngle = mode.HalfAngle * mode.BurnAngle01;
+			int count = Mathf.Min(6, 1 + cellsBurned / 3);
+
+			ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+			for (int i = 0; i < count; i++)
+			{
+				Vector2 direction = Rotate(AimDirection, Random.Range(-burnHalfAngle, burnHalfAngle));
+				emit.position = origin + direction * (burnRange * Random.Range(0.35f, 1f));
+				emit.velocity = new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(0.4f, 1.6f), 0f);
+				_emberParticles.Emit(emit, 1);
+			}
 		}
 
 		private void FireSpread(WeaponMode mode)
@@ -396,8 +498,29 @@ namespace Slickline
 
 			_coneVisibleUntil = Time.time + 0.08f;
 
+			EmitScatterSparks(origin, mode);
 			SpawnMuzzleFlash(origin, mode, 1.35f);
 			ArenaCamera.Shake(0.32f, 0.22f);
+		}
+
+		/// <summary>Fast, pale muzzle sparks tracing the pellet fan. Reuses the ember system.</summary>
+		private void EmitScatterSparks(Vector2 origin, WeaponMode mode)
+		{
+			if (_emberParticles == null)
+			{
+				return;
+			}
+
+			ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+			for (int i = 0; i < 10; i++)
+			{
+				Vector2 direction = Rotate(AimDirection, Random.Range(-mode.HalfAngle, mode.HalfAngle));
+				emit.position = origin + AimDirection * 0.5f;
+				emit.velocity = direction * Random.Range(7f, 14f);
+				emit.startLifetime = Random.Range(0.08f, 0.2f);
+				emit.startColor = new Color(1f, 0.95f, 0.7f, 1f);
+				_emberParticles.Emit(emit, 1);
+			}
 		}
 
 		/// <summary>
@@ -519,6 +642,8 @@ namespace Slickline
 			{
 				float damage = mode.Damage * FalloffMultiplier(mode, closestDistance);
 				closest.Health.Damage(damage, gameObject, 0.05f, 0f, direction);
+				// Several pellets landing on one frame extend a single freeze, never stack one.
+				HitStop.Do(0.035f);
 			}
 		}
 

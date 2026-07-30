@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering.PostProcessing;
 using UnityEngine.SceneManagement;
 
 namespace Slickline.EditorTools
@@ -96,11 +97,81 @@ namespace Slickline.EditorTools
 			camera.orthographicSize = 14f;
 			camera.clearFlags = CameraClearFlags.SolidColor;
 			camera.backgroundColor = new Color(0.05f, 0.06f, 0.08f);
+			// HDR so bloom has real highlights to work with (flash colours and sheen go above 1).
+			camera.allowHDR = true;
 
 			ArenaCamera arenaCamera = cameraObject.AddComponent<ArenaCamera>();
 			arenaCamera.MinimumSize = 10f;
 			arenaCamera.MaximumSize = 18f;
 			arenaCamera.ArenaSize = new Vector2(ArenaHalfSize * 2f, ArenaHalfSize * 2f);
+
+			BuildPostProcessing(cameraObject);
+		}
+
+		/// <summary>
+		/// Post-processing (PPv2, not URP: the project stays on the built-in pipeline, so nothing
+		/// in the TopDown Engine's materials needs migrating). Bloom pulls the glow out of the
+		/// fire, beacons and hit flashes; the vignette and grade tie the flat procedural colours
+		/// together. The profile is created as an asset here so it ships in the build, and it is
+		/// deleted and regenerated on every scene rebuild - same policy as the scene itself.
+		/// </summary>
+		private static void BuildPostProcessing(GameObject cameraObject)
+		{
+			const string profilePath = "Assets/Slickline/PostFX/SlicklinePostFX.asset";
+			const string resourcesPath =
+				"Packages/com.unity.postprocessing/PostProcessing/PostProcessResources.asset";
+
+			System.IO.Directory.CreateDirectory("Assets/Slickline/PostFX");
+			AssetDatabase.DeleteAsset(profilePath);
+
+			PostProcessProfile profile = ScriptableObject.CreateInstance<PostProcessProfile>();
+			AssetDatabase.CreateAsset(profile, profilePath);
+
+			Bloom bloom = profile.AddSettings<Bloom>();
+			bloom.enabled.Override(true);
+			// Threshold below 1: the scene is LDR-authored, so "bright" means the white flame
+			// core, the mint activation ring, hit flashes - not everything.
+			bloom.threshold.Override(0.75f);
+			bloom.intensity.Override(2.4f);
+			bloom.softKnee.Override(0.6f);
+			bloom.diffusion.Override(8f);
+			AssetDatabase.AddObjectToAsset(bloom, profile);
+
+			Vignette vignette = profile.AddSettings<Vignette>();
+			vignette.enabled.Override(true);
+			vignette.intensity.Override(0.28f);
+			vignette.smoothness.Override(0.45f);
+			AssetDatabase.AddObjectToAsset(vignette, profile);
+
+			ColorGrading grading = profile.AddSettings<ColorGrading>();
+			grading.enabled.Override(true);
+			grading.gradingMode.Override(GradingMode.HighDefinitionRange);
+			grading.tonemapper.Override(Tonemapper.Neutral);
+			grading.postExposure.Override(0.2f);
+			grading.saturation.Override(8f);
+			grading.contrast.Override(10f);
+			AssetDatabase.AddObjectToAsset(grading, profile);
+
+			AssetDatabase.SaveAssets();
+			AssetDatabase.ImportAsset(profilePath);
+
+			int postFXLayer = LayerMask.NameToLayer("PostFX");
+
+			GameObject volumeObject = new GameObject("PostFXVolume");
+			volumeObject.transform.SetParent(cameraObject.transform, false);
+			volumeObject.layer = postFXLayer;
+			PostProcessVolume volume = volumeObject.AddComponent<PostProcessVolume>();
+			volume.isGlobal = true;
+			volume.sharedProfile = profile;
+
+			PostProcessLayer layer = cameraObject.AddComponent<PostProcessLayer>();
+			layer.volumeTrigger = cameraObject.transform;
+			layer.volumeLayer = 1 << postFXLayer;
+			// FXAA smooths the procedural sprite edges for free.
+			layer.antialiasingMode = PostProcessLayer.Antialiasing.FastApproximateAntialiasing;
+			// Init assigns the serialized resources reference the layer needs at runtime;
+			// without it the component works in the editor and renders nothing in a build.
+			layer.Init(AssetDatabase.LoadAssetAtPath<PostProcessResources>(resourcesPath));
 		}
 
 		private static void BuildManagers()
@@ -205,6 +276,12 @@ namespace Slickline.EditorTools
 			BoxCollider2D collider = wall.AddComponent<BoxCollider2D>();
 			collider.size = Vector2.one;
 
+			// Grounds the wall visually; without it walls float on the floor like tape.
+			DropShadow shadow = wall.AddComponent<DropShadow>();
+			shadow.WorldOffset = new Vector2(0.22f, -0.26f);
+			shadow.Alpha = 0.4f;
+			shadow.SortingOrder = 0;
+
 			// A lighter inset strip so walls read as solid objects rather than flat rectangles.
 			GameObject cap = new GameObject("Cap");
 			cap.transform.SetParent(wall.transform, false);
@@ -300,6 +377,13 @@ namespace Slickline.EditorTools
 			discShape.Color = new Color(color.r, color.g, color.b, 0.95f);
 			discShape.SortingOrder = 9;
 
+			// Soft blob under the role disc, so the character sits on the ground instead of on it.
+			DropShadow characterShadow = baseDisc.AddComponent<DropShadow>();
+			characterShadow.WorldOffset = new Vector2(0.14f, -0.18f);
+			characterShadow.Alpha = 0.4f;
+			characterShadow.Scale = 1.02f;
+			characterShadow.SortingOrder = 0;
+
 			// --- engine stack ---------------------------------------------------------------
 			characterObject.AddComponent<TopDownController2D>();
 
@@ -335,6 +419,8 @@ namespace Slickline.EditorTools
 			player.RoleColor = color;
 
 			characterObject.AddComponent<SlowEffect>();
+			// White flash on damage, scaled to the size of the hit (see HitFlash).
+			characterObject.AddComponent<HitFlash>();
 
 			if (isHunter)
 			{

@@ -131,6 +131,7 @@ namespace Slickline
 		private Color32[] _pixels;
 		private Texture2D _texture;
 		private SpriteRenderer _renderer;
+		private Material _material;
 		private bool _pixelsDirty;
 		private Vector2 _origin; // bottom-left corner of the grid, in world space
 		private float _nextCreepTime;
@@ -296,7 +297,9 @@ namespace Slickline
 			_texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
 			{
 				name = "OilFieldTexture",
-				filterMode = FilterMode.Point,
+				// Bilinear, not Point: the oil shader thresholds the blurred alpha to get smooth
+				// blob edges out of the cell grid. Point filtering would hand it stair-steps.
+				filterMode = FilterMode.Bilinear,
 				wrapMode = TextureWrapMode.Clamp,
 				hideFlags = HideFlags.DontSave
 			};
@@ -317,6 +320,29 @@ namespace Slickline
 
 			_renderer.sprite = sprite;
 			_renderer.sortingOrder = SortingOrder;
+			ApplyOilMaterial();
+		}
+
+		/// <summary>
+		/// Swaps the default sprite material for the oil shader (smooth thresholded edges, noise
+		/// wobble, sheen; see the shader header for how the five cell states ride on alpha).
+		/// Loaded from Resources by name; a missing shader falls back to the plain sprite
+		/// material, so the game degrades to the old blocky look instead of breaking.
+		/// </summary>
+		private void ApplyOilMaterial()
+		{
+			Shader shader = Resources.Load<Shader>("Slickline_OilField");
+			if (shader == null)
+			{
+				return;
+			}
+
+			if (_material == null || _material.shader != shader)
+			{
+				_material = new Material(shader) { hideFlags = HideFlags.DontSave };
+			}
+
+			_renderer.sharedMaterial = _material;
 		}
 
 		#endregion

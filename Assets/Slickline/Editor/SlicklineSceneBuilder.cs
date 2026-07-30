@@ -384,21 +384,27 @@ namespace Slickline.EditorTools
 
 			Camera camera = cameraObject.AddComponent<Camera>();
 			camera.orthographic = true;
-			camera.orthographicSize = 14f;
+			camera.orthographicSize = 14f * MapScale;
 			camera.clearFlags = CameraClearFlags.SolidColor;
 			// Near-black: everything past the fence and the shell is night.
 			camera.backgroundColor = new Color(0.03f, 0.035f, 0.055f);
 
 			ArenaCamera arenaCamera = cameraObject.AddComponent<ArenaCamera>();
-			arenaCamera.MinimumSize = 10f;
-			// Scales with the map: at the old cap two players at opposite ends of the bigger depot
-			// would both leave the frame, and the camera's job is to always contain them.
+			// Every framing distance scales with the map. MaximumSize already did; the floor and the
+			// solo view did not, and that half-applied scale was the whole reason the depot did not
+			// read. The players are close together most of the time, so the camera sat on
+			// MinimumSize - a 20-unit-tall window onto an 88-unit map. Rooms, floor plates and lamp
+			// pools were all off-screen, and the zone labels, which *are* scaled with the map,
+			// looked like a debug overlay at 40% of frame height instead of 11%.
+			arenaCamera.MinimumSize = 10f * MapScale;
+			// At the old cap two players at opposite ends of the bigger depot would both leave the
+			// frame, and the camera's job is to always contain them.
 			arenaCamera.MaximumSize = 18f * MapScale;
 			// The depot is wider than it is tall, unlike the old square arena.
 			arenaCamera.ArenaSize = S(new Vector2(45f, 33f));
 			// Solo-vs-bot view. Set explicitly rather than left on the script default, which sits
 			// below this arena's MinimumSize and would silently clamp.
-			arenaCamera.FocusSize = 11f;
+			arenaCamera.FocusSize = 11f * MapScale;
 
 			// Route this camera through the 2D renderer so Light2D works. The default renderer
 			// stays the 3D one, so nothing else in the project changes behaviour.

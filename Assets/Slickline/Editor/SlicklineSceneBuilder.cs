@@ -410,7 +410,10 @@ namespace Slickline.EditorTools
 			// pools were all off-screen, and the zone labels, which *are* scaled with the map,
 			// looked like a debug overlay at 40% of frame height instead of 11%.
 			arenaCamera.TiltDegrees = ArenaTilt.DefaultDegrees;
-			arenaCamera.FieldOfView = 34f;
+			// 15 rather than the 34 the tilt shipped with: the capture comparison (34 / 15 / ortho)
+			// showed the wide lens smearing the lamp pools across the floor, and the narrow lens
+			// keeps most of the ortho lighting while preserving the tilt and the wall faces.
+			arenaCamera.FieldOfView = 15f;
 			// Ground half-heights, tuned against the depot_big_gameplay reference framing rather than
 			// derived from MapScale. The pure scale (10 * MapScale) plus the tilt compensation came
 			// out at 26, a 52-unit-tall view, and the characters were specks in it.

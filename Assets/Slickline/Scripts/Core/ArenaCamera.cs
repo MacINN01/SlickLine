@@ -29,7 +29,7 @@ namespace Slickline
 		[Range(0f, 65f)] public float TiltDegrees = ArenaTilt.DefaultDegrees;
 
 		[Tooltip("Vertical field of view. Narrow keeps the perspective gentle; wide exaggerates the depth and bows the arena edges.")]
-		[Range(12f, 70f)] public float FieldOfView = 34f;
+		[Range(12f, 70f)] public float FieldOfView = 15f;
 
 		[Tooltip("Orthographic lens instead of perspective. The old flat look when combined with TiltDegrees 0; exists so capture builds can compare lenses without a rebuild.")]
 		public bool Orthographic;

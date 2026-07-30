@@ -4,6 +4,17 @@ Local two-player top-down demo built on the **TopDown Engine v5.0**, Unity **600
 One Hunter versus one Slick in a 40 × 40 arena: the Slick paints oil and moves fast on it, the
 Hunter burns the oil away and channels three beacons.
 
+## Look
+
+The arena is viewed through a **tilted perspective camera** (40 degrees off vertical), so walls,
+crates and characters have height. Gameplay is unaffected: every collider stays in the Z=0 plane and
+a raised block is only moved along -Z, which 2D physics ignores. Characters hang off a `Billboard`
+pivot so they stand up facing the camera.
+
+`ArenaCamera.TiltDegrees` is the one dial - set it to 0 for a flat top-down view. Note the tradeoff
+recorded in `KNOWN-ISSUES.md`: the perspective camera flattens the URP 2D lighting.
+
+
 ## Open it
 
 1. Unity Hub → Add → select this folder. Unity **6000.5.5f1** (other Unity 6 patches are fine).

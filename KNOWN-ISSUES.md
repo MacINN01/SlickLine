@@ -64,6 +64,21 @@ Honest list. Nothing here is a surprise waiting at handoff.
 
 ## Behaviour worth knowing
 
+- **The tilted perspective camera flattens the 2D lighting, and this is shipped that way.** URP's 2D
+  renderer is built around an orthographic camera: `Light2D` renders its light textures against the
+  camera's orthographic bounds, so under perspective the point lamps stop pooling and smear thinly
+  across the frame. The floor reads as a flat mid-grey instead of near-black with islands of warm
+  light, which is the opposite of what the `0.20` ambient in `SlicklineSceneBuilder` was tuned for.
+  Unity logs no warning; this was found by building both projections and comparing captures.
+  The tilt was wanted more than the mood, so it ships. Three ways back if that flips:
+  set `ArenaCamera.TiltDegrees` to 0 for the old flat view, narrow `FieldOfView` toward 15 to trade
+  convergence for less projection error, or make the camera orthographic again and buy the depth
+  read from taller walls and stronger face shading instead.
+- **Wall faces sample light from their base, not their height.** A standing face is a sprite rotated
+  out of the Z=0 plane, and 2D lights are evaluated in the plane, so the whole face takes the light
+  of the ground line it stands on. It reads acceptably - like a wall lit from the floor - but it is
+  not correct shading and it will look wrong if a lamp is ever placed very close to a wall.
+
 - **The flamethrower still burns oil through walls, but far less of it.** Damage respects line of
   sight (raycast against the Obstacles layer); oil removal still does not — the cone clears cells by
   geometry alone. Two changes reduced the impact: cells inside a wall are baked `Blocked` at

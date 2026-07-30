@@ -140,4 +140,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Slickline/Scenes/Arena.unity
     guid: 70595cd4219cc594ba18dc17f16d7730
+  - enabled: 1
+    path: Assets/Slickline/Scenes/Arena3D.unity
+    guid: 5371c25e6840e14478b9717481d0b2b2
   m_configObjects: {}

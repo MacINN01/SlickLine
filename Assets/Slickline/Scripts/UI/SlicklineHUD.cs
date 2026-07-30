@@ -5,18 +5,30 @@ using UnityEngine.UI;
 namespace Slickline
 {
 	/// <summary>
-	/// The whole in-game HUD, built in code on Awake: one panel per player (name, health, ammo or
-	/// oil tank, ability cooldowns), a beacon counter, and a performance readout.
+	/// The whole in-game HUD, built in code on Awake: one floating cluster per player (name,
+	/// framed health bar, framed ammo/oil bar, ability cells), beacon pips and the round clock
+	/// top-centre, and a dim performance readout top-right.
 	///
 	/// Built in code rather than authored as a prefab so the layout lives in version control as
 	/// something a reviewer can read and diff. It uses uGUI Text with Unity's built-in font instead
 	/// of TextMeshPro: TMP needs its Essential Resources imported into the project before any text
-	/// renders, which is a silent failure waiting to happen on a fresh clone. For counters and
-	/// labels the two are interchangeable.
+	/// renders, which is a silent failure waiting to happen on a fresh clone. Every label carries
+	/// an Outline so it stays readable over the arena's lit floors.
 	///
-	/// The performance readout (FPS + live oil cell count) is deliberately always visible: the
-	/// brief's oil acceptance criterion is a performance claim, and this makes it checkable at a
-	/// glance instead of requiring the profiler.
+	/// The bars use the PostApocalypse pack's HP and Hunger frames, which are drawn with a
+	/// transparent track window: the fill is a plain quad placed *behind* the frame, sized to the
+	/// window, so the frame's own pixels mask its edges. The frames are drawn at an integer
+	/// multiple of their native size because they are not 9-sliced and any other scale smears the
+	/// pixel art. All sprites are optional - a missing one falls back to SlicklineShapes so a fresh
+	/// clone without the art pack still gets a working HUD.
+	///
+	/// Everything sits under a safe-area rect so the layout survives a phone notch untouched: the
+	/// contract wants this demo portable to mobile, and retrofitting safe-area handling later means
+	/// re-anchoring every element.
+	///
+	/// The performance readout (FPS + live oil cell count) stays because the brief's oil acceptance
+	/// criterion is a performance claim; it is small and dim because the player is not its
+	/// audience, and F3 hides it for clean captures.
 	/// </summary>
 	public class SlicklineHUD : MonoBehaviour
 	{
@@ -24,36 +36,81 @@ namespace Slickline
 		public Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
 
 		[Header("Warnings")]
-		[Tooltip("Tank level below which the Slick's bar turns red and pulses.")]
+		[Tooltip("Tank level below which the Slick's bar turns red and the status pulses.")]
 		[Range(0f, 1f)] public float LowTankWarning01 = 0.2f;
+
+		[Header("Art")]
+		[Tooltip("PostApocalypse HP bar frame (55x12, transparent track window). Null falls back to a plain quad.")]
+		public Sprite HealthFrameSprite;
+
+		[Tooltip("PostApocalypse Hunger bar frame (50x13), reused as the ammo/oil tank bar.")]
+		public Sprite TankFrameSprite;
+
+		[Tooltip("PostApocalypse inventory cell, 9-sliced by the art importer. One per ability.")]
+		public Sprite CellSprite;
+
+		[Tooltip("Toggles the FPS / oil-cell readout. It defaults on because the oil budget is an acceptance criterion.")]
+		public KeyCode PerformanceToggleKey = KeyCode.F3;
+
+		// The HP frame is 55x12 with its track window at x 13..53, y 4..8 (from the top). The fill
+		// quad behind it uses those as normalized anchors so the window and the fill agree at any
+		// scale. Measured off the source pixels; see the pixel maps in the rework notes.
+		// Inset half to one source pixel from the measured window so the fill never kisses the
+		// frame's bevel: the canvas scaler lands on non-integer pixel scales, and a fill flush
+		// with the window edge bleeds onto the border at most view sizes.
+		private const float HealthFrameScale = 6f;
+		private static readonly Vector2 HealthFrameSize = new Vector2(55f, 12f) * HealthFrameScale;
+		private static readonly Vector2 HealthWindowMin = new Vector2(14f / 55f, 4.5f / 12f);
+		private static readonly Vector2 HealthWindowMax = new Vector2(52.7f / 55f, 7.5f / 12f);
+
+		// Hunger frame: 50x13, window x 12..48, y rows 6..7.
+		private const float TankFrameScale = 6f;
+		private static readonly Vector2 TankFrameSize = new Vector2(50f, 13f) * TankFrameScale;
+		private static readonly Vector2 TankWindowMin = new Vector2(13f / 50f, 5f / 13f);
+		private static readonly Vector2 TankWindowMax = new Vector2(47.7f / 50f, 7f / 13f);
+
+		private const float CellSize = 96f;
+		private const float CellGap = 12f;
 
 		private class PlayerPanel
 		{
 			public SlicklinePlayer Player;
+			public bool LeftSide;
+			public RectTransform Root;
 			public Text NameLabel;
 			public Image HealthFill;
 			public Text HealthLabel;
-			public Text PrimaryLabel;     // ammo (Hunter) or oil tank (Slick)
-			public Image PrimaryFill;
-			public List<AbilityChip> Chips = new List<AbilityChip>();
+			public Text ResourceCaption;  // "FLAMETHROWER  [TAB]" or "OIL TANK"
+			public Image ResourceFill;
+			public Text ResourceLabel;    // "90 / 90" or "85%"
+			public Text StatusLabel;      // one short word, hidden when everything is normal
+			public List<AbilityCell> Cells = new List<AbilityCell>();
 			public HunterWeapon Weapon;
 			public SlickOil Oil;
 			public OilTraction Traction;
+			public SlickRegen Regen;
 		}
 
-		private class AbilityChip
+		private class AbilityCell
 		{
 			public SlicklineAbility Ability;
 			public Image Background;
-			public Image CooldownFill;
-			public Text Label;
+			public Color BackgroundBase;
+			public Image CooldownSweep;
+			public Text NameLabel;
+			public Text CenterLabel;   // cooldown seconds while cooling, otherwise remaining charges
+			public Text HintLabel;     // input hint, bottom of the cell
 		}
 
 		private readonly List<PlayerPanel> _panels = new List<PlayerPanel>();
-		private Text _beaconLabel;
+		private RectTransform _safeArea;
+		private Text _timerLabel;
+		private Text _beaconCaption;
+		private readonly List<Image> _beaconPips = new List<Image>();
 		private Text _performanceLabel;
 		private Font _font;
 		private Canvas _canvas;
+		private Rect _appliedSafeArea = Rect.zero;
 
 		private float _fpsAccumulator;
 		private int _fpsFrames;
@@ -67,12 +124,14 @@ namespace Slickline
 
 		private void Start()
 		{
-			BuildBeaconCounter();
+			BuildTopCenter();
 			BuildPerformanceReadout();
 		}
 
 		private void Update()
 		{
+			ApplySafeArea();
+
 			// Players register themselves in their own Start, and Unity gives no ordering
 			// guarantee between them and this one, so panels are built lazily as players appear
 			// rather than once in Start (which silently dropped the second player's panel).
@@ -80,6 +139,11 @@ namespace Slickline
 			if (round != null && _panels.Count != round.PlayerCount)
 			{
 				RebuildPanels();
+			}
+
+			if (Input.GetKeyDown(PerformanceToggleKey) && _performanceLabel != null)
+			{
+				_performanceLabel.enabled = !_performanceLabel.enabled;
 			}
 
 			UpdatePanels();
@@ -122,9 +186,37 @@ namespace Slickline
 			{
 				gameObject.AddComponent<GraphicRaycaster>();
 			}
+
+			// Everything the HUD draws hangs off this rect, whose anchors track Screen.safeArea.
+			// On desktop it spans the whole canvas and changes nothing.
+			_safeArea = CreateRect("SafeArea", transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+			_safeArea.anchorMin = Vector2.zero;
+			_safeArea.anchorMax = Vector2.one;
+			_safeArea.offsetMin = Vector2.zero;
+			_safeArea.offsetMax = Vector2.zero;
 		}
 
-		private void RebuildPanels()
+		private void ApplySafeArea()
+		{
+			Rect safe = Screen.safeArea;
+			if (safe == _appliedSafeArea || _safeArea == null || Screen.width <= 0 || Screen.height <= 0)
+			{
+				return;
+			}
+			_appliedSafeArea = safe;
+
+			_safeArea.anchorMin = new Vector2(safe.xMin / Screen.width, safe.yMin / Screen.height);
+			_safeArea.anchorMax = new Vector2(safe.xMax / Screen.width, safe.yMax / Screen.height);
+			_safeArea.offsetMin = Vector2.zero;
+			_safeArea.offsetMax = Vector2.zero;
+		}
+
+		/// <summary>
+		/// Throws the panels away and builds them again from what the characters currently carry.
+		/// Called on its own as players register, and by the loadout screen, which changes both the
+		/// weapon list and the ability list after this HUD has already drawn them once.
+		/// </summary>
+		public void RebuildPanels()
 		{
 			RoundManager round = RoundManager.Instance;
 			if (round == null)
@@ -134,9 +226,9 @@ namespace Slickline
 
 			for (int i = 0; i < _panels.Count; i++)
 			{
-				if (_panels[i].NameLabel != null)
+				if (_panels[i].Root != null)
 				{
-					Destroy(_panels[i].NameLabel.transform.parent.gameObject);
+					Destroy(_panels[i].Root.gameObject);
 				}
 			}
 			_panels.Clear();
@@ -154,125 +246,250 @@ namespace Slickline
 			}
 		}
 
+		/// <summary>
+		/// One player's cluster: transparent (no backing panel - the arena stays visible), pinned
+		/// to a bottom corner, all rows laid out bottom-up from the ability cells. The right-hand
+		/// cluster is a proper mirror: bars and text grow leftward from the screen edge.
+		/// </summary>
 		private PlayerPanel BuildPanel(SlicklinePlayer player, bool leftSide)
 		{
 			PlayerPanel panel = new PlayerPanel
 			{
 				Player = player,
+				LeftSide = leftSide,
 				Weapon = player.GetComponent<HunterWeapon>(),
 				Oil = player.GetComponent<SlickOil>(),
-				Traction = player.GetComponent<OilTraction>()
+				Traction = player.GetComponent<OilTraction>(),
+				Regen = player.GetComponent<SlickRegen>()
 			};
 
-			Vector2 anchor = leftSide ? new Vector2(0f, 0f) : new Vector2(1f, 0f);
-			Vector2 pivot = anchor;
+			Vector2 corner = leftSide ? new Vector2(0f, 0f) : new Vector2(1f, 0f);
 			float direction = leftSide ? 1f : -1f;
+			TextAnchor edgeAligned = leftSide ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
 
-			RectTransform root = CreateRect("Panel_" + player.DisplayName, transform, anchor, pivot,
-				new Vector2(direction * 40f, 40f), new Vector2(520f, 210f));
+			panel.Root = CreateRect("Panel_" + player.DisplayName, _safeArea, corner, corner,
+				new Vector2(direction * 28f, 24f), new Vector2(560f, 360f));
 
-			Image background = root.gameObject.AddComponent<Image>();
-			background.sprite = SlicklineShapes.Square();
-			background.color = new Color(0f, 0f, 0f, 0.45f);
+			// Rows, bottom-up. x is measured from the screen-edge side of the cluster.
+			const float cellsY = 0f;
+			const float statusY = CellSize + 10f;
+			const float tankY = statusY + 36f;
+			float captionY = tankY + TankFrameSize.y - 4f;
+			float healthY = captionY + 26f;
+			float nameY = healthY + HealthFrameSize.y + 2f;
 
-			// Role name
-			panel.NameLabel = CreateText(root, player.DisplayName.ToUpperInvariant(),
-				new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -14f),
-				new Vector2(320f, 40f), 32, TextAnchor.UpperLeft, player.RoleColor);
+			// Role name.
+			panel.NameLabel = CreateText(panel.Root, player.DisplayName.ToUpperInvariant(), corner, corner,
+				new Vector2(direction * 4f, nameY), new Vector2(320f, 36f), 30, edgeAligned, player.RoleColor);
 
-			// Health bar
-			RectTransform healthBackground = CreateRect("HealthBackground", root,
-				new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -62f), new Vector2(480f, 34f));
-			Image healthBackgroundImage = healthBackground.gameObject.AddComponent<Image>();
-			healthBackgroundImage.sprite = SlicklineShapes.Square();
-			healthBackgroundImage.color = new Color(1f, 1f, 1f, 0.12f);
+			// Health bar: fill quad first (behind), frame on top, number beside.
+			panel.HealthFill = BuildFramedBar(panel.Root, "Health", corner, direction,
+				new Vector2(direction * 0f, healthY), HealthFrameSize, HealthFrameSprite,
+				HealthWindowMin, HealthWindowMax, leftSide, player.RoleColor);
 
-			RectTransform healthFill = CreateRect("HealthFill", healthBackground,
-				new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(480f, 34f));
-			healthFill.anchorMax = new Vector2(0f, 1f);
-			healthFill.sizeDelta = new Vector2(480f, 0f);
-			panel.HealthFill = healthFill.gameObject.AddComponent<Image>();
-			panel.HealthFill.sprite = SlicklineShapes.Square();
-			panel.HealthFill.color = player.RoleColor;
-			panel.HealthFill.type = Image.Type.Filled;
-			panel.HealthFill.fillMethod = Image.FillMethod.Horizontal;
+			panel.HealthLabel = CreateText(panel.Root, "100", corner, corner,
+				new Vector2(direction * (HealthFrameSize.x + 14f), healthY + 14f),
+				new Vector2(150f, 40f), 30, edgeAligned, Color.white);
 
-			panel.HealthLabel = CreateText(healthBackground, "100", new Vector2(1f, 0.5f),
-				new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(160f, 30f), 24,
-				TextAnchor.MiddleRight, Color.white);
+			// Resource caption + bar. Ammo for the Hunter, oil tank for the Slick.
+			panel.ResourceCaption = CreateText(panel.Root, "", corner, corner,
+				new Vector2(direction * 4f, captionY), new Vector2(360f, 24f), 20, edgeAligned,
+				new Color(1f, 1f, 1f, 0.75f));
 
-			// Primary resource: ammo for the Hunter, oil tank for the Slick.
-			RectTransform resourceBackground = CreateRect("ResourceBackground", root,
-				new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20f, -104f), new Vector2(480f, 26f));
-			Image resourceBackgroundImage = resourceBackground.gameObject.AddComponent<Image>();
-			resourceBackgroundImage.sprite = SlicklineShapes.Square();
-			resourceBackgroundImage.color = new Color(1f, 1f, 1f, 0.12f);
+			panel.ResourceFill = BuildFramedBar(panel.Root, "Resource", corner, direction,
+				new Vector2(direction * 0f, tankY), TankFrameSize, TankFrameSprite,
+				TankWindowMin, TankWindowMax, leftSide, new Color(1f, 0.85f, 0.4f, 0.95f));
 
-			RectTransform resourceFill = CreateRect("ResourceFill", resourceBackground,
-				new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(480f, 26f));
-			resourceFill.anchorMax = new Vector2(0f, 1f);
-			resourceFill.sizeDelta = new Vector2(480f, 0f);
-			panel.PrimaryFill = resourceFill.gameObject.AddComponent<Image>();
-			panel.PrimaryFill.sprite = SlicklineShapes.Square();
-			panel.PrimaryFill.color = new Color(1f, 0.85f, 0.4f, 0.9f);
-			panel.PrimaryFill.type = Image.Type.Filled;
-			panel.PrimaryFill.fillMethod = Image.FillMethod.Horizontal;
+			panel.ResourceLabel = CreateText(panel.Root, "", corner, corner,
+				new Vector2(direction * (TankFrameSize.x + 14f), tankY + 18f),
+				new Vector2(180f, 36f), 26, edgeAligned, Color.white);
 
-			panel.PrimaryLabel = CreateText(resourceBackground, "", new Vector2(0f, 0.5f),
-				new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(460f, 24f), 20,
-				TextAnchor.MiddleLeft, Color.white);
+			// Status: one short word, coloured, only there when something needs the player's eyes.
+			panel.StatusLabel = CreateText(panel.Root, "", corner, corner,
+				new Vector2(direction * 4f, statusY), new Vector2(420f, 32f), 26, edgeAligned, Color.white);
 
-			// Ability chips, one per SlicklineAbility on the character.
+			// Ability cells, one per *enabled* SlicklineAbility on the character.
+			//
+			// The enabled check is what makes the loadout screen work: the gadget the player didn't
+			// pick stays on the character and is switched off rather than removed, because the
+			// engine's cached ability list cannot survive a destroyed entry. A disabled ability is
+			// one the player cannot use, so it has no business holding a slot on the bar.
 			SlicklineAbility[] abilities = player.GetComponents<SlicklineAbility>();
+			int slot = 0;
 			for (int i = 0; i < abilities.Length; i++)
 			{
-				panel.Chips.Add(BuildChip(root, abilities[i], i));
+				if (abilities[i] == null || !abilities[i].enabled)
+				{
+					continue;
+				}
+				panel.Cells.Add(BuildCell(panel.Root, abilities[i], corner, direction, slot++, cellsY));
 			}
 
 			return panel;
 		}
 
-		private AbilityChip BuildChip(RectTransform parent, SlicklineAbility ability, int index)
+		/// <summary>
+		/// A pack-framed bar: a filled quad sized to the frame's transparent track window, drawn
+		/// behind the frame so the frame masks it. Without the frame sprite it degrades to the old
+		/// look - a dim track quad with the fill on top.
+		/// </summary>
+		private Image BuildFramedBar(RectTransform parent, string name, Vector2 corner, float direction,
+			Vector2 position, Vector2 size, Sprite frameSprite, Vector2 windowMin, Vector2 windowMax,
+			bool leftSide, Color fillColor)
 		{
-			RectTransform chipRoot = CreateRect("Chip_" + ability.AbilityLabel, parent,
-				new Vector2(0f, 0f), new Vector2(0f, 0f),
-				new Vector2(20f + index * 170f, 16f), new Vector2(158f, 56f));
+			RectTransform barRoot = CreateRect(name, parent, corner, corner, position, size);
 
-			AbilityChip chip = new AbilityChip { Ability = ability };
+			// The pack frames put their icon (heart / fork) on the sprite's left end. On the
+			// mirrored cluster the frame is flipped so the icon hugs the screen edge, and the
+			// window anchors flip with it.
+			bool flip = !leftSide;
+			Vector2 min = flip ? new Vector2(1f - windowMax.x, windowMin.y) : windowMin;
+			Vector2 max = flip ? new Vector2(1f - windowMin.x, windowMax.y) : windowMax;
 
-			chip.Background = chipRoot.gameObject.AddComponent<Image>();
-			chip.Background.sprite = SlicklineShapes.Square();
-			chip.Background.color = new Color(1f, 1f, 1f, 0.14f);
+			RectTransform fillRect = CreateRect("Fill", barRoot, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+			fillRect.anchorMin = min;
+			fillRect.anchorMax = max;
+			fillRect.offsetMin = Vector2.zero;
+			fillRect.offsetMax = Vector2.zero;
+			Image fill = fillRect.gameObject.AddComponent<Image>();
+			fill.sprite = SlicklineShapes.Square();
+			fill.color = fillColor;
+			fill.type = Image.Type.Filled;
+			fill.fillMethod = Image.FillMethod.Horizontal;
+			// The mirrored bar drains toward the screen edge, same as the left one.
+			fill.fillOrigin = flip ? (int)Image.OriginHorizontal.Right : (int)Image.OriginHorizontal.Left;
 
-			RectTransform fill = CreateRect("Cooldown", chipRoot, Vector2.zero, Vector2.zero,
-				Vector2.zero, new Vector2(158f, 56f));
-			fill.anchorMax = Vector2.one;
-			fill.sizeDelta = Vector2.zero;
-			chip.CooldownFill = fill.gameObject.AddComponent<Image>();
-			chip.CooldownFill.sprite = SlicklineShapes.Square();
-			chip.CooldownFill.color = new Color(1f, 1f, 1f, 0.35f);
-			chip.CooldownFill.type = Image.Type.Filled;
-			chip.CooldownFill.fillMethod = Image.FillMethod.Horizontal;
+			RectTransform frameRect = CreateRect("Frame", barRoot, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+			frameRect.anchorMin = Vector2.zero;
+			frameRect.anchorMax = Vector2.one;
+			frameRect.offsetMin = Vector2.zero;
+			frameRect.offsetMax = Vector2.zero;
+			Image frame = frameRect.gameObject.AddComponent<Image>();
+			if (frameSprite != null)
+			{
+				frame.sprite = frameSprite;
+				if (flip)
+				{
+					// Mirror around the centre, not the default (0,0) pivot - flipping around a
+					// corner pivot teleports the frame one full width to the side.
+					frameRect.pivot = new Vector2(0.5f, 0.5f);
+					frameRect.localScale = new Vector3(-1f, 1f, 1f);
+				}
+			}
+			else
+			{
+				// Fallback: no art pack. The frame becomes a dim track behind the fill.
+				frame.sprite = SlicklineShapes.Square();
+				frame.color = new Color(1f, 1f, 1f, 0.12f);
+				frameRect.SetAsFirstSibling();
+			}
 
-			chip.Label = CreateText(chipRoot, ability.AbilityLabel, new Vector2(0.5f, 0.5f),
-				new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(154f, 52f), 20,
-				TextAnchor.MiddleCenter, Color.white);
-
-			return chip;
+			return fill;
 		}
 
-		private void BuildBeaconCounter()
+		private AbilityCell BuildCell(RectTransform parent, SlicklineAbility ability, Vector2 corner,
+			float direction, int index, float y)
 		{
-			_beaconLabel = CreateText((RectTransform)transform, "BEACONS 0 / 3",
-				new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f),
-				new Vector2(600f, 48f), 34, TextAnchor.UpperCenter, Color.white);
+			RectTransform cellRoot = CreateRect("Cell_" + ability.AbilityLabel, parent, corner, corner,
+				new Vector2(direction * index * (CellSize + CellGap), y), new Vector2(CellSize, CellSize));
+
+			AbilityCell cell = new AbilityCell { Ability = ability };
+
+			cell.Background = cellRoot.gameObject.AddComponent<Image>();
+			if (CellSprite != null)
+			{
+				cell.Background.sprite = CellSprite;
+				cell.Background.type = Image.Type.Sliced;
+				cell.BackgroundBase = Color.white;
+			}
+			else
+			{
+				cell.Background.sprite = SlicklineShapes.Square();
+				cell.BackgroundBase = new Color(0f, 0f, 0f, 0.55f);
+			}
+			cell.Background.color = cell.BackgroundBase;
+
+			// The cooldown is a dark radial sweep that unwinds clockwise as the ability comes
+			// back, so "how much longer" is a glance at a shrinking pie rather than reading text.
+			RectTransform sweepRect = CreateRect("Cooldown", cellRoot, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+			sweepRect.anchorMin = new Vector2(0.06f, 0.06f);
+			sweepRect.anchorMax = new Vector2(0.94f, 0.94f);
+			sweepRect.offsetMin = Vector2.zero;
+			sweepRect.offsetMax = Vector2.zero;
+			cell.CooldownSweep = sweepRect.gameObject.AddComponent<Image>();
+			cell.CooldownSweep.sprite = SlicklineShapes.Square();
+			cell.CooldownSweep.color = new Color(0f, 0f, 0f, 0.62f);
+			cell.CooldownSweep.type = Image.Type.Filled;
+			cell.CooldownSweep.fillMethod = Image.FillMethod.Radial360;
+			cell.CooldownSweep.fillOrigin = (int)Image.Origin360.Top;
+			cell.CooldownSweep.fillClockwise = false;
+
+			cell.NameLabel = CreateText(cellRoot, ability.AbilityLabel, new Vector2(0.5f, 1f),
+				new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(CellSize - 8f, 22f), 17,
+				TextAnchor.UpperCenter, Color.white);
+
+			cell.CenterLabel = CreateText(cellRoot, "", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+				new Vector2(0f, -2f), new Vector2(CellSize, 34f), 28, TextAnchor.MiddleCenter, Color.white);
+
+			cell.HintLabel = CreateText(cellRoot, ability.InputHint, new Vector2(0.5f, 0f),
+				new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(CellSize - 8f, 20f), 15,
+				TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.85f));
+
+			return cell;
+		}
+
+		private void BuildTopCenter()
+		{
+			// The round clock is the shared score - the Hunter's deadline and the Slick's win
+			// condition are the same number - so it gets the loudest slot on the screen.
+			_timerLabel = CreateText(_safeArea, "3:00", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+				new Vector2(0f, -18f), new Vector2(400f, 64f), 54, TextAnchor.UpperCenter, Color.white);
+
+			_beaconCaption = CreateText(_safeArea, "BEACONS", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+				new Vector2(0f, -86f), new Vector2(300f, 22f), 16, TextAnchor.UpperCenter,
+				new Color(1f, 1f, 1f, 0.55f));
+
+			// Pips are created lazily in UpdateBeacons once the RoundManager knows its beacon
+			// count; the scene builder wires beacons after the HUD exists.
 		}
 
 		private void BuildPerformanceReadout()
 		{
-			_performanceLabel = CreateText((RectTransform)transform, "",
-				new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -24f),
-				new Vector2(420f, 60f), 22, TextAnchor.UpperRight, new Color(1f, 1f, 1f, 0.65f));
+			_performanceLabel = CreateText(_safeArea, "", new Vector2(1f, 1f), new Vector2(1f, 1f),
+				new Vector2(-20f, -16f), new Vector2(420f, 52f), 16, TextAnchor.UpperRight,
+				new Color(1f, 1f, 1f, 0.45f));
+		}
+
+		private void EnsureBeaconPips(int total)
+		{
+			if (_beaconPips.Count == total)
+			{
+				return;
+			}
+
+			for (int i = 0; i < _beaconPips.Count; i++)
+			{
+				if (_beaconPips[i] != null)
+				{
+					Destroy(_beaconPips[i].gameObject);
+				}
+			}
+			_beaconPips.Clear();
+
+			const float pipSize = 26f;
+			const float pipGap = 14f;
+			float rowWidth = total * pipSize + (total - 1) * pipGap;
+
+			for (int i = 0; i < total; i++)
+			{
+				float x = -rowWidth * 0.5f + pipSize * 0.5f + i * (pipSize + pipGap);
+				RectTransform pip = CreateRect("BeaconPip" + i, _safeArea, new Vector2(0.5f, 1f),
+					new Vector2(0.5f, 0.5f), new Vector2(x, -122f), new Vector2(pipSize, pipSize));
+				Image image = pip.gameObject.AddComponent<Image>();
+				image.sprite = SlicklineShapes.Ring(64, 0.18f);
+				image.color = new Color(1f, 1f, 1f, 0.45f);
+				_beaconPips.Add(image);
+			}
 		}
 
 		#endregion
@@ -290,130 +507,232 @@ namespace Slickline
 					continue;
 				}
 
+				string status = "";
+				Color statusColor = Color.white;
+
 				// Health
 				if (player.Health != null)
 				{
 					float maximum = Mathf.Max(1f, player.Health.MaximumHealth);
 					float current = Mathf.Max(0f, player.Health.CurrentHealth);
 					panel.HealthFill.fillAmount = current / maximum;
-					panel.HealthLabel.text = player.IsAlive
-						? Mathf.CeilToInt(current) + " HP"
-						: "ELIMINATED";
+					panel.HealthLabel.text = player.IsAlive ? Mathf.CeilToInt(current).ToString() : "";
+
+					// The bar breathes green while regen is running, so a Hunter watching the
+					// Slick's panel can see the oil doing its work.
+					bool healing = panel.Regen != null && panel.Regen.IsHealing && player.IsAlive;
+					panel.HealthFill.color = healing
+						? Color.Lerp(player.RoleColor, new Color(0.45f, 1f, 0.6f),
+							0.4f + 0.25f * Mathf.Sin(Time.time * 6f))
+						: player.RoleColor;
+
+					if (!player.IsAlive)
+					{
+						status = "ELIMINATED";
+						statusColor = new Color(1f, 0.35f, 0.35f);
+						panel.HealthFill.fillAmount = 0f;
+					}
 				}
 
 				// Ammo or oil tank
 				if (panel.Weapon != null)
 				{
 					float maximum = Mathf.Max(1, panel.Weapon.MaximumAmmo);
-					panel.PrimaryFill.fillAmount = panel.Weapon.CurrentAmmo / maximum;
-					panel.PrimaryLabel.text = panel.Weapon.CurrentMode.Name + "   " +
-					                          panel.Weapon.CurrentAmmo + " / " + panel.Weapon.MaximumAmmo +
-					                          (panel.Weapon.State == HunterWeapon.WeaponState.Empty ? "   [EMPTY - FIND THE TRUCK]" : "") +
-					                          (panel.Traction != null && panel.Traction.IsOnOil ? "   [IN OIL - SLIPPING]" : "");
+					panel.ResourceFill.fillAmount = panel.Weapon.CurrentAmmo / maximum;
+					panel.ResourceLabel.text = panel.Weapon.CurrentAmmo + " / " + panel.Weapon.MaximumAmmo;
+
+					// The Tab hint is conditional: a Hunter who left the backup slot empty on the
+					// loadout screen has nothing to switch to, and advertising a key that does
+					// nothing is worse than not mentioning it.
+					panel.ResourceCaption.text = panel.Weapon.CurrentMode.Name.ToUpperInvariant() +
+					                             (panel.Weapon.EquippedCount > 1 ? "  [TAB]" : "");
+
+					if (player.IsAlive)
+					{
+						if (panel.Weapon.State == HunterWeapon.WeaponState.Empty)
+						{
+							status = "FIND THE TRUCK";
+							float pulse = 0.6f + Mathf.Abs(Mathf.Sin(Time.time * 5f)) * 0.4f;
+							statusColor = new Color(1f, 0.4f, 0.35f, pulse);
+						}
+						else if (panel.Traction != null && panel.Traction.IsOnOil)
+						{
+							status = "SLIPPING";
+							statusColor = new Color(1f, 0.85f, 0.4f);
+						}
+					}
 				}
 				else if (panel.Oil != null)
 				{
-					UpdateTankBar(panel);
+					panel.ResourceCaption.text = "OIL TANK";
+					if (player.IsAlive && status.Length == 0)
+					{
+						UpdateTankBar(panel, out status, out statusColor);
+					}
+					else
+					{
+						panel.ResourceFill.fillAmount = panel.Oil.TankLevel01;
+					}
 				}
 
-				// Ability chips
-				for (int c = 0; c < panel.Chips.Count; c++)
+				panel.StatusLabel.text = status;
+				panel.StatusLabel.color = statusColor;
+
+				// Ability cells
+				for (int c = 0; c < panel.Cells.Count; c++)
 				{
-					AbilityChip chip = panel.Chips[c];
-					if (chip.Ability == null)
+					AbilityCell cell = panel.Cells[c];
+					if (cell.Ability == null)
 					{
 						continue;
 					}
 
-					chip.CooldownFill.fillAmount = chip.Ability.CooldownProgress;
+					bool ready = cell.Ability.IsReady && player.IsAlive;
+					bool cooling = cell.Ability.CooldownRemaining > 0.05f;
 
-					bool ready = chip.Ability.IsReady;
-					chip.CooldownFill.color = ready
-						? new Color(player.RoleColor.r, player.RoleColor.g, player.RoleColor.b, 0.55f)
-						: new Color(1f, 1f, 1f, 0.2f);
+					cell.CooldownSweep.fillAmount = player.IsAlive ? 1f - cell.Ability.CooldownProgress : 1f;
 
-					string charges = chip.Ability.ChargesRemaining >= 0
-						? " x" + chip.Ability.ChargesRemaining
-						: "";
-					string cooldown = chip.Ability.CooldownRemaining > 0.05f
-						? "\n" + chip.Ability.CooldownRemaining.ToString("F1") + "s"
-						: "\n" + chip.Ability.InputHint;
+					// One slot in the middle: the countdown while cooling (the urgent number),
+					// remaining charges otherwise. Chargeless abilities keep it empty.
+					if (cooling && player.IsAlive)
+					{
+						cell.CenterLabel.text = cell.Ability.CooldownRemaining.ToString("F1");
+						cell.CenterLabel.color = Color.white;
+					}
+					else if (cell.Ability.ChargesRemaining >= 0)
+					{
+						cell.CenterLabel.text = "x" + cell.Ability.ChargesRemaining;
+						cell.CenterLabel.color = cell.Ability.ChargesRemaining == 0
+							? new Color(1f, 0.4f, 0.35f)
+							: new Color(1f, 0.85f, 0.4f);
+					}
+					else
+					{
+						cell.CenterLabel.text = "";
+					}
 
-					chip.Label.text = chip.Ability.AbilityLabel + charges + cooldown;
-					chip.Label.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+					// Gadgets report their own state by rewriting AbilityLabel (the dragline's
+					// SET/HIT, the burner's deployed count and the countdown to the next free
+					// slot), so the name has to be re-read every frame and not just at build
+					// time. Compare before assigning: Text.text setter dirties the mesh even
+					// when the string is identical.
+					if (cell.NameLabel.text != cell.Ability.AbilityLabel)
+					{
+						cell.NameLabel.text = cell.Ability.AbilityLabel;
+					}
+
+					cell.Background.color = ready
+						? cell.BackgroundBase
+						: cell.BackgroundBase * new Color(0.75f, 0.75f, 0.75f, 0.9f);
+					cell.NameLabel.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+					cell.HintLabel.color = ready
+						? new Color(1f, 1f, 1f, 0.85f)
+						: new Color(1f, 1f, 1f, 0.4f);
+
 				}
 			}
 		}
 
 		/// <summary>
-		/// The tank bar carries the Slick's whole economy, so it says three things at once: how much
-		/// fuel is left, whether it is currently refuelling, and - by pulsing red - when the Slick
-		/// has to go find its own oil before it can paint any more.
+		/// The tank bar carries the Slick's whole economy, so the bar shows the level and the
+		/// status word underneath says the one thing worth knowing: refuelling, waiting to settle,
+		/// off the oil, or empty. One word each - the old bracketed sentences were unreadable in a
+		/// fight.
 		/// </summary>
-		private void UpdateTankBar(PlayerPanel panel)
+		private void UpdateTankBar(PlayerPanel panel, out string status, out Color statusColor)
 		{
 			SlickOil oil = panel.Oil;
 			float level = oil.TankLevel01;
-			panel.PrimaryFill.fillAmount = level;
+			panel.ResourceFill.fillAmount = level;
 
-			string state;
-			Color color;
-
+			Color fillColor;
 			if (oil.IsRefueling && oil.IsOnOil)
 			{
-				state = "   [SOAKING - HOLD STILL]";
-				color = new Color(0.55f, 1f, 0.75f, 0.95f);
+				status = "SOAKING";
+				fillColor = new Color(0.55f, 1f, 0.75f, 0.95f);
+				statusColor = new Color(0.55f, 1f, 0.75f);
 			}
 			else if (oil.IsOnOil && level >= 1f)
 			{
-				state = "   [ON OIL - FULL]";
-				color = new Color(0.55f, 1f, 0.75f, 0.95f);
+				status = "TANK FULL";
+				fillColor = new Color(0.55f, 1f, 0.75f, 0.95f);
+				statusColor = new Color(0.55f, 1f, 0.75f, 0.8f);
 			}
 			else if (oil.IsOnOil)
 			{
 				// The refuel only starts once the Slick has been still long enough, so the HUD has
 				// to say which of the two it is waiting on - otherwise a parked Slick with a
 				// stubbornly empty tank looks broken.
-				state = oil.StillFor > 0f
-					? "   [SETTLING " + Mathf.Max(0f, oil.StillDelayBeforeRefill - oil.StillFor).ToString("F1") + "s]"
-					: "   [MOVING - NO REFUEL]";
-				color = new Color(0.8f, 0.95f, 0.7f, 0.9f);
+				status = oil.StillFor > 0f
+					? "SETTLING " + Mathf.Max(0f, oil.StillDelayBeforeRefill - oil.StillFor).ToString("F1")
+					: "HOLD STILL TO SOAK";
+				fillColor = new Color(0.8f, 0.95f, 0.7f, 0.9f);
+				statusColor = new Color(0.8f, 0.95f, 0.7f);
 			}
 			else
 			{
-				state = "   [DRY - NO REFUEL]";
-				color = new Color(1f, 0.85f, 0.4f, 0.9f);
+				status = "";
+				fillColor = new Color(1f, 0.85f, 0.4f, 0.95f);
+				statusColor = Color.white;
 			}
 
 			// Low and dry is the state the Slick has to react to, so it gets the loudest treatment.
 			if (level <= LowTankWarning01 && !oil.IsOnOil)
 			{
-				state = "   [EMPTY - GET BACK ON OIL]";
+				status = "EMPTY - GET TO OIL";
 				float pulse = 0.55f + Mathf.Abs(Mathf.Sin(Time.time * 7f)) * 0.45f;
-				color = new Color(1f, 0.3f, 0.32f, pulse);
+				statusColor = new Color(1f, 0.3f, 0.32f, pulse);
+				fillColor = new Color(1f, 0.3f, 0.32f, pulse);
 			}
 
-			panel.PrimaryFill.color = color;
-			panel.PrimaryLabel.text = "OIL TANK " + Mathf.RoundToInt(level * 100f) + "%" + state;
+			panel.ResourceFill.color = fillColor;
 		}
 
 		private void UpdateBeacons()
 		{
 			RoundManager round = RoundManager.Instance;
-			if (round == null || _beaconLabel == null)
+			if (round == null || _timerLabel == null)
 			{
 				return;
 			}
 
 			int total = round.Beacons.Count;
 			int done = round.ActivatedBeaconCount;
-			_beaconLabel.text = "BEACONS  " + done + " / " + total;
-			_beaconLabel.color = done >= total && total > 0 ? new Color(0.4f, 1f, 0.7f) : Color.white;
+
+			if (total > 0)
+			{
+				EnsureBeaconPips(total);
+				for (int i = 0; i < _beaconPips.Count; i++)
+				{
+					bool lit = i < done;
+					_beaconPips[i].sprite = lit ? SlicklineShapes.Disc() : SlicklineShapes.Ring(64, 0.18f);
+					_beaconPips[i].color = lit ? new Color(0.4f, 1f, 0.7f) : new Color(1f, 1f, 1f, 0.45f);
+				}
+				_beaconCaption.color = done >= total
+					? new Color(0.4f, 1f, 0.7f)
+					: new Color(1f, 1f, 1f, 0.55f);
+			}
+
+			int seconds = Mathf.CeilToInt(round.TimeRemaining);
+			// An hour-plus value is not a real round - it is the self-test parking the clock
+			// out of its own way - and "149:05" in every capture frame reads as a bug.
+			_timerLabel.text = seconds > 3599 ? "" : (seconds / 60) + ":" + (seconds % 60).ToString("00");
+
+			// The last half minute is the Slick's finish line and the Hunter's alarm.
+			if (round.TimeRemaining <= 30f && round.State == RoundState.Playing)
+			{
+				float pulse = 0.6f + Mathf.Abs(Mathf.Sin(Time.time * 5f)) * 0.4f;
+				_timerLabel.color = new Color(1f, 0.35f, 0.35f, pulse);
+			}
+			else
+			{
+				_timerLabel.color = Color.white;
+			}
 		}
 
 		private void UpdatePerformance()
 		{
-			if (_performanceLabel == null)
+			if (_performanceLabel == null || !_performanceLabel.enabled)
 			{
 				return;
 			}
@@ -428,7 +747,7 @@ namespace Slickline
 			}
 
 			int oilCells = OilField.Instance != null ? OilField.Instance.OilCellCount : 0;
-			_performanceLabel.text = Mathf.RoundToInt(_fpsDisplay) + " FPS\nOIL CELLS  " + oilCells;
+			_performanceLabel.text = Mathf.RoundToInt(_fpsDisplay) + " FPS   OIL " + oilCells;
 		}
 
 		#endregion
@@ -462,6 +781,13 @@ namespace Slickline
 			text.horizontalOverflow = HorizontalWrapMode.Overflow;
 			text.verticalOverflow = VerticalWrapMode.Overflow;
 			text.raycastTarget = false;
+
+			// Every HUD label sits directly over the playfield now that the backing panels are
+			// gone, so each one carries its own outline instead of relying on a dark rectangle.
+			Outline outline = rect.gameObject.AddComponent<Outline>();
+			outline.effectColor = new Color(0f, 0f, 0f, 0.85f);
+			outline.effectDistance = new Vector2(1.5f, -1.5f);
+
 			return text;
 		}
 

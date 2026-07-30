@@ -36,6 +36,16 @@ namespace Slickline
 		[Tooltip("How far past the arena edge the view may travel. The arena is barely wider than the view, so a hard clamp pins a cornered player to the edge of the screen; letting the camera show a few units of background keeps them framed.")]
 		public float EdgeOvershoot = 4f;
 
+		[Header("Solo focus")]
+		[Tooltip("Orthographic size while playing solo against the bot. The two-player framing exists to keep both humans on screen; solo, the screen belongs to the one human, so the view sits closer, Brawl-Stars style.")]
+		public float FocusSize = 9.5f;
+
+		[Tooltip("Fraction of the human-to-bot distance the view leads by, so the fight is on screen without the camera abandoning the player.")]
+		[Range(0f, 0.5f)] public float FocusLeadFraction = 0.35f;
+
+		[Tooltip("Cap on that lead, in world units.")]
+		public float MaximumFocusLead = 3f;
+
 		[Header("Shake")]
 		[Tooltip("Scales every shake request at once, so the whole game's punch is one number.")]
 		public float ShakeScale = 1f;
@@ -95,15 +105,62 @@ namespace Slickline
 			}
 		}
 
-		private void LateUpdate()
+		/// <summary>
+		/// Solo-vs-bot framing: the view belongs to the human, at a fixed, closer size, led a
+		/// little toward the bot so the threat is on screen. Falls through to group framing when
+		/// the mode is off or the human is dead - the bot winning is still worth watching.
+		/// </summary>
+		private bool ComputeSoloFraming(RoundManager round, out Vector2 center, out float targetSize)
 		{
-			RoundManager round = RoundManager.Instance;
-			if (round == null || round.PlayerCount == 0)
+			center = Vector2.zero;
+			targetSize = 0f;
+
+			if (!MatchMode.SoloVsBot)
 			{
-				return;
+				return false;
 			}
 
-			// Bounding box of every player still in the round.
+			SlicklinePlayer human = null;
+			SlicklinePlayer other = null;
+			for (int i = 0; i < round.PlayerCount; i++)
+			{
+				SlicklinePlayer player = round.GetPlayer(i);
+				if (player == null || !player.IsAlive)
+				{
+					continue;
+				}
+
+				if (player.Role == MatchMode.HumanRole)
+				{
+					human = player;
+				}
+				else
+				{
+					other = player;
+				}
+			}
+
+			if (human == null)
+			{
+				return false;
+			}
+
+			Vector2 lead = other != null
+				? Vector2.ClampMagnitude((other.Position - human.Position) * FocusLeadFraction,
+					MaximumFocusLead)
+				: Vector2.zero;
+
+			center = human.Position + lead;
+			targetSize = Mathf.Clamp(FocusSize, MinimumSize, MaximumSize);
+			return true;
+		}
+
+		/// <summary>Two-player framing: the bounding box of everyone still alive.</summary>
+		private bool ComputeGroupFraming(RoundManager round, out Vector2 center, out float targetSize)
+		{
+			center = Vector2.zero;
+			targetSize = 0f;
+
 			bool any = false;
 			Vector2 min = Vector2.zero;
 			Vector2 max = Vector2.zero;
@@ -131,17 +188,35 @@ namespace Slickline
 
 			if (!any)
 			{
-				return;
+				return false;
 			}
 
-			Vector2 center = (min + max) * 0.5f;
+			center = (min + max) * 0.5f;
 			Vector2 span = max - min;
 
 			// Orthographic size is half the view height, so the horizontal span has to be
 			// converted through the aspect ratio before comparing.
 			float sizeForHeight = (span.y * 0.5f) + Padding;
 			float sizeForWidth = ((span.x * 0.5f) + Padding) / Mathf.Max(0.1f, _camera.aspect);
-			float targetSize = Mathf.Clamp(Mathf.Max(sizeForHeight, sizeForWidth), MinimumSize, MaximumSize);
+			targetSize = Mathf.Clamp(Mathf.Max(sizeForHeight, sizeForWidth), MinimumSize, MaximumSize);
+			return true;
+		}
+
+		private void LateUpdate()
+		{
+			RoundManager round = RoundManager.Instance;
+			if (round == null || round.PlayerCount == 0)
+			{
+				return;
+			}
+
+			Vector2 center;
+			float targetSize;
+			if (!ComputeSoloFraming(round, out center, out targetSize)
+			    && !ComputeGroupFraming(round, out center, out targetSize))
+			{
+				return;
+			}
 
 			_camera.orthographicSize = Mathf.SmoothDamp(_camera.orthographicSize, targetSize,
 				ref _sizeVelocity, SmoothTime);

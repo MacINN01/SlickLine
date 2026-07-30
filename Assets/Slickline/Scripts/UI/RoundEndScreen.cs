@@ -70,10 +70,14 @@ namespace Slickline
 			RoundManager round = RoundManager.Instance;
 			bool allBeacons = round != null && round.Beacons.Count > 0 &&
 			                  round.ActivatedBeaconCount >= round.Beacons.Count;
+			// A Slick win off the clock and a Slick win by wipeout are different stories, and this
+			// screen used to tell the wrong one: the first clock expiry ever captured read "Every
+			// Hunter was eliminated" over a Hunter standing at full health.
+			bool clockRanOut = round != null && round.TimeRemaining <= 0f;
 
 			_subline.text = huntersWon
 				? (allBeacons ? "All beacons activated." : "Every Slick was eliminated.")
-				: "Every Hunter was eliminated.";
+				: (clockRanOut ? "The Slick survived the round." : "Every Hunter was eliminated.");
 		}
 
 		private void Restart()

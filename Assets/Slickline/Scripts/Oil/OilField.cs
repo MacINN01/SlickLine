@@ -17,7 +17,8 @@ namespace Slickline
 	/// not a collider sweep.
 	///
 	/// Cell states: Dry (0), Oil (1), Sealed (2 - an activated beacon permanently cleaned it),
-	/// Blocked (3 - baked once at startup where a wall stands, so oil never tunnels under one).
+	/// Blocked (3 - baked once at startup where a wall stands, so oil never tunnels under one),
+	/// Scorched (4 - temporarily sterile), Thick (5 - settled oil, takes two hits to burn out).
 	/// </summary>
 	[ExecuteAlways]
 	public class OilField : MonoBehaviour
@@ -26,6 +27,14 @@ namespace Slickline
 		public const byte CellOil = 1;
 		public const byte CellSealed = 2;
 		public const byte CellBlocked = 3;
+
+		/// <summary>
+		/// Thick oil: a CellOil cell that survived ThickPromotionPasses creep passes untouched.
+		/// Reads as oiled everywhere gameplay checks IsOiled/IsOilLike (slow, damage bonus, HUD
+		/// count), but takes a burn to peel back to CellOil instead of going straight to Scorched -
+		/// old, settled slicks resist the flamethrower more than a fresh spread does.
+		/// </summary>
+		public const byte CellOilThick = 5;
 
 		/// <summary>
 		/// Burnt ground. Temporary: reverts to Dry after ScorchDuration. While scorched a cell
@@ -58,6 +67,9 @@ namespace Slickline
 		[Tooltip("Colour of freshly burnt ground. Warm and clearly lighter than oil, so a burned lane reads as carved rather than as a gap.")]
 		public Color ScorchColor = new Color(0.30f, 0.18f, 0.13f, 0.75f);
 
+		[Tooltip("Colour of thick, settled oil. Should read as denser/darker than fresh oil so a Hunter can spot which slicks have been sitting.")]
+		public Color ThickOilColor = new Color(0.05f, 0.04f, 0.08f, 0.97f);
+
 		public int SortingOrder = -50;
 
 		[Header("Scorching")]
@@ -82,6 +94,23 @@ namespace Slickline
 
 		[Tooltip("Hard cap on cells added per pass, so a huge slick costs no more work than a small one.")]
 		public int CreepMaxCellsPerPass = 220;
+
+		[Header("Creep reach")]
+		[Tooltip("If true, creep weakens the further it gets from oil the Slick actually laid. Each cell tracks how many creep steps it sits from the nearest source cell; past CreepMaxDistance it stops entirely. Keeps a spill locally dangerous without letting one puddle eventually swallow the arena, and means territory has to be driven, not waited for.")]
+		public bool CreepDistanceDecay = true;
+
+		[Tooltip("Maximum creep steps a cell may sit from the nearest Slick-laid source cell. At CellSize 0.5, 8 steps is a 4 world unit halo around a spill. Creep never reaches past this, so the Slick has to keep driving to widen its ground.")]
+		[Range(1, 40)] public int CreepMaxDistance = 8;
+
+		[Tooltip("Creep chance multiplier applied per step of distance from the source. 0.88 means each step out is 88% as likely as the one before, so the halo fades out rather than ending on a hard ring.")]
+		[Range(0.1f, 1f)] public float CreepDistanceFalloff = 0.88f;
+
+		[Header("Oil thickness")]
+		[Tooltip("If true, oil that sits untouched for ThickPromotionPasses creep passes settles into thick oil: same gameplay effect, but the flamethrower needs two hits to clear it instead of one.")]
+		public bool ThicknessEnabled = true;
+
+		[Tooltip("Consecutive creep passes a thin oil cell must survive untouched before it settles into thick oil.")]
+		[Range(1, 30)] public int ThickPromotionPasses = 6;
 
 		[Header("Obstacles")]
 		[Tooltip("Cells sitting inside a wall are marked Blocked once at startup: oil can't be laid, burned or crept there, so creep can never tunnel through a wall.")]
@@ -111,13 +140,41 @@ namespace Slickline
 		// is CellScorched.
 		private float[] _scorchExpiry;
 
+		// Consecutive creep passes a CellOil cell has survived untouched. Only meaningful where the
+		// cell state is CellOil; reset to 0 whenever a cell becomes oil (fresh or peeled from thick).
+		private byte[] _oilAge;
+
+		// Creep steps this cell sits from the nearest source. 0 means the Slick laid it directly.
+		// Only meaningful where the cell holds oil (either thickness); both paths that make a cell
+		// oiled write it, so it is never read stale.
+		private byte[] _spreadDistance;
+
+		// Index deltas of the 8 surrounding cells. Cached at Build time because they depend on
+		// Width, so the creep sweep neither recomputes nor allocates them per pass.
+		private int[] _neighbourOffsets;
+
+		// Creep chance multiplier by source distance. Rebuilt at the top of each pass.
+		private float[] _distanceFalloff;
+
+		// Burn pass a cell was last peeled from thick to thin on. A cone walks cells in row order
+		// and its scorch ring reaches cells the main loop has not visited yet, so without this stamp
+		// a thick cell peeled early in a sweep gets burned outright later in the same sweep - and
+		// thick oil silently costs one pass instead of two.
+		private int[] _peeledOnPass;
+		private int _burnPass;
+
 		// Indices of currently scorched cells, so expiry costs O(burnt) rather than O(grid).
 		private readonly System.Collections.Generic.List<int> _scorchedIndices =
 			new System.Collections.Generic.List<int>(512);
 
-		// Reused between passes so creep allocates nothing after the first one.
+		// Reused between passes so creep allocates nothing after the first one. The two lists run in
+		// parallel: _creepDistances[i] is the source distance the cell at _creepCandidates[i] will
+		// take if it survives the per-pass cap.
 		private readonly System.Collections.Generic.List<int> _creepCandidates =
 			new System.Collections.Generic.List<int>(512);
+
+		private readonly System.Collections.Generic.List<byte> _creepDistances =
+			new System.Collections.Generic.List<byte>(512);
 
 		#region Lifecycle
 
@@ -219,6 +276,14 @@ namespace Slickline
 			_cells = new byte[Width * Height];
 			_pixels = new Color32[Width * Height];
 			_scorchExpiry = new float[Width * Height];
+			_oilAge = new byte[Width * Height];
+			_spreadDistance = new byte[Width * Height];
+			_peeledOnPass = new int[Width * Height];
+			_burnPass = 0;
+			_neighbourOffsets = new[]
+			{
+				-1, 1, -Width, Width, -Width - 1, -Width + 1, Width - 1, Width + 1
+			};
 			_scorchedIndices.Clear();
 			OilCellCount = 0;
 
@@ -290,7 +355,40 @@ namespace Slickline
 			{
 				return false;
 			}
-			return _cells[y * Width + x] == CellOil;
+			return IsOilState(_cells[y * Width + x]);
+		}
+
+		/// <summary>True for either oil thickness. The single place that decides "does this count as oil".</summary>
+		private static bool IsOilState(byte state)
+		{
+			return state == CellOil || state == CellOilThick;
+		}
+
+		/// <summary>
+		/// True if the oil here has settled into its thick state, which takes an extra burn to
+		/// clear. Still reports true from IsOiled - thickness changes how oil dies, not what it does.
+		/// </summary>
+		public bool IsThickOil(Vector2 worldPosition)
+		{
+			if (_cells == null || !TryGetCell(worldPosition, out int x, out int y))
+			{
+				return false;
+			}
+			return _cells[y * Width + x] == CellOilThick;
+		}
+
+		/// <summary>
+		/// Creep steps this cell sits from the nearest oil the Slick laid directly, or -1 if there
+		/// is no oil here. Exposed for the self-test and the creep tests.
+		/// </summary>
+		public int SpreadDistanceAt(Vector2 worldPosition)
+		{
+			if (_cells == null || !TryGetCell(worldPosition, out int x, out int y))
+			{
+				return -1;
+			}
+			int index = y * Width + x;
+			return IsOilState(_cells[index]) ? _spreadDistance[index] : -1;
 		}
 
 		/// <summary>True if oil can never be laid here again (inside an activated beacon).</summary>
@@ -310,6 +408,11 @@ namespace Slickline
 		/// <summary>
 		/// Paints a filled circle of oil. Returns the number of cells that actually became oiled,
 		/// which the Slick uses to decide whether to spend tank fuel.
+		///
+		/// Every cell inside the radius that ends up holding oil is stamped as a creep source
+		/// (distance 0), including ones that were already oiled - driving back over a stale halo
+		/// re-anchors it, so the Slick pushes its reach forward by covering ground rather than by
+		/// parking and waiting.
 		/// </summary>
 		public int AddOil(Vector2 center, float radius)
 		{
@@ -328,16 +431,26 @@ namespace Slickline
 				for (int x = minX; x <= maxX; x++)
 				{
 					int index = rowOffset + x;
-					if (_cells[index] != CellDry)
+					byte state = _cells[index];
+
+					// Sealed, blocked and scorched ground refuses oil outright. Cells that already
+					// hold oil don't count toward the return value - the Slick spends no fuel on
+					// them - but they are still inside the spill, so they re-anchor below.
+					if (state != CellDry && !IsOilState(state))
 					{
-						continue; // already oiled, or sealed by a beacon
+						continue;
 					}
 					if ((CellCenter(x, y) - center).sqrMagnitude > radiusSquared)
 					{
 						continue;
 					}
-					SetCell(index, x, y, CellOil);
-					added++;
+
+					if (state == CellDry)
+					{
+						SetCell(index, x, y, CellOil);
+						added++;
+					}
+					_spreadDistance[index] = 0;
 				}
 			}
 
@@ -362,7 +475,7 @@ namespace Slickline
 				for (int x = minX; x <= maxX; x++)
 				{
 					int index = rowOffset + x;
-					if (_cells[index] != CellOil)
+					if (!IsOilState(_cells[index]))
 					{
 						continue;
 					}
@@ -396,6 +509,11 @@ namespace Slickline
 			}
 
 			direction.Normalize();
+
+			// Fresh stamp for this sweep. Starts at 1 so the zero-filled array reads as "never
+			// peeled" rather than "peeled on pass 0".
+			_burnPass++;
+
 			GetCircleBounds(origin, range, out int minX, out int maxX, out int minY, out int maxY);
 			float cosHalfAngle = Mathf.Cos(halfAngleDegrees * Mathf.Deg2Rad);
 			float rangeSquared = range * range;
@@ -407,7 +525,8 @@ namespace Slickline
 				for (int x = minX; x <= maxX; x++)
 				{
 					int index = rowOffset + x;
-					if (_cells[index] != CellOil)
+					byte cellState = _cells[index];
+					if (!IsOilState(cellState))
 					{
 						continue;
 					}
@@ -425,7 +544,17 @@ namespace Slickline
 						continue;
 					}
 
-					ScorchCell(index, x, y);
+					// Thick oil takes the hit as a peel back to thin instead of burning outright - a
+					// settled slick needs the flame lingering on it, not one pass through. A cell
+					// already peeled earlier in this same sweep is spent: it survives to the next one.
+					if (cellState == CellOilThick)
+					{
+						PeelThickOil(index, x, y);
+					}
+					else if (_peeledOnPass[index] != _burnPass)
+					{
+						ScorchCell(index, x, y);
+					}
 					removed++;
 
 					// The heat carries past the oil it destroyed: the ring around each burnt cell is
@@ -460,13 +589,29 @@ namespace Slickline
 				{
 					int index = rowOffset + x;
 					byte state = _cells[index];
-					// Beacon seals and walls outrank fire; everything else burns.
-					if (state == CellDry || state == CellOil)
+					// Beacon seals and walls outrank fire; everything else burns. Thick oil in the
+					// ring peels the same as thick oil hit directly by the cone, and a cell peeled
+					// earlier in this sweep is left alone for the rest of it.
+					if (state == CellOilThick)
+					{
+						PeelThickOil(index, x, y);
+					}
+					else if ((state == CellDry || state == CellOil) && _peeledOnPass[index] != _burnPass)
 					{
 						ScorchCell(index, x, y);
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Knocks thick oil back to thin and marks it spent for the rest of this burn sweep, so the
+		/// two hits it costs have to come from two separate passes of the flame.
+		/// </summary>
+		private void PeelThickOil(int index, int x, int y)
+		{
+			SetCell(index, x, y, CellOil);
+			_peeledOnPass[index] = _burnPass;
 		}
 
 		/// <summary>Marks one cell burnt and schedules its return to dry ground.</summary>
@@ -576,6 +721,8 @@ namespace Slickline
 				}
 				_cells[i] = CellDry;
 				_pixels[i] = clear;
+				_oilAge[i] = 0;
+				_spreadDistance[i] = 0;
 			}
 			OilCellCount = 0;
 			_scorchedIndices.Clear();
@@ -595,6 +742,15 @@ namespace Slickline
 		/// Scorched, sealed and blocked cells are all skipped, which is what lets a burnt lane and a
 		/// beacon's radius hold their ground against an advancing slick.
 		///
+		/// Creep also has a finite reach: every oiled cell knows how many creep steps it sits from
+		/// the nearest cell the Slick laid directly, the chance fades with that distance, and past
+		/// CreepMaxDistance it stops. A puddle left alone settles into a bounded halo rather than
+		/// eventually taking the arena, so ground is won by driving over it.
+		///
+		/// The same sweep also ages every thin oil cell and promotes the ones that have sat
+		/// untouched long enough to thick oil (see ThicknessEnabled) - one grid pass does all three
+		/// jobs, so neither thickness nor distance costs anything over the original creep pass.
+		///
 		/// Cost is one sweep of the grid (7744 cells) per interval, with no allocation and no
 		/// physics; the cap keeps the write side bounded no matter how much oil is down.
 		/// </summary>
@@ -606,7 +762,16 @@ namespace Slickline
 			}
 
 			_creepCandidates.Clear();
+			_creepDistances.Clear();
 			int required = Mathf.Clamp(CreepNeighboursRequired, 1, 8);
+
+			int maxDistance = CreepDistanceDecay ? Mathf.Clamp(CreepMaxDistance, 1, 254) : 254;
+
+			// Falloff multiplier per distance step, precomputed once per pass rather than a Mathf.Pow
+			// per candidate cell. Index is the distance the candidate would take.
+			BuildDistanceFalloffTable(maxDistance);
+
+			int promotionThreshold = Mathf.Clamp(ThickPromotionPasses, 1, 255);
 
 			// Border cells are skipped so the neighbour lookups need no bounds checks. The border
 			// is under the arena walls anyway.
@@ -616,26 +781,67 @@ namespace Slickline
 				for (int x = 1; x < Width - 1; x++)
 				{
 					int index = rowOffset + x;
-					if (_cells[index] != CellDry)
+					byte state = _cells[index];
+
+					if (state == CellOil)
 					{
-						continue; // oil, sealed, blocked and scorched cells are all untouchable
+						// Thin oil ages every pass it survives untouched; thick oil (and everything
+						// else) doesn't track age at all.
+						if (ThicknessEnabled)
+						{
+							if (_oilAge[index] >= promotionThreshold)
+							{
+								SetCell(index, x, y, CellOilThick);
+							}
+							else
+							{
+								_oilAge[index]++;
+							}
+						}
+						continue;
+					}
+
+					if (state != CellDry)
+					{
+						continue; // thick, sealed, blocked and scorched cells are all untouchable
 					}
 
 					// Conway's neighbourhood: all 8 surrounding cells, not just the 4 orthogonal
 					// ones. That distinction is what makes the growth look organic - with only 4
 					// neighbours a slick advances as an expanding diamond, because a cell on a
-					// diagonal edge sees nothing at all.
+					// diagonal edge sees nothing at all. Thick oil counts as oiled here too - it's
+					// still a slick edge as far as a dry neighbour is concerned.
+					//
+					// The same walk finds the nearest source: a cell inherits the smallest distance
+					// among its oiled neighbours, plus one. That's a cheap running BFS - each creep
+					// pass only ever extends the frontier by a single step, so the minimum is
+					// already correct by the time the frontier reaches this cell.
 					int neighbours = 0;
-					if (_cells[index - 1] == CellOil) neighbours++;
-					if (_cells[index + 1] == CellOil) neighbours++;
-					if (_cells[index - Width] == CellOil) neighbours++;
-					if (_cells[index + Width] == CellOil) neighbours++;
-					if (_cells[index - Width - 1] == CellOil) neighbours++;
-					if (_cells[index - Width + 1] == CellOil) neighbours++;
-					if (_cells[index + Width - 1] == CellOil) neighbours++;
-					if (_cells[index + Width + 1] == CellOil) neighbours++;
+					int nearestSource = 255;
+					for (int n = 0; n < 8; n++)
+					{
+						int neighbourIndex = index + _neighbourOffsets[n];
+						if (!IsOilState(_cells[neighbourIndex]))
+						{
+							continue;
+						}
+						neighbours++;
+						if (_spreadDistance[neighbourIndex] < nearestSource)
+						{
+							nearestSource = _spreadDistance[neighbourIndex];
+						}
+					}
 
 					if (neighbours < required)
+					{
+						continue;
+					}
+
+					// How far from Slick-laid oil this cell would sit. Past the limit the creep
+					// simply stops, so a puddle left alone grows a bounded halo instead of marching
+					// across the arena.
+					int distance = nearestSource + 1;
+					if (distance > maxDistance)
 					{
 						continue;
 					}
@@ -643,14 +849,17 @@ namespace Slickline
 					// Linear in how far past the threshold the cell is. A flat edge sits exactly on
 					// the threshold and creeps at the base rate; an inside corner is several over
 					// and fills many times faster. Net effect: slicks round themselves off and
-					// close their own gaps long before they widen.
-					float chance = CreepChance * (neighbours - required + 1);
+					// close their own gaps long before they widen. The distance term then fades the
+					// whole thing out with range, so the halo thins toward its edge rather than
+					// ending on a hard ring.
+					float chance = CreepChance * (neighbours - required + 1) * _distanceFalloff[distance];
 					if (Random.value > chance)
 					{
 						continue;
 					}
 
 					_creepCandidates.Add(index);
+					_creepDistances.Add((byte)distance);
 				}
 			}
 
@@ -659,9 +868,31 @@ namespace Slickline
 			{
 				int index = _creepCandidates[i];
 				SetCell(index, index % Width, index / Width, CellOil);
+				_spreadDistance[index] = _creepDistances[i];
 			}
 
 			LastCreepCellCount = take;
+		}
+
+		/// <summary>
+		/// Fills _distanceFalloff with CreepDistanceFalloff^(distance-1), so a candidate one step
+		/// from a source keeps the full chance and each further step is worth progressively less.
+		/// Rebuilt per pass (a few dozen multiplies) so the tunables stay live in the Inspector.
+		/// </summary>
+		private void BuildDistanceFalloffTable(int maxDistance)
+		{
+			if (_distanceFalloff == null || _distanceFalloff.Length < maxDistance + 1)
+			{
+				_distanceFalloff = new float[maxDistance + 1];
+			}
+
+			float falloff = CreepDistanceDecay ? Mathf.Clamp(CreepDistanceFalloff, 0.1f, 1f) : 1f;
+			float value = 1f;
+			for (int i = 1; i <= maxDistance; i++)
+			{
+				_distanceFalloff[i] = value;
+				value *= falloff;
+			}
 		}
 
 		/// <summary>
@@ -742,13 +973,21 @@ namespace Slickline
 				return;
 			}
 
-			if (previous == CellOil)
+			if (IsOilState(previous))
 			{
 				OilCellCount--;
 			}
-			if (state == CellOil)
+			if (IsOilState(state))
 			{
 				OilCellCount++;
+			}
+
+			// Age only means anything for thin oil (CellOil): it's how long a cell has stood
+			// untouched before Creep() promotes it to thick. Any other outcome - fresh dry ground,
+			// a peel back from thick, a scorch, a seal - starts (or ends) that clock at zero.
+			if (state != CellOil)
+			{
+				_oilAge[index] = 0;
 			}
 
 			_cells[index] = state;
@@ -767,6 +1006,8 @@ namespace Slickline
 					int hash = (x * 73856093) ^ (y * 19349663);
 					bool variant = (hash & 0x7fffffff) % Mathf.Max(2, VariantEveryNCells) == 0;
 					return variant ? OilColorVariant : OilColor;
+				case CellOilThick:
+					return ThickOilColor;
 				case CellSealed:
 					return SealedColor;
 				case CellScorched:

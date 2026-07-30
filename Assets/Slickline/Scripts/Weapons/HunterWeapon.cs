@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MoreMountains.TopDownEngine;
 using MoreMountains.Tools;
 using UnityEngine;
@@ -72,12 +73,27 @@ namespace Slickline
 			[Tooltip("Semi-auto weapons need the trigger released between shots.")]
 			public bool SemiAuto = false;
 
+			[Tooltip("Radius of oil scrubbed where a hitscan shot lands. 0 for none. This is how a Spread weapon gets oil damage at all - BurnsOil only ever drove the flamethrower's cone - and it is what gives the doc its 'low' (Scatter Gun) and 'medium' (Harpoon) oil destruction without a second code path.")]
+			public float ImpactBurnRadius = 0f;
+
+			[Tooltip("Metres a hitscan shot drags what it hits, towards the shooter. 0 for none. The Harpoon's signature: it takes the Slick out of the oil it is hiding and healing in. A distance rather than an impulse - a force-based version landed 5cm, because the impulse decays in a few frames and the character's own deceleration eats the rest.")]
+			public float PullDistance = 0f;
+
+			[Tooltip("Seconds the pull takes. Long enough to see, short enough that the Slick cannot simply drive out of it.")]
+			public float PullDuration = 0.22f;
+
 			[Header("Look")]
 			public Color Color = new Color(1f, 0.55f, 0.15f, 0.55f);
 
 			[HideInInspector] public int CurrentAmmo;
 		}
 
+		/// <summary>
+		/// The weapon catalogue - everything that exists, not everything the Hunter is carrying.
+		/// What it actually carries is the subset in <see cref="EquipOnly"/>, chosen on the loadout
+		/// screen. Splitting the two is what lets a Hunter go out with one weapon instead of both
+		/// without deleting the other one from the game.
+		/// </summary>
 		[Header("Weapons")]
 		public WeaponMode[] Modes =
 		{
@@ -99,7 +115,34 @@ namespace Slickline
 				DamageAtMaximumRange = 0.55f, FullDamageRange01 = 0.35f,
 				AmmoCapacity = 4, AmmoPerUse = 1,
 				BurnsOil = false, SemiAuto = true,
+				// "Low oil destruction efficiency", per the doc - a scrub barely wider than the
+				// pellet spread lands on, not a lane.
+				ImpactBurnRadius = 0.5f,
 				Color = new Color(1f, 0.9f, 0.5f, 0.5f)
+			},
+			new WeaponMode
+			{
+				// The doc's precision option: bolt-action 6, long range, high damage to the Slick,
+				// medium oil damage, and it pulls the Slick out of its oil.
+				//
+				// One pellet rather than a new WeaponKind: a harpoon is a spread of exactly one, and
+				// the hitscan path already does everything else it needs. The bolt action is the
+				// 1.1s between shots, not a reload state machine - the truck is still where ammo
+				// comes from, same as every other weapon here.
+				Name = "HARPOON GUN", Kind = WeaponKind.Spread,
+				Range = 13f, HalfAngle = 0f,
+				TimeBetweenUses = 1.1f, Damage = 34f, PelletCount = 1,
+				// Barely any falloff: this is the weapon you are supposed to use from across the
+				// arena, so punishing range would remove the reason to carry it.
+				DamageAtMaximumRange = 0.85f, FullDamageRange01 = 0.7f,
+				AmmoCapacity = 6, AmmoPerUse = 1,
+				BurnsOil = false, SemiAuto = true,
+				ImpactBurnRadius = 1.3f,
+				// Far enough to matter: it clears the 1.3m patch the shot just burned, so a Slick
+				// hit while submerged genuinely ends up off its own oil.
+				PullDistance = 3f,
+				PullDuration = 0.22f,
+				Color = new Color(0.6f, 0.95f, 1f, 0.75f)
 			}
 		};
 
@@ -112,16 +155,36 @@ namespace Slickline
 		public LayerMask BlockingLayers;
 
 		public WeaponState State { get; private set; } = WeaponState.Idle;
-		public WeaponMode CurrentMode => Modes[_modeIndex];
+		public WeaponMode CurrentMode => Modes[EquippedIndexAt(_modeIndex)];
 		public int CurrentAmmo => CurrentMode.CurrentAmmo;
 		public int MaximumAmmo => CurrentMode.AmmoCapacity;
 		public Vector2 AimDirection { get; private set; } = Vector2.right;
+
+		/// <summary>How many weapons the Hunter is actually carrying. 1 means Tab does nothing.</summary>
+		public int EquippedCount => _equipped.Count;
+
+		/// <summary>Carried weapon names, for the HUD and the self-test log.</summary>
+		public string EquippedNames
+		{
+			get
+			{
+				string names = "";
+				for (int i = 0; i < _equipped.Count; i++)
+				{
+					names += (i > 0 ? " + " : "") + Modes[_equipped[i]].Name;
+				}
+				return names;
+			}
+		}
 
 		/// <summary>
 		/// Running total of oil cells this weapon has burned. Counted here rather than diffed from
 		/// the field's total, which now moves on its own as oil creeps.
 		/// </summary>
 		public int OilCellsBurned { get; private set; }
+
+		/// <summary>Indices into Modes, in carry order. Never empty once initialised.</summary>
+		private readonly List<int> _equipped = new List<int>(2);
 
 		private int _modeIndex;
 		private float _nextUseTime;
@@ -143,6 +206,11 @@ namespace Slickline
 			{
 				Modes[i].CurrentAmmo = Modes[i].AmmoCapacity;
 			}
+
+			// Carrying everything is the default, so a Hunter that never sees a loadout screen -
+			// the self-test harness, or the scene opened straight from the editor - behaves exactly
+			// as it did before loadouts existed.
+			EnsureEquipped();
 
 			if (BlockingLayers == 0)
 			{
@@ -378,6 +446,20 @@ namespace Slickline
 			_coneVisibleUntil = Time.time + mode.TimeBetweenUses * 1.6f;
 
 			SpawnMuzzleFlash(origin, mode, 0.5f);
+			SlicklineAudio.MaintainLoop("flame_loop", 0.55f);
+
+			// Embers drifting inside the cone, spawned on a fraction of ticks so the flame reads
+			// as fire rather than as a shape with a flicker curve.
+			if (Random.value < 0.35f)
+			{
+				float reach = Random.Range(mode.Range * 0.35f, mode.Range * 0.9f);
+				float spread = Mathf.Tan(mode.HalfAngle * Mathf.Deg2Rad) * reach * 0.8f;
+				Vector2 across = new Vector2(-AimDirection.y, AimDirection.x);
+				Vector2 at = origin + AimDirection * reach + across * Random.Range(-spread, spread);
+				EffectRing.Spawn(at, 0.1f, 0.4f, 0.28f,
+					new Color(1f, Random.Range(0.5f, 0.8f), 0.2f, 0.6f), 1f, 6);
+			}
+
 			ArenaCamera.Shake(0.045f, 0.09f);
 		}
 
@@ -398,6 +480,7 @@ namespace Slickline
 			_coneVisibleUntil = Time.time + 0.08f;
 
 			SpawnMuzzleFlash(origin, mode, 1.35f);
+			SlicklineAudio.PlayVaried(mode.PullDistance > 0f ? "shot_harpoon" : "shot_scatter", 0.7f);
 			ArenaCamera.Shake(0.32f, 0.22f);
 		}
 
@@ -484,6 +567,15 @@ namespace Slickline
 				return;
 			}
 
+			// The shot stops at the first wall. Damage always respected walls (the per-target
+			// IsBlocked check); the impact scrub did not, so a harpoon fired into a wall used to
+			// clean a patch of oil on the far side of it.
+			RaycastHit2D wall = Physics2D.Raycast(origin, direction, range, BlockingLayers);
+			if (wall.collider != null)
+			{
+				range = wall.distance;
+			}
+
 			SlicklinePlayer closest = null;
 			float closestDistance = float.MaxValue;
 
@@ -516,10 +608,38 @@ namespace Slickline
 				}
 			}
 
+			// Where the shot ends: on whatever it hit, or at the wall, or at the end of its reach.
+			// Oil is scrubbed there either way, so a missed harpoon still clears a patch of ground
+			// and a hit clears the ground out from under the Slick.
+			float impactDistance = closest != null ? closestDistance : range;
+
+			// The tracer is the weapon's whole visual: a harpoon bolt is a heavy line that hangs in
+			// the air for a beat, a scatter pellet a hair-thin streak gone in a frame or two.
+			bool isHarpoon = mode.PullDistance > 0f;
+			Color tracerColor = mode.Color;
+			tracerColor.a = isHarpoon ? 0.95f : 0.55f;
+			EffectLine.Spawn(origin + direction * 0.5f, origin + direction * impactDistance,
+				isHarpoon ? 0.12f : 0.05f, isHarpoon ? 0.3f : 0.09f, tracerColor);
+
 			if (closest != null)
 			{
 				float damage = mode.Damage * FalloffMultiplier(mode, closestDistance);
 				closest.Health.Damage(damage, gameObject, 0.05f, 0f, direction);
+
+				// The harpoon's whole identity: drag the Slick back towards the Hunter, out of the
+				// oil it hides and heals in. Toward the shooter, so it undoes the Slick's spacing
+				// rather than adding to it the way every other knockback in this game does.
+				if (mode.PullDistance > 0f)
+				{
+					HarpoonPull.Apply(closest, -direction, mode.PullDistance, mode.PullDuration,
+						BlockingLayers);
+				}
+			}
+
+			if (mode.ImpactBurnRadius > 0f && OilField.Instance != null)
+			{
+				OilCellsBurned += OilField.Instance.RemoveOil(
+					origin + direction * impactDistance, mode.ImpactBurnRadius);
 			}
 		}
 
@@ -552,18 +672,22 @@ namespace Slickline
 		/// <summary>Called by the ammo truck. Refills every weapon the Hunter carries.</summary>
 		public void RefillAllAmmo()
 		{
-			for (int i = 0; i < Modes.Length; i++)
+			EnsureEquipped();
+			for (int i = 0; i < _equipped.Count; i++)
 			{
-				Modes[i].CurrentAmmo = Modes[i].AmmoCapacity;
+				WeaponMode mode = Modes[_equipped[i]];
+				mode.CurrentAmmo = mode.AmmoCapacity;
 			}
 			UpdateState();
 		}
 
 		public bool NeedsAmmo()
 		{
-			for (int i = 0; i < Modes.Length; i++)
+			EnsureEquipped();
+			for (int i = 0; i < _equipped.Count; i++)
 			{
-				if (Modes[i].CurrentAmmo < Modes[i].AmmoCapacity)
+				WeaponMode mode = Modes[_equipped[i]];
+				if (mode.CurrentAmmo < mode.AmmoCapacity)
 				{
 					return true;
 				}
@@ -573,9 +697,75 @@ namespace Slickline
 
 		public void SwitchWeapon()
 		{
-			_modeIndex = (_modeIndex + 1) % Modes.Length;
+			EnsureEquipped();
+			if (_equipped.Count <= 1)
+			{
+				// Nothing to switch to. Silent rather than a buzz: a Hunter who chose one weapon
+				// already knows, and the HUD stops offering Tab in that case.
+				return;
+			}
+
+			_modeIndex = (_modeIndex + 1) % _equipped.Count;
 			_triggerHeldSinceLastShot = true; // don't let the switch press also fire
 			UpdateState();
+		}
+
+		/// <summary>
+		/// Sets which catalogue entries the Hunter carries, in order. Called once by the loadout
+		/// screen before the round starts. Duplicates and out-of-range indices are dropped, and an
+		/// empty result falls back to the first weapon - a Hunter with no weapon at all is never a
+		/// state the game should be able to reach through a menu.
+		/// </summary>
+		public void EquipOnly(IList<int> catalogueIndices)
+		{
+			_equipped.Clear();
+
+			if (catalogueIndices != null)
+			{
+				for (int i = 0; i < catalogueIndices.Count; i++)
+				{
+					int index = catalogueIndices[i];
+					if (index >= 0 && index < Modes.Length && !_equipped.Contains(index))
+					{
+						_equipped.Add(index);
+					}
+				}
+			}
+
+			if (_equipped.Count == 0 && Modes.Length > 0)
+			{
+				_equipped.Add(0);
+			}
+
+			// A fresh kit comes out of the armoury full, whatever the previous weapon had left.
+			for (int i = 0; i < _equipped.Count; i++)
+			{
+				WeaponMode mode = Modes[_equipped[i]];
+				mode.CurrentAmmo = mode.AmmoCapacity;
+			}
+
+			_modeIndex = 0;
+			UpdateState();
+		}
+
+		private void EnsureEquipped()
+		{
+			if (_equipped.Count > 0)
+			{
+				return;
+			}
+
+			for (int i = 0; i < Modes.Length; i++)
+			{
+				_equipped.Add(i);
+			}
+		}
+
+		/// <summary>Catalogue index for a carry slot, clamped so a shrinking kit can't index past its end.</summary>
+		private int EquippedIndexAt(int slot)
+		{
+			EnsureEquipped();
+			return _equipped[Mathf.Clamp(slot, 0, _equipped.Count - 1)];
 		}
 
 		private void UpdateState()

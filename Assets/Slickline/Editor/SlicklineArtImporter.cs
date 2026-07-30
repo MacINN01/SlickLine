@@ -41,6 +41,15 @@ namespace Slickline.EditorTools
 			public int PixelsPerUnit;
 			public int TileSize;
 			public string Description;
+			/// <summary>
+			/// Per-file exceptions to the pack's grid, matched on the file name.
+			///
+			/// Needed because the Deadline art is not one grid: its wall square is 8px, its crate
+			/// 16px and its floor sheet 48px, and all three are meant to end up the same size in
+			/// world units. A single PPU for that pack would make the wall tile a quarter of the
+			/// crate. Matched by substring so the table reads as file names rather than indices.
+			/// </summary>
+			public (string nameContains, int pixelsPerUnit, int tileSize)[] Overrides;
 		}
 
 		private static readonly ArtPack[] Packs =
@@ -55,13 +64,40 @@ namespace Slickline.EditorTools
 			new ArtPack
 			{
 				Root = "Assets/Slickline/Art/Jawbreaker",
-				// Same pixel density as the pack above rather than the same tile size: matching
-				// PPU is what keeps the two sets looking like one game. The side effect is a
-				// happy one - an 8px tile lands on exactly 0.5 world units, which is precisely
-				// one oil cell. Drop this to 8 if Jawbreaker should be the chunkier primary set.
-				PixelsPerUnit = 16,
+				// 8, so one 8px tile is exactly one world unit.
+				//
+				// This was 16 first, to match PostApocalypse's pixel density. That was the wrong
+				// axis to optimise: at 16 PPU a tile covers half a world unit, so a 1.6-unit wall
+				// is three tiles thick and eighty long, and the wall reads as a wall of tiny walls
+				// rather than as one surface. Tile size has to match world scale; pixel density
+				// between packs is the lesser concern.
+				PixelsPerUnit = 8,
 				TileSize = 8,
-				Description = "Jawbreaker (8px grid, one tile = half a world unit = one oil cell)"
+				Description = "Jawbreaker (8px grid, one tile = one world unit)"
+			},
+			new ArtPack
+			{
+				// Copies of the engine's Deadline demo sprites, which are the only top-down 2D art
+				// the engine ships. They live here rather than being referenced in place because
+				// the demo imports them at its own camera scale - the floor sheet at 200 PPU is a
+				// quarter of a world unit per tile, which tiles 166 times across this arena and
+				// reads as moire rather than as a floor. Copying leaves the engine's own demos
+				// untouched.
+				Root = "Assets/Slickline/Art/Deadline",
+				PixelsPerUnit = 16,
+				TileSize = 16,
+				Description = "Deadline (mixed grids, see overrides)",
+				Overrides = new[]
+				{
+					// 48px cells at 16 PPU: one floor slab is three world units, so the arena is
+					// about fifteen slabs across.
+					("DeadlineFloor_tiles", 16, 48),
+					// 8px at 8 PPU: one tile is exactly the one-unit wall thickness, so a wall is
+					// a single row of tiles rather than a stack of halves.
+					("DeadlineWallSquare", 8, 8),
+					// 256px grating, drawn as a four-unit floor panel.
+					("DeadlineGrate", 64, 64)
+				}
 			}
 		};
 
@@ -105,7 +141,7 @@ namespace Slickline.EditorTools
 						continue;
 					}
 
-					if (ConfigureImporter(importer, IsTileSheet(path), pack.PixelsPerUnit))
+					if (ConfigureImporter(importer, IsTileSheet(path), Resolve(pack, path).pixelsPerUnit))
 					{
 						configured++;
 					}
@@ -127,15 +163,37 @@ namespace Slickline.EditorTools
 					continue;
 				}
 
-				if (SliceIntoGrid(path, pack.TileSize, pack.TileSize))
+				int cell = Resolve(pack, path).tileSize;
+				if (SliceIntoGrid(path, cell, cell))
 				{
 					sliced++;
 				}
 			}
 
 			AssetDatabase.Refresh();
+			// Reports the pack's own grid, not the resolved per-file one: the overrides are listed
+			// in the table above, and printing one of them here would claim the whole pack shares it.
 			Debug.Log($"[Slickline] {pack.Description}: {configured} textures configured at " +
-			          $"{pack.PixelsPerUnit} PPU, {sliced} sheets sliced into {pack.TileSize}px grids.");
+			          $"{pack.PixelsPerUnit} PPU by default, {sliced} sheets sliced.");
+		}
+
+		/// <summary>
+		/// The grid one file is imported on: the pack's, unless an override names it.
+		/// </summary>
+		private static (int pixelsPerUnit, int tileSize) Resolve(ArtPack pack, string path)
+		{
+			if (pack.Overrides != null)
+			{
+				for (int i = 0; i < pack.Overrides.Length; i++)
+				{
+					if (path.Contains(pack.Overrides[i].nameContains))
+					{
+						return (pack.Overrides[i].pixelsPerUnit, pack.Overrides[i].tileSize);
+					}
+				}
+			}
+
+			return (pack.PixelsPerUnit, pack.TileSize);
 		}
 
 		/// <summary>
@@ -145,6 +203,44 @@ namespace Slickline.EditorTools
 		private static bool IsTileSheet(string path)
 		{
 			return path.Contains("TileSet") || path.Contains("Sheet") || path.Contains("_tiles");
+		}
+
+		/// <summary>
+		/// 9-slice borders for the pack's UI sprites, in source pixels (left, bottom, right, top).
+		///
+		/// The pack ships these with no border at all, which is fine for a 19x20 inventory cell shown
+		/// at 19x20 and useless for one stretched across a 250px-wide option chip - without a border
+		/// the frame's corners smear. Set here rather than by hand in the inspector because this
+		/// importer is already the one place that owns this pack's import settings, and a hand-set
+		/// border is lost the moment anyone reimports.
+		/// </summary>
+		private static readonly (string nameContains, Vector4 border)[] UIBorders =
+		{
+			// Framed panels.
+			("UI/Inventory/Inventory_1", new Vector4(10f, 10f, 10f, 10f)),
+			("UI/Inventory/Inventory_2", new Vector4(10f, 10f, 10f, 10f)),
+			("UI/Crafting/Crafting-main-menu", new Vector4(10f, 10f, 10f, 10f)),
+			("UI/Inventory/Quick-Access-Inventory", new Vector4(8f, 6f, 8f, 6f)),
+			// Slots: the pack's own normal and selected states for an item cell.
+			("UI/Inventory/Inventory-Cell", new Vector4(5f, 5f, 5f, 5f)),
+			("UI/Inventory/Inventory-Chosen", new Vector4(5f, 5f, 5f, 5f)),
+			("UI/Crafting/Crafting-cell", new Vector4(5f, 5f, 5f, 5f)),
+			// Menu buttons. Blank is the one without baked-in lettering, so it can carry any label.
+			("Main Menu/Blank_Not-Pressed", new Vector4(8f, 6f, 8f, 6f)),
+			("Main Menu/Blank_Pressed", new Vector4(8f, 6f, 8f, 6f))
+		};
+
+		private static Vector4 ResolveBorder(string path)
+		{
+			string normalised = path.Replace('\\', '/');
+			for (int i = 0; i < UIBorders.Length; i++)
+			{
+				if (normalised.Contains(UIBorders[i].nameContains))
+				{
+					return UIBorders[i].border;
+				}
+			}
+			return Vector4.zero;
 		}
 
 		private static bool ConfigureImporter(TextureImporter importer, bool isTileSheet, int pixelsPerUnit)
@@ -172,6 +268,13 @@ namespace Slickline.EditorTools
 			importer.textureCompression = TextureImporterCompression.Uncompressed;
 			importer.maxTextureSize = 2048;
 			importer.filterMode = FilterMode.Point;
+
+			// Only the UI sprites get one; everything else resolves to zero and is left alone.
+			Vector4 border = ResolveBorder(importer.assetPath);
+			if (border != Vector4.zero)
+			{
+				importer.spriteBorder = border;
+			}
 
 			EditorUtility.SetDirty(importer);
 			importer.SaveAndReimport();

@@ -87,6 +87,18 @@ namespace Slickline
 		/// <summary>Seconds the Slick has been holding still. Drives the refuel delay and the HUD.</summary>
 		public float StillFor { get; private set; }
 
+		/// <summary>
+		/// Time until which the trail is switched off. Set by the Harpoon's pull.
+		///
+		/// Laying oil is a consequence of *driving*, and being hauled across the floor on a rope is
+		/// not driving. Without this the harpoon could never do the thing the doc names it for: the
+		/// Slick painted a fresh trail all the way along the pull and arrived still standing in its
+		/// own oil, measured as "in oil True -> True" by the self-test.
+		/// </summary>
+		[HideInInspector] public float SuppressDepositUntil;
+
+		public bool IsDepositSuppressed => Time.time < SuppressDepositUntil;
+
 		private float _tank;
 		private Vector2 _lastDepositPosition;
 		private bool _hasLastPosition;
@@ -213,8 +225,10 @@ namespace Slickline
 		private void HandleDeposit(OilField field, Vector2 position)
 		{
 			bool movingEnough = _controller != null && _controller.Speed.magnitude > MinimumSpeedToDeposit;
-			if (!movingEnough || _tank <= 0f)
+			if (!movingEnough || _tank <= 0f || IsDepositSuppressed)
 			{
+				// The position is still tracked while suppressed, so the trail resumes from where
+				// the Slick actually is rather than striping a line back to where it was grabbed.
 				_lastDepositPosition = position;
 				_hasLastPosition = true;
 				return;

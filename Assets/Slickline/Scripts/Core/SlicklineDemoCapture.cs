@@ -35,6 +35,8 @@ namespace Slickline
 		private CharacterMovement _slickMovement;
 		private HunterWeapon _weapon;
 		private int _shotIndex;
+		private int _errorCount;
+		private string _firstError;
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void AutoStart()
@@ -68,6 +70,37 @@ namespace Slickline
 			DontDestroyOnLoad(go);
 		}
 
+		/// <summary>
+		/// Counts every Unity error and exception raised during the run.
+		///
+		/// Added after a run that "passed" every phase while throwing a NullReferenceException on
+		/// every single frame for half its length - the phases only ever asserted on game values,
+		/// so nothing noticed. A self-test that cannot fail on an exception storm is not a test.
+		/// </summary>
+		private void HandleLog(string message, string stackTrace, LogType type)
+		{
+			if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert)
+			{
+				return;
+			}
+
+			_errorCount++;
+			if (string.IsNullOrEmpty(_firstError))
+			{
+				_firstError = message;
+			}
+		}
+
+		private void OnEnable()
+		{
+			Application.logMessageReceived += HandleLog;
+		}
+
+		private void OnDisable()
+		{
+			Application.logMessageReceived -= HandleLog;
+		}
+
 		private IEnumerator Start()
 		{
 			Directory.CreateDirectory(_outputDirectory);
@@ -86,6 +119,8 @@ namespace Slickline
 
 			TakeControl();
 
+			yield return Phase_Loadout();
+			yield return Phase_RoundClock();
 			yield return Phase_SpeedComparison();
 			yield return Phase_OilTrail();
 			yield return Phase_TankEconomy();
@@ -93,16 +128,38 @@ namespace Slickline
 			yield return Phase_Showcase();
 			yield return Phase_Burst();
 			yield return Phase_Charge();
+			yield return Phase_SlickHides();
+			yield return Phase_Regen();
 			yield return Phase_MotionSensor();
 			yield return Phase_Flamethrower();
 			yield return Phase_AmmoTruck();
+			yield return Phase_Harpoon();
+			// Deliberately after every phase that fires the flamethrower: this one commits a kit
+			// that drops it, and the phases above are measuring the weapon, not the menu.
+			yield return Phase_LoadoutApplied();
+			yield return Phase_Dragline();
+			yield return Phase_OilBurner();
 			yield return Phase_OilStress();
+			yield return Phase_Audio();
 			yield return Phase_Beacon();
 			yield return Phase_Elimination();
+			yield return Phase_RestartAndClockExpiry();
+
+			if (_errorCount == 0)
+			{
+				Log("ERRORS: 0 unity errors or exceptions during the whole run");
+			}
+			else
+			{
+				Log($"ERRORS: {_errorCount} unity errors/exceptions during the run (want 0). " +
+				    $"First: {_firstError}");
+			}
 
 			Log("CAPTURE COMPLETE");
 			yield return new WaitForSeconds(0.5f);
-			Quit(0);
+
+			// A run that threw is a failed run, whatever the phases measured.
+			Quit(_errorCount == 0 ? 0 : 2);
 		}
 
 		#region Setup
@@ -153,6 +210,11 @@ namespace Slickline
 			{
 				_weapon.UseMouseAim = false;
 			}
+
+			// The round clock would expire in the middle of this run and hand the Slick a win with
+			// half the phases still to go. Parked far out of the way; Phase_RoundClock puts a real
+			// value back long enough to measure it, and Phase_RestartAndClockExpiry runs it to zero.
+			RoundManager.Instance?.SetTimeRemaining(9000f);
 		}
 
 		#endregion
@@ -262,6 +324,570 @@ namespace Slickline
 			report(samples > 0 ? total / samples : 0f);
 		}
 
+		/// <summary>
+		/// Photographs the loadout screen without committing anything. The kit it would apply
+		/// deletes one of the two gadgets, and the phases below still need both, so this one closes
+		/// the screen with apply:false - the only place in the game that does.
+		/// </summary>
+		private IEnumerator Phase_Loadout()
+		{
+			LoadoutScreen screen = LoadoutScreen.Instance;
+			if (screen == null)
+			{
+				Log("FAIL: no loadout screen in scene");
+				yield break;
+			}
+
+			HunterLoadout.ResetToDefault();
+			screen.Open();
+
+			// The screen holds the game at timeScale 0, so anything scaled would wait forever here.
+			yield return new WaitForSecondsRealtime(0.3f);
+
+			yield return Shot("loadout_screen");
+
+			yield return Phase_LoadoutIsClickable(screen);
+
+			screen.Close(apply: false);
+			Log($"loadout screen: opened at defaults ({HunterLoadout.Describe(_weapon)}), " +
+			    $"closed without applying so both gadgets survive for the phases below");
+		}
+
+		/// <summary>
+		/// Checks the screen can actually be *used*, not merely drawn.
+		///
+		/// This exists because the first version of it could not be. The project builds its input
+		/// axes from scratch and had dropped the plain "Horizontal"/"Vertical" pair; uGUI's
+		/// StandaloneInputModule reads them by name every frame, a missing axis throws rather than
+		/// returning zero, and the throw lands inside ShouldActivateModule - so the module never
+		/// activated, EventSystem.currentInputModule stayed null, and no button anywhere in the
+		/// game could be clicked. Every phase still passed, because the harness only ever called
+		/// Close() directly. Drawing a menu is not the same as offering one.
+		///
+		/// Three things are checked, in the order they fail: an input module is live, a screen-space
+		/// raycast at the start button actually lands on it, and a synthesised click on a chip
+		/// changes the selection.
+		/// </summary>
+		private IEnumerator Phase_LoadoutIsClickable(LoadoutScreen screen)
+		{
+			UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
+
+			if (events == null)
+			{
+				Log("LOADOUT INPUT: FAIL - no EventSystem in the scene, nothing is clickable");
+				yield break;
+			}
+
+			// 1. Is a module live at all? This is the check that would have caught the axis bug.
+			string module = events.currentInputModule == null
+				? "NULL"
+				: events.currentInputModule.GetType().Name;
+
+			// 2. Does a click at the start button's own position reach the start button? Covers the
+			//    canvas, the raycaster, sort order and anything drawn on top of it.
+			string topHit = "nothing";
+			bool startButtonReachable = false;
+			UnityEngine.UI.Button start = screen.StartButton;
+
+			if (start != null)
+			{
+				Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(
+					null, start.transform.position);
+
+				var pointer = new UnityEngine.EventSystems.PointerEventData(events) { position = screenPoint };
+				var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+				events.RaycastAll(pointer, hits);
+
+				if (hits.Count > 0)
+				{
+					topHit = hits[0].gameObject.name;
+					startButtonReachable = hits[0].gameObject == start.gameObject
+					                       || hits[0].gameObject.transform.IsChildOf(start.transform);
+				}
+			}
+
+			// 3. Does clicking a chip actually change the kit? Exercises the button wiring itself.
+			string gadgetBefore = HunterLoadout.Gadget.ToString();
+			UnityEngine.UI.Button draglineChip = FindChipByName("Chip_Gadget_DRAGLINE");
+			if (draglineChip != null)
+			{
+				UnityEngine.EventSystems.ExecuteEvents.Execute(draglineChip.gameObject,
+					new UnityEngine.EventSystems.PointerEventData(events),
+					UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+			}
+			yield return null;
+
+			bool clickChangedKit = HunterLoadout.Gadget.ToString() != gadgetBefore;
+
+			// Put the default back - this phase is a probe, not a kit choice.
+			HunterLoadout.Gadget = HunterLoadout.GadgetKind.MotionSensor;
+			screen.Refresh();
+
+			Log($"LOADOUT INPUT: input module={module} (want not NULL) | raycast at the start " +
+			    $"button hit '{topHit}', reaches the button={startButtonReachable} (want True) | " +
+			    $"clicking the DRAGLINE chip changed the kit={clickChangedKit} (want True), " +
+			    $"selected={(events.currentSelectedGameObject != null ? events.currentSelectedGameObject.name : "none")}");
+
+			if (module == "NULL" || !startButtonReachable || !clickChangedKit)
+			{
+				Log("LOADOUT INPUT: FAIL - the screen is drawn but cannot be operated");
+			}
+		}
+
+		private UnityEngine.UI.Button FindChipByName(string name)
+		{
+			UnityEngine.UI.Button[] buttons =
+				Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None);
+
+			for (int i = 0; i < buttons.Length; i++)
+			{
+				if (buttons[i].name == name)
+				{
+					return buttons[i];
+				}
+			}
+			return null;
+		}
+
+		/// <summary>
+		/// Drives the screen the way a player would - change the picks, press start - and then
+		/// checks the Hunter that comes out the other side is actually carrying what was chosen.
+		/// A menu that sets three variables and changes nothing about the character is the failure
+		/// mode worth testing for, so this asserts on the weapon list and the ability list.
+		/// </summary>
+		private IEnumerator Phase_LoadoutApplied()
+		{
+			LoadoutScreen screen = LoadoutScreen.Instance;
+			if (screen == null || _weapon == null)
+			{
+				yield break;
+			}
+
+			int weaponsBefore = _weapon.EquippedCount;
+			// Enabled, not present: the unchosen gadget stays on the character and is switched off,
+			// because destroying a CharacterAbility corrupts the engine's cached ability list.
+			bool sensorBefore = IsGadgetLive<HunterMotionSensor>();
+			bool draglineBefore = IsGadgetLive<HunterDragline>();
+
+			screen.Open();
+
+			// Harpoon plus Dragline: a kit that differs from the default in both slots, so neither
+			// change can pass by accident.
+			int harpoon = 0;
+			for (int i = 0; i < _weapon.Modes.Length; i++)
+			{
+				if (_weapon.Modes[i].Name == "HARPOON GUN")
+				{
+					harpoon = i;
+				}
+			}
+
+			HunterLoadout.Weapon = harpoon;
+			HunterLoadout.Gadget = HunterLoadout.GadgetKind.Dragline;
+			screen.Refresh();
+
+			yield return new WaitForSecondsRealtime(0.25f);
+			yield return Shot("loadout_chosen");
+
+			screen.Close(apply: true);
+
+			// A frame for the destroyed component to actually leave the character, and one for the
+			// HUD to redraw its chips against what's left.
+			yield return null;
+			yield return null;
+
+			bool sensorAfter = IsGadgetLive<HunterMotionSensor>();
+			bool draglineAfter = IsGadgetLive<HunterDragline>();
+
+			// The harness took the mouse away from the weapon at the start of the run; a fresh kit
+			// re-reads that flag, so it has to be set again after any equip.
+			_weapon.UseMouseAim = false;
+
+			Log($"LOADOUT APPLIED: carrying {weaponsBefore} -> {_weapon.EquippedCount} weapon " +
+			    $"({_weapon.EquippedNames}), current = {_weapon.CurrentMode.Name} " +
+			    $"{_weapon.CurrentAmmo}/{_weapon.MaximumAmmo} (want HARPOON GUN)");
+			Log($"LOADOUT APPLIED: motion sensor {sensorBefore} -> {sensorAfter} (want False), " +
+			    $"dragline {draglineBefore} -> {draglineAfter} (want True), " +
+			    $"timeScale back to {Time.timeScale} (want 1)");
+
+			yield return Shot("loadout_hud");
+		}
+
+		/// <summary>
+		/// Whether a gadget is one the Hunter can actually use right now - on the character *and*
+		/// enabled. Both halves matter: the loadout screen leaves the losing gadget in place.
+		/// </summary>
+		private bool IsGadgetLive<T>() where T : SlicklineAbility
+		{
+			T gadget = _hunter.GetComponent<T>();
+			return gadget != null && gadget.enabled;
+		}
+
+		/// <summary>
+		/// The Dragline, end to end: stake it, hide it under the Slick's own oil, let the Slick
+		/// drive into what it cannot see, then measure whether the leash actually holds and whether
+		/// pulling - rather than waiting - is what breaks it.
+		/// </summary>
+		private IEnumerator Phase_Dragline()
+		{
+			HunterDragline dragline = _hunter.GetComponent<HunterDragline>();
+			OilField field = OilField.Instance;
+			if (dragline == null || field == null)
+			{
+				Log("FAIL: no dragline on the hunter (loadout phase should have kept it)");
+				yield break;
+			}
+
+			// The A1 hall, along its long east-west axis. Two earlier locations measured nothing here,
+			// both for the same reason - not enough clear floor for the leash to reach its full length:
+			// coming at the trap from the north ran the Slick into the interior wall at (0, -15), and the
+			// southern lane at y = -18 ran out of room 2.89 m past the stake, which is *inside* the 3.20 m
+			// slack radius. A tether that never goes taut cannot be measured, and the phase reported a
+			// working trap as a failure. This hall is where the Oil Burner phase already drives both
+			// characters around x 10..20, so it is known clear for the whole 5.2 m reach and then some.
+			Vector2 spot = new Vector2(13f, 6f);
+			field.RemoveOil(spot, 12f);
+			// The trap goes in at the Hunter's feet, so the Hunter has to be standing on the spot
+			// when it does.
+			_hunter.transform.position = spot;
+			_slick.transform.position = new Vector3(spot.x - 5f, spot.y, 0f);
+			yield return SettleSlick();
+
+			int chargesBefore = dragline.ChargesRemaining;
+			dragline.UseAbility();
+			yield return null;
+
+			DraglineTrap trap = dragline.LastPlaced;
+			if (trap == null)
+			{
+				Log("FAIL: dragline used but no trap was placed");
+				yield break;
+			}
+
+			Vector2 stake = trap.transform.position;
+			// Read now, not in the log line at the bottom: the trap destroys itself when the line
+			// snaps, and reading a field off a destroyed component throws.
+			float leashRadius = trap.LeashRadius;
+			float maximumReach = trap.MaximumReach;
+			float maximumStretch = trap.MaximumStretch;
+			float maximumLeashSeconds = trap.MaximumLeashSeconds;
+
+			// The Hunter walks off, which is the whole point of a trap: it works while you are
+			// somewhere else. North of the lane, not along it - two characters share a collision
+			// layer, and a Hunter parked on the approach would stop the Slick before the trap did.
+			_hunter.transform.position = new Vector3(spot.x, spot.y + 6f, 0f);
+			yield return new WaitForSeconds(trap.ArmDelay + 0.15f);
+
+			bool armed = trap.IsArmed;
+			bool visibleOnDryGround = !trap.IsHiddenInOil;
+			yield return Shot("dragline_armed");
+
+			// The Slick paints over it. From here the trap is invisible - and still live, which is
+			// the pairing the doc is actually asking for.
+			field.AddOil(stake, 2.2f);
+			yield return null;
+			yield return null;
+			bool hiddenInOil = trap.IsHiddenInOil;
+			yield return Shot("dragline_hidden");
+
+			// Drive the Slick east along the lane into it.
+			float approach = 4f;
+			float closestApproach = float.MaxValue;
+			while (approach > 0f && !trap.IsLeashing)
+			{
+				_slickMovement.SetMovement(Vector2.right);
+				closestApproach = Mathf.Min(closestApproach, Vector2.Distance(_slick.Position, stake));
+				approach -= Time.deltaTime;
+				yield return null;
+			}
+
+			bool caught = trap.IsLeashing;
+			if (!caught)
+			{
+				_slickMovement.SetMovement(Vector2.zero);
+				// The distances are the diagnosis: a slick that never got near the stake was
+				// blocked on the way, while one that passed within the trigger radius means the
+				// trap itself failed to fire.
+				Log($"DRAGLINE: charges {chargesBefore} -> {dragline.ChargesRemaining}, armed={armed}, " +
+				    $"hidden in oil={hiddenInOil} | FAIL: not caught. Slick ended at " +
+				    $"{_slick.Position}, stake at {stake}, closest approach {closestApproach:F2}m " +
+				    $"against a {trap.TriggerRadius:F2}m trigger radius");
+				yield return Shot("dragline_missed");
+				yield break;
+			}
+
+			yield return Shot("dragline_caught");
+
+			// Now pull, continuing east away from the stake. Straight-line flight is the fastest
+			// possible escape, so this measures the floor on how long the leash holds, not the
+			// average.
+			_slickMovement.SetMovement(Vector2.right);
+			yield return MotionStrip("dragline_struggle", 8, 0.05f);
+
+			float held = 0f;
+			float maximumDistance = 0f;
+			float struggleAtBreak = 0f;
+			float peakTension = 0f;
+			bool photographedTaut = false;
+
+			while (held < maximumLeashSeconds + 1f)
+			{
+				_slickMovement.SetMovement(Vector2.right);
+
+				if (trap == null || !trap.IsLeashing)
+				{
+					break;
+				}
+
+				maximumDistance = Mathf.Max(maximumDistance, Vector2.Distance(_slick.Position, stake));
+				peakTension = Mathf.Max(peakTension, trap.Tension01);
+				struggleAtBreak = trap.Struggle01;
+
+				// One full-resolution frame of the line at full stretch. The motion strip covers the pull
+				// but at an eighth of the width each, which is too small to judge a rope by - and the
+				// taut line is the whole thing this rework was for.
+				if (!photographedTaut && trap.Tension01 > 0.9f)
+				{
+					photographedTaut = true;
+					yield return Shot("dragline_taut");
+					continue;
+				}
+
+				held += Time.deltaTime;
+				yield return null;
+			}
+
+			_slickMovement.SetMovement(Vector2.zero);
+
+			// The trap destroys itself on the break, and Unity clears the reference at the end of
+			// the frame, not at the call. Checking immediately reported a leak that wasn't there.
+			yield return null;
+			bool trapConsumed = dragline.DeployedCount == 0;
+
+			Log($"DRAGLINE: charges {chargesBefore} -> {dragline.ChargesRemaining} (carry 2), " +
+			    $"armed after the delay={armed} (want True), " +
+			    $"visible on dry ground={visibleOnDryGround} (want True), " +
+			    $"hidden once oiled={hiddenInOil} (want True), caught the slick={caught}");
+
+			// The elastic leash, which is the whole point of the rework. Two things have to be true at
+			// once and they pull in opposite directions: the line must GIVE - the Slick has to get
+			// meaningfully past the slack radius, or it is a pin again and there is nothing to tug - and
+			// it must still BOUND, never letting go past full stretch. The old rigid version passed the
+			// second trivially and failed the first by construction.
+			bool lineGave = maximumDistance > leashRadius + 0.25f;
+			// One physics step of tolerance on top: the tether is applied in FixedUpdate and component
+			// order there is arbitrary, so the controller may carry the Slick that far before the pull
+			// back lands.
+			float allowedOvershoot = maximumReach + 0.2f;
+			bool lineHeld = maximumDistance <= allowedOvershoot;
+			Log($"DRAGLINE LEASH: slack radius {leashRadius:F2}m + {maximumStretch:F2}m stretch = " +
+			    $"{maximumReach:F2}m reach | slick pulled out to {maximumDistance:F2}m: gave=" +
+			    $"{lineGave} (want True - it has to stretch), held={lineHeld} (want True, <= " +
+			    $"{allowedOvershoot:F2}) | peak tension {peakTension:P0} (want near 100%) | " +
+			    $"broke free after {held:F2}s of pulling straight away (hard cap " +
+			    $"{maximumLeashSeconds:F1}s) | struggle at break {struggleAtBreak:P0} -> " +
+			    // Verdict read off the struggle counter, not off the clock. The first version inferred it
+			    // from elapsed time alone and cheerfully reported "the pull broke it" for an escape that
+			    // had accumulated 0% struggle and actually timed out with 0.4s to spare.
+			    $"{(struggleAtBreak > 0.9f ? "THE PULL BROKE IT (correct)" : "IT TIMED OUT - the pull is supposed to be the way out")} | " +
+			    $"trap cleared from the ability={trapConsumed}");
+
+			yield return Shot("dragline_broken");
+
+			// --- the capacity system, mirroring the Oil Burner's ------------------------------------
+			// Two staked at once, then the cap has to refuse a third even with a charge in hand.
+			_hunter.transform.position = (Vector3)spot + new Vector3(0f, 3f, 0f);
+			yield return new WaitForSeconds(0.2f);
+			dragline.UseAbility();
+			_hunter.transform.position = (Vector3)spot + new Vector3(5f, 3f, 0f);
+			yield return new WaitForSeconds(0.2f);
+			dragline.UseAbility();
+			yield return null;
+
+			int deployedAtCap = dragline.DeployedCount;
+			int chargesAtCap = dragline.ChargesRemaining;
+			bool readyWhenCapped = dragline.IsReady;
+
+			// The truck hands stakes back but must not raise the deployed cap.
+			AmmoTruck truck = Object.FindObjectOfType<AmmoTruck>();
+			int chargesAfterRestock = chargesAtCap;
+			bool readyAfterRestock = true;
+			if (truck != null)
+			{
+				_hunter.transform.position = truck.transform.position;
+				yield return new WaitForSeconds(3.6f);
+				chargesAfterRestock = dragline.ChargesRemaining;
+				readyAfterRestock = dragline.IsReady;
+			}
+
+			Log($"DRAGLINE CAPACITY: staked {deployedAtCap} (want 2, cap {dragline.MaximumDeployed}), " +
+			    $"charges {chargesAtCap} (want 0), IsReady={readyWhenCapped} (want False) | " +
+			    $"truck restocked to {chargesAfterRestock} (want 2), IsReady={readyAfterRestock} " +
+			    $"(want False - still 2 in the ground) | traps triggered this round " +
+			    $"{dragline.TrapsTriggered} (want 1)");
+
+			// Clear the staked pair so later phases are not walking into them.
+			foreach (DraglineTrap leftover in
+				Object.FindObjectsByType<DraglineTrap>(FindObjectsSortMode.None))
+			{
+				Object.Destroy(leftover.gameObject);
+			}
+			yield return null;
+
+			field.RemoveOil(stake, 6f);
+		}
+
+		/// <summary>
+		/// Hiding in oil, and the Motion Sensor finally having a job.
+		///
+		/// Three numbers matter: the Slick is opaque on dry ground, faded on oil, and forced back to
+		/// opaque by the sensor while submerged. The third is the one that justifies the gadget
+		/// existing at all - before concealment it revealed something already in plain sight.
+		/// </summary>
+		private IEnumerator Phase_SlickHides()
+		{
+			SlickConcealment concealment = _slick.GetComponent<SlickConcealment>();
+			OilField field = OilField.Instance;
+			if (concealment == null || field == null)
+			{
+				Log("FAIL: slick has no concealment component");
+				yield break;
+			}
+
+			// Dry, open ground well clear of the trail laid earlier.
+			Vector2 spot = new Vector2(-6f, -18f);
+			field.RemoveOil(spot, 8f);
+			_slick.transform.position = spot;
+			_hunter.transform.position = (Vector3)spot + new Vector3(-5f, 0f, 0f);
+			yield return SettleSlick();
+			yield return new WaitForSeconds(concealment.FadeOutDuration + 0.2f);
+
+			float dryAlpha = concealment.CurrentAlpha;
+			yield return Shot("slick_visible_dry");
+
+			// Same spot, now oiled, and given long enough to fade all the way down.
+			field.AddOil(spot, 3f);
+			yield return new WaitForSeconds(concealment.FadeInDuration + 0.3f);
+
+			float oiledAlpha = concealment.CurrentAlpha;
+			bool onOil = _slick.GetComponent<SlickOil>().IsOnOil;
+			yield return Shot("slick_hidden_in_oil");
+
+			// The sensor, fired at a Slick that is currently invisible.
+			HunterMotionSensor sensor = _hunter.GetComponent<HunterMotionSensor>();
+			float revealedAlpha = -1f;
+			if (sensor != null && sensor.enabled)
+			{
+				sensor.UseAbility();
+				yield return new WaitForSeconds(0.25f);
+				revealedAlpha = concealment.CurrentAlpha;
+				yield return Shot("slick_revealed_by_sensor");
+			}
+
+			Log($"CONCEALMENT: alpha {dryAlpha:F2} dry -> {oiledAlpha:F2} submerged " +
+			    $"(on oil={onOil}, hidden floor {concealment.HiddenAlpha:F2}) | " +
+			    $"motion sensor forced it back to {revealedAlpha:F2} (want ~1.00), " +
+			    $"revealed={concealment.IsRevealed}");
+
+			// And using an ability has to give the position away, or attacking from cover is free.
+			yield return new WaitForSeconds(sensor != null ? sensor.RevealDuration + 0.4f : 0.4f);
+			yield return new WaitForSeconds(concealment.FadeInDuration + 0.2f);
+			float hiddenAgain = concealment.CurrentAlpha;
+
+			SlickBurst burst = _slick.GetComponent<SlickBurst>();
+			float afterAbility = -1f;
+			if (burst != null)
+			{
+				burst.UseAbility();
+				// The reveal is a fade, not a snap, so sampling on the next frame measures the
+				// start of it rather than the result - which is how the first run of this phase
+				// reported 0.14 for something that reaches 1.00.
+				yield return new WaitForSeconds(concealment.FadeOutDuration + 0.15f);
+				afterAbility = concealment.CurrentAlpha;
+			}
+
+			Log($"CONCEALMENT: faded back to {hiddenAgain:F2} once the reveal expired | " +
+			    $"using an ability popped it to {afterAbility:F2} for " +
+			    $"{concealment.RevealAfterAbility:F1}s (attacking costs cover)");
+
+			field.RemoveOil(spot, 8f);
+			_slick.Health.ResetHealthToMaxHealth();
+			_hunter.Health.ResetHealthToMaxHealth();
+		}
+
+		/// <summary>
+		/// The Harpoon Gun: long reach, high damage, and the pull that drags the Slick off its oil.
+		/// The pull is the part worth measuring - it is the weapon's whole reason to exist, and it
+		/// is the only thing in the game that moves a character *towards* the Hunter.
+		/// </summary>
+		private IEnumerator Phase_Harpoon()
+		{
+			OilField field = OilField.Instance;
+			if (_weapon == null || field == null)
+			{
+				yield break;
+			}
+
+			int harpoonIndex = -1;
+			for (int i = 0; i < _weapon.Modes.Length; i++)
+			{
+				if (_weapon.Modes[i].Name == "HARPOON GUN")
+				{
+					harpoonIndex = i;
+					break;
+				}
+			}
+
+			if (harpoonIndex < 0)
+			{
+				Log("FAIL: no harpoon in the weapon catalogue");
+				yield break;
+			}
+
+			_weapon.EquipOnly(new System.Collections.Generic.List<int> { harpoonIndex });
+			_weapon.UseMouseAim = false;
+			HunterWeapon.WeaponMode mode = _weapon.CurrentMode;
+
+			// A long clear lane, and the Slick sitting in a puddle at the far end of it.
+			Vector2 lane = new Vector2(-14f, -18f);
+			field.RemoveOil(new Vector2(0f, -18f), 22f);
+			_hunter.transform.position = lane;
+			_slick.transform.position = (Vector3)lane + new Vector3(9f, 0f, 0f);
+			yield return SettleSlick();
+
+			field.AddOil(_slick.Position, 2.5f);
+			yield return null;
+
+			bool oiledBefore = field.IsOiled(_slick.Position);
+			float healthBefore = _slick.Health.CurrentHealth;
+			Vector2 slickBefore = _slick.Position;
+			float distanceBefore = Vector2.Distance(slickBefore, _hunter.transform.position);
+			int burnedBefore = _weapon.OilCellsBurned;
+
+			_weapon.SetAimDirection(_slick.Position - (Vector2)_hunter.transform.position);
+			_weapon.Fire();
+			yield return Shot("harpoon");
+
+			// The impulse needs a moment of physics to actually move the Slick.
+			yield return new WaitForSeconds(0.35f);
+
+			float damage = healthBefore - _slick.Health.CurrentHealth;
+			float distanceAfter = Vector2.Distance(_slick.Position, _hunter.transform.position);
+			bool oiledAfter = field.IsOiled(_slick.Position);
+			int burned = _weapon.OilCellsBurned - burnedBefore;
+
+			Log($"HARPOON: {damage:F0} damage at {distanceBefore:F1}m of {mode.Range:F0}m range " +
+			    $"(falloff floor {mode.DamageAtMaximumRange:P0}), ammo {_weapon.CurrentAmmo}/{_weapon.MaximumAmmo}, " +
+			    $"{mode.TimeBetweenUses:F1}s bolt cycle");
+			Log($"HARPOON: pulled the slick {distanceBefore - distanceAfter:F2}m towards the hunter " +
+			    $"(want ~{mode.PullDistance:F1}m) | burned {burned} oil cells at the impact point " +
+			    $"(radius {mode.ImpactBurnRadius:F1}m) | slick standing in oil {oiledBefore} -> {oiledAfter}");
+
+			yield return Shot("harpoon_pull");
+
+			_slick.Health.ResetHealthToMaxHealth();
+		}
+
 		private IEnumerator Phase_MotionSensor()
 		{
 			HunterMotionSensor sensor = _hunter.GetComponent<HunterMotionSensor>();
@@ -282,8 +908,10 @@ namespace Slickline
 
 			yield return Shot("motion_sensor");
 
-			Log($"motion sensor: charges {chargesBefore} -> {sensor.ChargesRemaining}, " +
-			    $"ready before={readyBefore} after={sensor.IsReady} (single use per round)");
+			Log($"motion sensor: charges {chargesBefore} -> {sensor.ChargesRemaining} " +
+			    $"of {sensor.MaximumCharges} per round (doc says 2), " +
+			    $"ready before={readyBefore} after={sensor.IsReady} " +
+			    $"({sensor.Cooldown:F0}s cooldown between uses)");
 		}
 
 		private IEnumerator Phase_AmmoTruck()
@@ -894,6 +1522,372 @@ namespace Slickline
 
 			Log($"elimination: slick alive={_slick.IsAlive}, round state={round.State}");
 			yield return Shot("round_end");
+		}
+
+		/// <summary>
+		/// The round clock ticks and the HUD shows it. The clock itself was parked out of the way
+		/// in TakeControl; this puts a real value on it, watches it move at wall-clock rate, then
+		/// parks it again. The expiry path - zero means the Slick wins - is exercised for real at
+		/// the very end of the run, where ending the round stops mattering.
+		/// </summary>
+		private IEnumerator Phase_RoundClock()
+		{
+			RoundManager round = RoundManager.Instance;
+			round.SetTimeRemaining(180f);
+
+			float before = round.TimeRemaining;
+			yield return new WaitForSeconds(1.2f);
+			float after = round.TimeRemaining;
+
+			yield return Shot("round_clock");
+
+			Log($"ROUND CLOCK: {before:F1}s -> {after:F1}s over 1.2s of play " +
+			    $"(want a ~1.2s drop), round duration {round.RoundDuration:F0}s, state={round.State}");
+
+			round.SetTimeRemaining(9000f);
+		}
+
+		/// <summary>
+		/// Healing in oil: damaged Slick, parked in its own slick, comes back up - but only after
+		/// the out-of-combat delay, and never while dry.
+		/// </summary>
+		private IEnumerator Phase_Regen()
+		{
+			SlickRegen regen = _slick.GetComponent<SlickRegen>();
+			OilField field = OilField.Instance;
+			if (regen == null || field == null)
+			{
+				Log("FAIL: slick has no regen component");
+				yield break;
+			}
+
+			Vector2 spot = new Vector2(6f, -14f);
+			_slick.transform.position = spot;
+			_hunter.transform.position = (Vector3)spot + new Vector3(-8f, 0f, 0f);
+			yield return SettleSlick();
+			field.AddOil(spot, 2.5f);
+
+			_slick.Health.SetHealth(50f);
+			// Freshly "damaged": the poll sees 90 -> 50 and starts the out-of-combat clock.
+			yield return null;
+			float blockedHealth = _slick.Health.CurrentHealth;
+			bool healingDuringDelay = regen.IsHealing;
+
+			// Sit through the delay, then long enough to see real movement.
+			yield return new WaitForSeconds(regen.DelayAfterDamage + 0.3f);
+			float healingStartHealth = _slick.Health.CurrentHealth;
+			yield return new WaitForSeconds(2f);
+			float healedHealth = _slick.Health.CurrentHealth;
+			bool healingInOil = regen.IsHealing;
+
+			yield return Shot("slick_healing_in_oil");
+
+			// Off the oil: the heal has to stop.
+			field.RemoveOil(spot, 6f);
+			yield return new WaitForSeconds(0.4f);
+			bool healingWhenDry = regen.IsHealing;
+
+			Log($"REGEN: {blockedHealth:F0}hp damaged, healing during {regen.DelayAfterDamage:F0}s " +
+			    $"combat delay={healingDuringDelay} (want False) | then {healingStartHealth:F1} -> " +
+			    $"{healedHealth:F1}hp over 2s in oil at {regen.HealPerSecond:F0}hp/s, " +
+			    $"healing={healingInOil} (want True) | off oil healing={healingWhenDry} (want False)");
+
+			_slick.Health.ResetHealthToMaxHealth();
+		}
+
+		/// <summary>
+		/// The Oil Burner gadget: picked on the loadout, it plants a burner that holds a circle of
+		/// ground clear, refills any Hunter that stands in it, and burns out. Runs after Phase_Dragline
+		/// because committing this kit switches the Dragline off.
+		///
+		/// Six rules to prove, and each one is checked against real elapsed time rather than a frame
+		/// count - the burn, the resupply and the lifetime are all wall-clock timers, and the harness
+		/// runs at several hundred frames a second.
+		///
+		/// The shipping lifetime is 90 s, which no capture run can sit through, so expiry is measured
+		/// on a burner deliberately built with a short one and the shipping value is logged beside it.
+		/// The alternative - trusting a countdown nobody watched reach zero - is exactly the kind of
+		/// thing the harness exists to stop.
+		/// </summary>
+		private IEnumerator Phase_OilBurner()
+		{
+			OilField field = OilField.Instance;
+			if (field == null || _weapon == null)
+			{
+				yield break;
+			}
+
+			HunterLoadout.Gadget = HunterLoadout.GadgetKind.OilBurner;
+			HunterLoadout.ApplyTo(_hunter);
+			Object.FindObjectOfType<SlicklineHUD>()?.RebuildPanels();
+
+			HunterOilBurner burner = _hunter.GetComponent<HunterOilBurner>();
+			if (burner == null || !burner.enabled)
+			{
+				Log("FAIL: oil burner missing or not enabled by the loadout");
+				yield break;
+			}
+
+			float shippingLifetime = burner.LifetimeSeconds;
+			int carried = burner.ChargesRemaining;
+
+			// Standing in the middle of a slick - the exact spot the gadget is for. The Slick is parked
+			// well clear so its own trail cannot repaint the circle mid-measurement.
+			Vector2 spot = new Vector2(10f, 6f);
+			_hunter.transform.position = spot;
+			_slick.transform.position = (Vector3)spot + new Vector3(14f, 10f, 0f);
+			yield return null;
+			field.AddOil(spot, 6f);
+			yield return null;
+
+			bool oiledUnderfoot = field.IsOiled(spot);
+
+			// --- rule 1: planting clears the circle ------------------------------------------------
+			// Read with no yield in between: Place burns its first pass synchronously, so waiting a
+			// frame here would only give oil creep a chance to muddy what is being measured.
+			burner.UseAbility();
+			bool dryUnderfoot = !field.IsOiled(spot);
+			int afterFirst = burner.DeployedCount;
+			int chargesAfterFirst = burner.ChargesRemaining;
+
+			// --- rule 2: the burn is passive - oil painted back in gets eaten with no further input -
+			// Same reason for reading `repaintedWet` immediately: the burner's next pass is due within
+			// 0.15 s and the harness runs at several hundred frames a second, so a yield here would
+			// make the "was it wet first?" half of the check a coin flip.
+			field.AddOil(spot, 2.5f);
+			bool repaintedWet = field.IsOiled(spot);
+			yield return new WaitForSeconds(0.5f);
+			bool repaintBurned = !field.IsOiled(spot);
+			int cellsBurned = burner.OilCellsBurned;
+
+			// --- rule 3: it refills tanks like the truck -------------------------------------------
+			_weapon.SetAimDirection(Vector2.right);
+			_weapon.Fire();
+			yield return null;
+			int ammoBefore = _weapon.CurrentAmmo;
+			// Two seconds of standing still plus a margin, which is the burner's RefillTime.
+			yield return new WaitForSeconds(2.6f);
+			int ammoAfter = _weapon.CurrentAmmo;
+			int refills = burner.RefillsGiven;
+
+			yield return Shot("oil_burner_deployed");
+
+			// --- rule 4: two out at once, and no more ----------------------------------------------
+			_hunter.transform.position = spot + new Vector2(7f, 0f);
+			yield return new WaitForSeconds(0.25f);
+			burner.UseAbility();
+			yield return null;
+			int afterSecond = burner.DeployedCount;
+			int chargesAfterSecond = burner.ChargesRemaining;
+			bool readyWhenCapped = burner.IsReady;
+
+			yield return Shot("oil_burner_two_out");
+
+			// --- rule 5: the truck hands burners back, but does not raise the deployed cap ---------
+			AmmoTruck truck = Object.FindObjectOfType<AmmoTruck>();
+			bool restocked = false;
+			bool readyAfterRestock = true;
+			// Snapshotted at the moment of the check, not read back at log time: rule 7 below plants
+			// another burner, which spends a charge, and the first version of this line reported that
+			// later number as though the truck had only handed back one.
+			int chargesAfterRestock = burner.ChargesRemaining;
+			if (truck != null)
+			{
+				_hunter.transform.position = truck.transform.position;
+				// The truck's own RefillTime is 3 s; give it that plus a margin to land.
+				yield return new WaitForSeconds(3.6f);
+				chargesAfterRestock = burner.ChargesRemaining;
+				restocked = chargesAfterRestock >= carried;
+				readyAfterRestock = burner.IsReady;
+			}
+
+			// --- rule 6: they burn out, and that frees a slot --------------------------------------
+			// A third burner built short on purpose. Placed by hand rather than through UseAbility so
+			// the deployed cap - which is the thing under test above - is not in the way of testing
+			// expiry.
+			OilBurnerDevice shortLived = OilBurnerDevice.Place(_hunter,
+				(Vector2)_hunter.transform.position + new Vector2(3f, 0f), burner.BarrelSprite, 1.5f);
+			yield return new WaitForSeconds(0.3f);
+			bool litBeforeExpiry = shortLived != null && shortLived.SecondsRemaining > 0f;
+			yield return new WaitForSeconds(1.6f);
+			bool goneAfterExpiry = shortLived == null;
+
+			// --- rule 7: the fire burns the Slick, and the Slick can smother it out ------------------
+			// One rule with two halves, so it is measured as one: park the Slick in a fresh burner and
+			// watch its health fall while the burner's integrity does, then confirm the burner died by
+			// smothering rather than by running out of fuel.
+			//
+			// Placed through UseAbility rather than OilBurnerDevice.Place, which is the whole reason
+			// LastPlaced exists. A directly-placed device is never added to the ability's deployed list,
+			// so the ability cannot bank its totals when it dies - the first version of this test did
+			// that and reported "smotheredBySlick=0, total burn damage 0" against a burn that had
+			// demonstrably just taken the Slick from 90 to 54. The mechanic was right and the test was
+			// measuring a burner nothing owned.
+			//
+			// Clearing the two still-lit burners first, so the ability has a free slot to place into.
+			foreach (OilBurnerDevice leftover in
+				Object.FindObjectsByType<OilBurnerDevice>(FindObjectsSortMode.None))
+			{
+				Object.Destroy(leftover.gameObject);
+			}
+			// Two frames: Destroy lands at the end of this one, and the ability prunes on the next.
+			yield return null;
+			yield return null;
+
+			Vector2 contestSpot = (Vector2)spot + new Vector2(0f, 14f);
+			_hunter.transform.position = contestSpot;
+			yield return new WaitForSeconds(0.3f);
+			burner.UseAbility();
+
+			OilBurnerDevice contested = burner.LastPlaced;
+			if (contested == null)
+			{
+				Log("FAIL: oil burner ability placed nothing for the smother test");
+				yield break;
+			}
+
+			// Read the tuning off the device now: it destroys itself partway through this test.
+			float burnDps = contested.SlickDamagePerSecond;
+			float smotherRate = contested.SmotherPerSecond;
+			float contestedGrace = contested.DamageGrace;
+			int deployedForContest = burner.DeployedCount;
+
+			// The Hunter well clear, so it is not the one being measured and cannot resupply either.
+			_hunter.transform.position = (Vector3)contestSpot + new Vector3(0f, 12f, 0f);
+			_slick.Health.ResetHealthToMaxHealth();
+			yield return null;
+
+			// The grace window: crossing the circle faster than the fire can catch must cost nothing.
+			// Measured here rather than in the editor because it needs a sub-second sample, which a
+			// scripted play-mode poke over an MCP round trip cannot take.
+			float brushHealthBefore = _slick.Health.CurrentHealth;
+			_slick.transform.position = contested.transform.position;
+			yield return new WaitForSeconds(contested.DamageGrace * 0.5f);
+			_slick.transform.position = (Vector3)contested.transform.position + new Vector3(14f, 0f, 0f);
+			yield return new WaitForSeconds(0.3f);
+			float brushHealthAfter = _slick.Health.CurrentHealth;
+			bool brushWasFree = brushHealthAfter >= brushHealthBefore - 0.01f;
+
+			_slick.Health.ResetHealthToMaxHealth();
+			yield return new WaitForSeconds(0.2f);
+
+			float slickHealthBefore = _slick.Health.CurrentHealth;
+			float integrityBefore = contested.Integrity;
+			_slick.transform.position = contested.transform.position;
+			// Wall-clock, not frames: the burn tick, the smother drain and the integrity regen are all
+			// real-time timers, and the harness runs at several hundred frames a second.
+			yield return new WaitForSeconds(1.2f);
+
+			float slickHealthMid = _slick.Health.CurrentHealth;
+			float integrityMid = contested.Integrity;
+			bool smotheringSeen = contested.IsBeingSmothered;
+			bool stillLitMidway = contested != null && contested.SecondsRemaining > 0f;
+			// Read off the device while it is alive as well as off the ability afterwards, so a zero in
+			// the banked total can be told apart from a burn that never landed.
+			float deviceDamageMid = contested.SlickDamageDealt;
+			bool underAttackSeenByAbility = burner.IsAnyUnderAttack;
+
+			// Photographed mid-smother, not after. The first version took this once the burner was already
+			// destroyed, which is a picture of an empty floor and a revealed Slick - nothing about the
+			// mechanic is visible in it. Here the fire is still up, visibly choking, with the Slick
+			// standing in it and the rim dragged towards violet.
+			yield return Shot("oil_burner_smothered");
+
+			// Let the Slick finish the job. 100 integrity at 25/s is four seconds of contact.
+			yield return new WaitForSeconds(3.6f);
+			bool burnerGone = contested == null;
+			float slickHealthAfter = _slick.Health.CurrentHealth;
+			int smotheredCount = burner.BurnersSmothered;
+			float burnDamage = burner.SlickDamageDealt;
+
+			// And the other half of the trade: walking away must NOT leave a burner permanently chipped.
+			OilBurnerDevice chipped = OilBurnerDevice.Place(_hunter,
+				(Vector2)_hunter.transform.position + new Vector2(0f, 6f), burner.BarrelSprite, 60f);
+			_slick.transform.position = chipped.transform.position;
+			yield return new WaitForSeconds(1f);
+			float chippedLow = chipped.Integrity;
+			_slick.transform.position = (Vector3)chipped.transform.position + new Vector3(14f, 0f, 0f);
+			yield return new WaitForSeconds(3.5f);
+			float chippedRecovered = chipped.Integrity;
+			_slick.Health.ResetHealthToMaxHealth();
+
+			Log($"OIL BURNER vs SLICK: placed via ability ({deployedForContest} out) | brushing through " +
+			    $"for {contestedGrace * 0.5f:F2}s of a {contestedGrace:F2}s grace: {brushHealthBefore:F0} -> " +
+			    $"{brushHealthAfter:F0}, free={brushWasFree} (want True) | slick health " +
+			    $"{slickHealthBefore:F0} -> {slickHealthMid:F0} after 1.2s standing in it (want a drop " +
+			    $"at {burnDps:F0}hp/s) | integrity {integrityBefore:F0} -> {integrityMid:F0} at " +
+			    $"{smotherRate:F0}/s | smothering seen={smotheringSeen} (want True), ability sees it=" +
+			    $"{underAttackSeenByAbility} (want True), still lit midway={stillLitMidway} (want True), " +
+			    $"device damage so far {deviceDamageMid:F0} | after 4.8s total: burner gone={burnerGone} " +
+			    $"(want True), smotheredBySlick={smotheredCount} (want 1), slick health " +
+			    $"{slickHealthAfter:F0}, banked burn damage {burnDamage:F0} (want ~34: four seconds of " +
+			    $"contact at {burnDps:F0}hp/s less the grace) | " +
+			    $"hit-and-run: integrity {chippedLow:F0} -> {chippedRecovered:F0} after 3.5s clear " +
+			    $"(want recovery, so chipping in short visits is wasted)");
+
+			Log($"OIL BURNER (deployable): carried {carried} (want 2) | planted in oil={oiledUnderfoot} " +
+			    $"-> dry underfoot={dryUnderfoot}, {afterFirst} out, {chargesAfterFirst} left | " +
+			    $"passive burn: repainted wet={repaintedWet} -> burned back off={repaintBurned}, " +
+			    $"{cellsBurned} cells total | resupply: ammo {ammoBefore} -> " +
+			    $"{ammoAfter}/{_weapon.MaximumAmmo} (want full), {refills} refill(s) given | " +
+			    $"second planted: {afterSecond} out (cap {burner.MaximumDeployed}), " +
+			    $"{chargesAfterSecond} left, IsReady={readyWhenCapped} (want False) | " +
+			    $"truck restocked to {chargesAfterRestock} (want 2, got it={restocked}), " +
+			    $"IsReady={readyAfterRestock} (want False - still 2 out) | " +
+			    $"expiry on a 1.5s burner: lit={litBeforeExpiry} -> gone={goneAfterExpiry} " +
+			    $"(shipping lifetime {shippingLifetime:F0}s)");
+		}
+
+		/// <summary>
+		/// The synthesised audio stack: every clip the game uses is generated in code, so this just
+		/// proves the synth ran for real during the run and produced the catalogue. Silence cannot
+		/// be screenshotted; the count plus zero exceptions is the testable surface.
+		/// </summary>
+		private IEnumerator Phase_Audio()
+		{
+			// Round out the catalogue with anything gameplay hasn't already played.
+			SlicklineAudio.Play("ui_click", 0.01f);
+			SlicklineAudio.Play("win_hunters", 0.01f);
+			SlicklineAudio.Play("win_slicks", 0.01f);
+			yield return null;
+
+			Log($"AUDIO: {SlicklineAudio.GeneratedClipCount} distinct clips synthesised and played " +
+			    $"this run (weapons, hits, abilities, beacons, UI)");
+		}
+
+		/// <summary>
+		/// The finale, and three systems in one: RestartRound reloads the scene cleanly, the fresh
+		/// round starts Playing, and then the clock is run out for real - zero must end the round
+		/// as a Slick win, which is `DESIGN.md`'s "survives until the round ends".
+		/// </summary>
+		private IEnumerator Phase_RestartAndClockExpiry()
+		{
+			RoundManager.Instance.RestartRound();
+
+			// A scene load plus every Start in it. Real time, because nothing here is guaranteed
+			// about timeScale mid-reload.
+			yield return new WaitForSecondsRealtime(1.2f);
+
+			RoundManager round = RoundManager.Instance;
+			if (round == null || !ResolvePlayers())
+			{
+				Log("FAIL: restart did not produce a playable round");
+				yield break;
+			}
+			TakeControl();
+
+			Log($"RESTART: scene reloaded, state={round.State} (want Playing), " +
+			    $"clock={round.RoundDuration:F0}s, both players present");
+
+			// Now the expiry. Put the Slick somewhere alive and let the clock die.
+			round.SetTimeRemaining(2.2f);
+			yield return new WaitForSeconds(1.2f);
+			yield return Shot("round_clock_low");
+
+			yield return new WaitForSeconds(1.6f);
+			Log($"CLOCK EXPIRY: state={round.State} (want SlicksWin - the Slick survived to the " +
+			    $"end of the round), slick alive={_slick.IsAlive}");
+			yield return Shot("slick_wins_by_surviving");
 		}
 
 		#endregion

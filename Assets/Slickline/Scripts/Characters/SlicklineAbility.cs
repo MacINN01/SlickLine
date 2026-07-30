@@ -50,7 +50,46 @@ namespace Slickline
 		/// <summary>-1 when the ability has unlimited uses.</summary>
 		public int ChargesRemaining { get; protected set; } = -1;
 
-		public bool IsReady => CooldownRemaining <= 0f && ChargesRemaining != 0 && AbilityAuthorized;
+		/// <summary>
+		/// Virtual so an ability can add its own gate on top of charges and cooldown - the Oil Burner
+		/// refuses while it already has its maximum lit, and both the input path and the HUD ask this
+		/// one question, so they cannot disagree about it.
+		/// </summary>
+		public virtual bool IsReady => CooldownRemaining <= 0f && ChargesRemaining != 0 && AbilityAuthorized;
+
+		/// <summary>True when the ability has a charge limit and is not holding a full set.</summary>
+		public bool NeedsCharges => MaximumCharges > 0 && ChargesRemaining < MaximumCharges;
+
+		/// <summary>
+		/// Whether the resupply truck will hand this ability's charges back. Opt-in, and false by default,
+		/// because the truck asks the question generically: it looks for any enabled ability that is short
+		/// of charges rather than naming gadget types, and without a flag that sweep would quietly have
+		/// started restocking the Motion Sensor too - effectively unlimited pings for the price of a walk,
+		/// which is a balance change nobody asked for.
+		///
+		/// The placeables opt in because their real cost is the deployed cap and the lifetime, neither of
+		/// which the truck can shorten.
+		/// </summary>
+		public virtual bool RestockableAtTruck => false;
+
+		/// <summary>
+		/// Hands charges back. The resupply truck's side of the Oil Burner's carry limit: ChargesRemaining
+		/// is protected because nothing outside an ability should be spending charges, but something
+		/// outside one does have to be able to *refill* them.
+		///
+		/// Returns false when there was nothing to give, so a caller can treat a full Hunter as "no
+		/// resupply needed" without asking twice.
+		/// </summary>
+		public bool RestockCharges(int amount)
+		{
+			if (amount <= 0 || !NeedsCharges)
+			{
+				return false;
+			}
+
+			ChargesRemaining = Mathf.Min(MaximumCharges, ChargesRemaining + amount);
+			return true;
+		}
 
 		protected SlicklinePlayer _player;
 
@@ -97,6 +136,23 @@ namespace Slickline
 			}
 
 			CooldownRemaining = Cooldown;
+
+			// Using anything gives away a hidden Slick. Lives here rather than in Burst and Charge
+			// separately so a future Slick ability cannot forget to pay the same price. A no-op on
+			// the Hunter, which has nothing to hide.
+			GetComponent<SlickConcealment>()?.RevealForAbility();
+
+			// The Slick's two ability sounds live on the shared path for the same reason the
+			// reveal does. Hunter gadgets play their own - each one sounds like what it does.
+			if (this is SlickBurst)
+			{
+				SlicklineAudio.Play("burst", 0.8f);
+			}
+			else if (this is SlickCharge)
+			{
+				SlicklineAudio.Play("charge", 0.8f);
+			}
+
 			OnAbilityUsed();
 		}
 

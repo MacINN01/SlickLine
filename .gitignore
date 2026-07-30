@@ -37,3 +37,6 @@ Thumbs.db
 # Crash reports
 sysinfo.txt
 crashlytics-build.properties
+
+# Self-test screenshot output
+[Cc]aptures/

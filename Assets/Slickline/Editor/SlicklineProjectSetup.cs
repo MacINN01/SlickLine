@@ -156,6 +156,23 @@ namespace Slickline.EditorTools
 			AddAxis(axes, Button("Submit", "return", "space"));
 			AddAxis(axes, Button("Cancel", "escape"));
 
+			// uGUI's StandaloneInputModule reads "Horizontal" and "Vertical" by name, every frame,
+			// inside ShouldActivateModule. Wiping the axis list above removed them, and a missing
+			// axis does not return zero - Input.GetAxisRaw throws. The throw happens before the
+			// module can activate, so EventSystem.currentInputModule stays null forever and *no
+			// uGUI button in the project is clickable*. It cost nothing visible for a long time
+			// because the only button in the game was the end screen's Restart, which has an
+			// "or press R" fallback sitting right next to it.
+			//
+			// Bound to Player 1's WASD and pad only, deliberately *not* to the arrow keys. Menus in
+			// this game belong to the Hunter, who has the mouse and WASD; the arrows are the Slick's
+			// movement, and binding them here would mean a Slick walking around at the end screen
+			// was also driving the UI selection behind it.
+			AddAxis(axes, KeyAxis("Horizontal", "a", "d"));
+			AddAxis(axes, JoyAxis("Horizontal", 0, 1));
+			AddAxis(axes, KeyAxis("Vertical", "s", "w"));
+			AddAxis(axes, JoyAxis("Vertical", 1, 1, invert: true));
+
 			// --- Player 1 : the Hunter (WASD + mouse aim) -----------------------------------
 			AddPlayerAxes(axes, "Player1",
 				left: "a", right: "d", down: "s", up: "w",

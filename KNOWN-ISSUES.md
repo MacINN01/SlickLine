@@ -2,6 +2,14 @@
 
 Honest list. Nothing here is a surprise waiting at handoff.
 
+## Verified automatically
+
+- The self-test now **counts every Unity error and exception during the run and exits non-zero if
+  any occurred**. It was added after a run that passed every gameplay assertion while throwing a
+  NullReferenceException on every frame for half its length: the phases only ever checked game
+  values, so nothing noticed. `--capture` returning 0 now means both "the numbers are right" and
+  "nothing threw".
+
 ## Not verified automatically
 
 - **Keyboard and mouse feel has not been machine-verified.** The scripted self-test
@@ -40,6 +48,20 @@ Honest list. Nothing here is a surprise waiting at handoff.
   TMP, and this project's UI does not use TMP at all) and were left alone rather than deleted
   speculatively. Worth clearing if TMP ever misbehaves.
 
+## Fixed, but worth knowing it happened
+
+- **No uGUI button in the project was clickable, from the start.** `SlicklineProjectSetup` builds
+  the input axes from an empty list, and the plain `Horizontal` / `Vertical` pair was never among
+  them. uGUI's `StandaloneInputModule` reads both by name every frame inside `ShouldActivateModule`,
+  and a missing axis does not read as zero — `Input.GetAxisRaw` throws. The throw landed before the
+  module could activate, so `EventSystem.currentInputModule` stayed `null` and no click reached any
+  Graphic. It went unnoticed because the only button in the game was the end screen's **Restart**,
+  which has an `or press R` fallback beside it; the loadout screen was the first UI where clicking
+  was the point. Both axes are now generated, the input module is forced active, and the self-test
+  asserts a live module plus a raycast that actually lands on the start button. **Re-run
+  `Slickline → Setup → Configure Project` after any engine re-import**, as the rest of this file
+  already warns.
+
 ## Behaviour worth knowing
 
 - **The flamethrower still burns oil through walls, but far less of it.** Damage respects line of
@@ -57,6 +79,21 @@ Honest list. Nothing here is a surprise waiting at handoff.
   is no uphill.
 - **Both players share one screen and one keyboard.** No split screen. If the two players run to
   opposite corners the camera zooms out to its maximum and both are small.
+- **The Dragline is hidden from *everyone* in oil, not just from the Slick.** `DESIGN.md` asks for a
+  trap that is "invisible to the Slick in oil"; with one shared camera there is no per-player
+  visibility to hide it from. Concealment is therefore a world state: oiled ground hides the stake
+  from whoever is looking. It still cuts the intended way — the Slick is the one who decides where
+  the oil goes, so it is the Slick's own paint that arms the ambush — but the Hunter who placed it
+  loses sight of it too. The HUD chip is what tells the owner a trap is still live. A split screen
+  or a per-player render layer is the real fix, and neither is in scope.
+- **The Dragline's leash has a hard time limit as well as a struggle threshold.** The doc says the
+  Slick "must pull to break it", and pulling is much the faster escape, but a Slick that does
+  nothing at all is still released when the limit expires. That cap exists so a bug in the struggle
+  accounting can never hold a player forever; it is a safety net, not a designed escape.
+- **UI navigation belongs to Player 1.** The loadout screen takes the mouse, Player 1's `WASD` and
+  pad 1's left stick, and `Enter`/`Space` to confirm. The arrow keys are deliberately *not* bound to
+  UI navigation even though they would work: they are the Slick's movement, and binding them would
+  mean a Slick walking around behind the end screen was also driving the selection on it.
 - **Beacon and truck presence use distance checks, not colliders.** A player behind a wall but
   within the radius still counts. On this map no beacon radius crosses a wall, but a future map
   would need a line-of-sight test.
@@ -65,8 +102,14 @@ Honest list. Nothing here is a surprise waiting at handoff.
 
 ## Not built (out of scope per the brief)
 
-Networking, matchmaking, mobile touch controls, sound, animation beyond the static sprite, main
-menu, AI/bots, the Pull and Dragline abilities, more than three beacons, and any level selection.
+Networking, matchmaking, mobile touch controls, animation beyond the static sprite, main
+menu, AI/bots, the Slick's Pull ability, more than three beacons, and any level selection.
+
+Sound **is** built, with one caveat: every clip is synthesised in code at runtime
+(`SlicklineAudio`), so the project ships no audio assets and nothing can be missing on a fresh
+clone. The clips are honest placeholder-grade synthesis — filtered noise and sine envelopes, not
+recorded foley. All 2D on purpose: both players share one screen, so panning would push a sound
+away from the player it belongs to as often as towards them.
 
 ## Cut or simplified deliberately
 
@@ -75,6 +118,15 @@ menu, AI/bots, the Pull and Dragline abilities, more than three beacons, and any
   but has had far less play time than the flamethrower and is not balanced against it.
 - **Effects are placeholders**: expanding rings for Burst, Charge and the beacon completion, a
   flickering translucent cone for the flamethrower. No particle systems.
+- **The players still wear the Minimal 2D demo sprite.** The arena was retextured onto the
+  Deadline pack; the two characters were not, so they are the least cohesive thing on screen — one
+  static, untinted sprite each, on a coloured disc that carries the role colour. Deadline ships
+  eight-direction character sheets, which is the obvious next step and a separate job.
+- **Two art packs are still in the project unused by the world.** Jawbreaker and the PostApocalypse
+  tiles and props were what the arena used to wear. Nothing in the world references them now
+  (PostApocalypse's *UI* art does still dress the loadout screen), but the files were left in place
+  rather than deleted, so a fresh clone carries about 1,100 textures it never draws. Deleting the
+  world-art folders is safe; the loadout screen needs `PostApocalypse/UI`.
 - **UI uses uGUI `Text` with Unity's built-in font, not TextMeshPro.** TMP needs its Essential
   Resources imported into the project before any text renders at all, which is a silent failure on
   a fresh clone. For counters and labels the two are interchangeable; switching later is

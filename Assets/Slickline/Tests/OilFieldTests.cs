@@ -226,5 +226,147 @@ namespace Slickline.Tests
 		}
 
 		#endregion
+
+		#region Creep reach
+
+		[Test]
+		public void Creep_StopsPastItsMaximumDistance()
+		{
+			// The point of the whole feature: a puddle nobody touches settles into a bounded halo
+			// instead of eventually owning the arena.
+			_field.CreepChance = 1f;
+			_field.CreepNeighboursRequired = 1; // creep as aggressively as the rules allow
+			_field.CreepMaxCellsPerPass = 100000;
+			_field.CreepDistanceDecay = true;
+			_field.CreepMaxDistance = 2;
+			_field.ThicknessEnabled = false; // thickness is not what's under test here
+
+			_field.AddOil(Vector2.zero, 2f);
+
+			for (int i = 0; i < 40; i++)
+			{
+				_field.Creep();
+			}
+
+			// The spill reaches 2 units; 2 more cells of creep is 1 more unit. Anything past that
+			// and the halo is unbounded.
+			float reach = 2f + _field.CreepMaxDistance * CellSize;
+			Assert.IsTrue(_field.IsOiled(new Vector2(reach - CellSize, 0f)),
+				"creep should still fill the halo out to its limit");
+			Assert.IsFalse(_field.IsOiled(new Vector2(reach + CellSize * 2f, 0f)),
+				"creep must never reach past CreepMaxDistance, however long it is left alone");
+		}
+
+		[Test]
+		public void Creep_DistanceIsMeasuredFromOilTheSlickLaid()
+		{
+			_field.CreepChance = 1f;
+			_field.CreepNeighboursRequired = 1;
+			_field.CreepMaxDistance = 6;
+			_field.ThicknessEnabled = false;
+
+			_field.AddOil(Vector2.zero, 2f);
+			Assert.AreEqual(0, _field.SpreadDistanceAt(Vector2.zero),
+				"oil the Slick laid is the source everything else measures from");
+
+			_field.Creep();
+
+			// The first ring of crept cells sits one step out, whatever else happens later.
+			Vector2 justOutside = new Vector2(2f + CellSize * 0.5f, 0f);
+			Assert.AreEqual(1, _field.SpreadDistanceAt(justOutside),
+				"a cell taken straight off the spill should be one step from source");
+		}
+
+		[Test]
+		public void Creep_DrivingBackOverStaleOilRenewsItsReach()
+		{
+			// Territory is won by covering ground, not by parking: re-oiling a cell resets it to a
+			// source, which lets the halo push out from there.
+			_field.CreepChance = 1f;
+			_field.CreepNeighboursRequired = 1;
+			_field.CreepMaxCellsPerPass = 100000;
+			_field.CreepMaxDistance = 2;
+			_field.ThicknessEnabled = false;
+
+			_field.AddOil(Vector2.zero, 2f);
+			for (int i = 0; i < 20; i++)
+			{
+				_field.Creep();
+			}
+
+			float stalledEdge = 2f + _field.CreepMaxDistance * CellSize;
+			Vector2 beyond = new Vector2(stalledEdge + CellSize * 2f, 0f);
+			Assert.IsFalse(_field.IsOiled(beyond), "creep should have stalled at its limit first");
+
+			// The Slick drives out to the stalled edge and lays fresh oil there.
+			_field.AddOil(new Vector2(stalledEdge - CellSize, 0f), 1f);
+			for (int i = 0; i < 20; i++)
+			{
+				_field.Creep();
+			}
+
+			Assert.IsTrue(_field.IsOiled(beyond),
+				"oil laid at the frontier should re-anchor it, letting creep push further out");
+		}
+
+		#endregion
+
+		#region Oil thickness
+
+		[Test]
+		public void OilSettlesIntoThickOilAfterEnoughUndisturbedPasses()
+		{
+			_field.ThicknessEnabled = true;
+			_field.ThickPromotionPasses = 3;
+			_field.CreepChance = 0f; // isolate ageing from spreading
+
+			_field.AddOil(Vector2.zero, 2f);
+			Assert.IsFalse(_field.IsThickOil(Vector2.zero), "fresh oil should start thin");
+
+			for (int i = 0; i <= _field.ThickPromotionPasses; i++)
+			{
+				_field.Creep();
+			}
+
+			Assert.IsTrue(_field.IsThickOil(Vector2.zero),
+				"oil left alone long enough should settle into thick oil");
+			Assert.IsTrue(_field.IsOiled(Vector2.zero),
+				"thick oil must still count as oil - the Slick's speed and the HUD depend on it");
+		}
+
+		[Test]
+		public void ThickOilTakesTwoBurnsToClear()
+		{
+			// The reason thickness exists: a settled slick costs the Hunter more flame than a fresh
+			// one, so hitting a spread early is worth something.
+			_field.ThicknessEnabled = true;
+			_field.ThickPromotionPasses = 2;
+			_field.CreepChance = 0f;
+			// Deliberately left at its default spread. The scorch ring reaches cells the cone's own
+			// row-order walk has not visited yet, so with a naive implementation a thick cell gets
+			// peeled by its neighbour and then burned outright later in the same sweep - costing one
+			// pass instead of two. Setting this to 0 would hide exactly the bug worth catching.
+			Assert.Greater(_field.ScorchSpreadCells, 0, "this test is only meaningful with a scorch ring");
+
+			_field.AddOil(Vector2.zero, 3f);
+			for (int i = 0; i <= _field.ThickPromotionPasses; i++)
+			{
+				_field.Creep();
+			}
+			Assert.IsTrue(_field.IsThickOil(Vector2.zero), "test needs settled oil to be meaningful");
+
+			_field.RemoveOilInCone(new Vector2(-2f, 0f), Vector2.right, 3f, 30f);
+			Assert.IsTrue(_field.IsOiled(Vector2.zero),
+				"one pass of flame should not clear thick oil outright");
+			Assert.IsFalse(_field.IsThickOil(Vector2.zero),
+				"the first burn should peel thick oil back to thin");
+
+			_field.RemoveOilInCone(new Vector2(-2f, 0f), Vector2.right, 3f, 30f);
+			Assert.IsFalse(_field.IsOiled(Vector2.zero), "the second burn should finish the job");
+			Assert.IsTrue(_field.IsScorched(Vector2.zero),
+				"and leave scorched ground behind, same as burning thin oil");
+		}
+
+		#endregion
 	}
 }

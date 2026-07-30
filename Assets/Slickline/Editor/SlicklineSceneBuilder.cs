@@ -44,12 +44,6 @@ namespace Slickline.EditorTools
 
 		// How tall the walls are drawn. Presentation only: colliders stay flat in the Z=0 plane, so
 		// the arena's shape is unchanged. Height runs along -Z because the camera sits at negative Z.
-		/// <summary>1/cos(tilt) - how much taller the view has to be to cover the same ground.</summary>
-		private static float TiltFraming
-		{
-			get { return 1f / Mathf.Cos(ArenaTilt.DefaultDegrees * Mathf.Deg2Rad); }
-		}
-
 		private const float WallVisualHeight = 2.2f;
 		private const float SillVisualHeight = 0.9f;
 		private const float CrateVisualHeight = 1.5f;
@@ -396,13 +390,8 @@ namespace Slickline.EditorTools
 			cameraObject.transform.position = new Vector3(0f, 0f, -10f);
 
 			Camera camera = cameraObject.AddComponent<Camera>();
-			// Tilted, but still orthographic. A perspective camera would add convergence and mean
-			// rewriting every framing distance in ArenaCamera as an angle; an orthographic camera
-			// pitched back gives the same height read for one line, and the existing size maths
-			// keeps working.
-			camera.orthographic = true;
-			camera.orthographicSize = 14f * MapScale * TiltFraming;
-			cameraObject.transform.rotation = ArenaTilt.CameraRotation;
+			// ArenaCamera owns the lens: it sets perspective, the field of view, the tilt and the
+			// transparency sort axis in Awake, because the framing maths and the tilt have to agree.
 			camera.clearFlags = CameraClearFlags.SolidColor;
 			// Near-black: everything past the fence and the shell is night.
 			camera.backgroundColor = new Color(0.03f, 0.035f, 0.055f);
@@ -414,17 +403,20 @@ namespace Slickline.EditorTools
 			// MinimumSize - a 20-unit-tall window onto an 88-unit map. Rooms, floor plates and lamp
 			// pools were all off-screen, and the zone labels, which *are* scaled with the map,
 			// looked like a debug overlay at 40% of frame height instead of 11%.
-			// Divided by cos(tilt): a pitched camera foreshortens the ground, so covering the same
-			// number of world units needs a taller view than it did flat.
-			arenaCamera.MinimumSize = 10f * MapScale * TiltFraming;
+			arenaCamera.TiltDegrees = ArenaTilt.DefaultDegrees;
+			arenaCamera.FieldOfView = 34f;
+			// Ground half-heights, tuned against the depot_big_gameplay reference framing rather than
+			// derived from MapScale. The pure scale (10 * MapScale) plus the tilt compensation came
+			// out at 26, a 52-unit-tall view, and the characters were specks in it.
+			arenaCamera.MinimumSize = 16f;
 			// At the old cap two players at opposite ends of the bigger depot would both leave the
 			// frame, and the camera's job is to always contain them.
-			arenaCamera.MaximumSize = 18f * MapScale * TiltFraming;
+			arenaCamera.MaximumSize = 18f * MapScale;
 			// The depot is wider than it is tall, unlike the old square arena.
 			arenaCamera.ArenaSize = S(new Vector2(45f, 33f));
 			// Solo-vs-bot view. Set explicitly rather than left on the script default, which sits
 			// below this arena's MinimumSize and would silently clamp.
-			arenaCamera.FocusSize = 11f * MapScale * TiltFraming;
+			arenaCamera.FocusSize = 18f;
 
 			// Route this camera through the 2D renderer so Light2D works. The default renderer
 			// stays the 3D one, so nothing else in the project changes behaviour.

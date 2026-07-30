@@ -3,22 +3,39 @@ using UnityEngine;
 namespace Slickline
 {
 	/// <summary>
-	/// Shared top-down camera for two local players, in the spirit of Brawl Stars' arena framing:
-	/// one view that always contains both players, zooming out as they separate and pulling back
-	/// in as they close. Clamped to the arena so the camera never shows the void outside the walls.
+	/// Shared camera for two local players, in the spirit of Brawl Stars' arena framing: one tilted
+	/// perspective view that always contains both players, zooming out as they separate and pulling
+	/// back in as they close. Clamped to the arena so the camera never shows the void outside the
+	/// walls.
 	///
 	/// Written by hand instead of using Cinemachine so the project has no Cinemachine dependency -
-	/// the whole behaviour is 60 lines and fully deterministic, which matters more here than the
-	/// features a virtual camera would bring.
+	/// the whole behaviour is a couple of hundred lines and fully deterministic, which matters more
+	/// here than the features a virtual camera would bring.
+	///
+	/// **Perspective, pitched back.** Gameplay is untouched by that: every collider, all movement and
+	/// the oil grid still live in the Z=0 plane. <see cref="ArenaTilt"/> holds the angle and the
+	/// geometry, and explains why sprites that should stand up need counter-rotating.
+	///
+	/// Every size below still means *half the ground height covered*, exactly what
+	/// `orthographicSize` used to mean, and is converted to a camera distance here. That is
+	/// deliberate: the framing numbers were tuned by eye against the old projection and they keep
+	/// their meaning across the change.
 	/// </summary>
 	[RequireComponent(typeof(Camera))]
 	public class ArenaCamera : MonoBehaviour
 	{
+		[Header("Tilt")]
+		[Tooltip("Camera pitch in degrees off straight-down. 0 is a flat top-down view. Every billboard in the scene follows this.")]
+		[Range(0f, 65f)] public float TiltDegrees = ArenaTilt.DefaultDegrees;
+
+		[Tooltip("Vertical field of view. Narrow keeps the perspective gentle; wide exaggerates the depth and bows the arena edges.")]
+		[Range(12f, 70f)] public float FieldOfView = 34f;
+
 		[Header("Framing")]
-		[Tooltip("Smallest orthographic size, used when both players are on top of each other.")]
+		[Tooltip("Smallest half-height of ground covered, used when both players are on top of each other.")]
 		public float MinimumSize = 8f;
 
-		[Tooltip("Largest orthographic size, used when players are at opposite corners.")]
+		[Tooltip("Largest half-height of ground covered, used when players are at opposite corners.")]
 		public float MaximumSize = 15f;
 
 		[Tooltip("Extra world units kept between a player and the screen edge.")]
@@ -37,7 +54,7 @@ namespace Slickline
 		public float EdgeOvershoot = 4f;
 
 		[Header("Solo focus")]
-		[Tooltip("Orthographic size while playing solo against the bot. The two-player framing exists to keep both humans on screen; solo, the screen belongs to the one human, so the view sits closer, Brawl-Stars style.")]
+		[Tooltip("Half-height of ground covered while playing solo against the bot. The two-player framing exists to keep both humans on screen; solo, the screen belongs to the one human, so the view sits closer, Brawl-Stars style.")]
 		public float FocusSize = 9.5f;
 
 		[Tooltip("Fraction of the human-to-bot distance the view leads by, so the fight is on screen without the camera abandoning the player.")]
@@ -61,6 +78,9 @@ namespace Slickline
 		private float _shakeAmplitude;
 		private float _shakeDecayPerSecond;
 		private Vector3 _shakeOffset;
+
+		/// <summary>Half the ground height currently framed. What `orthographicSize` used to hold.</summary>
+		private float _size;
 
 		/// <summary>
 		/// Adds a shake. Static so anything that lands a hit can ask for one without holding a
@@ -94,7 +114,23 @@ namespace Slickline
 		{
 			_instance = this;
 			_camera = GetComponent<Camera>();
-			_camera.orthographic = true;
+			_size = Mathf.Clamp(MaximumSize, MinimumSize, MaximumSize);
+			ApplyLens();
+
+			// Start already in place. A perspective camera framing this depot sits tens of units
+			// back, so without the snap the first fraction of a second of every round is the camera
+			// smooth-damping in from wherever the scene left it.
+			transform.position = new Vector3(ArenaCenter.x, ArenaCenter.y, 0f)
+				+ ArenaTilt.ToCamera * DistanceForSize(_size);
+		}
+
+		private void OnValidate()
+		{
+			if (_camera == null)
+			{
+				_camera = GetComponent<Camera>();
+			}
+			ApplyLens();
 		}
 
 		private void OnDestroy()
@@ -102,6 +138,58 @@ namespace Slickline
 			if (_instance == this)
 			{
 				_instance = null;
+			}
+		}
+
+		/// <summary>Publishes the tilt and sets up the lens and the transparency sort axis.</summary>
+		private void ApplyLens()
+		{
+			ArenaTilt.Degrees = TiltDegrees;
+
+			if (_camera == null)
+			{
+				return;
+			}
+
+			_camera.orthographic = false;
+			_camera.fieldOfView = FieldOfView;
+			transform.rotation = ArenaTilt.CameraRotation;
+
+			// Depth for transparent sprites comes from world Y rather than distance to the camera.
+			// Distance is wrong once the camera is pitched: a tall billboard's centre can be nearer
+			// than a short thing standing in front of it. Sorting on Y means "lower on the ground
+			// draws in front". This only breaks ties *within* a sorting order, so the scene's
+			// explicit orders - floor, plates, walls, props, characters - all still win first.
+			_camera.transparencySortMode = TransparencySortMode.CustomAxis;
+			_camera.transparencySortAxis = new Vector3(0f, 1f, 0f);
+		}
+
+		/// <summary>
+		/// Camera distance needed to frame `size` of ground half-height.
+		///
+		/// The ground is inclined to the image plane, so it images shorter than it is - hence the
+		/// cos(tilt). This is the flat-plane approximation and ignores that a tilted plane images as
+		/// a trapezoid rather than a rectangle; across this tilt range the error is a fraction of
+		/// Padding, against solving the trapezoid every frame for a camera that is being
+		/// smooth-damped anyway.
+		/// </summary>
+		private float DistanceForSize(float size)
+		{
+			float halfFov = FieldOfView * 0.5f * Mathf.Deg2Rad;
+			float tilt = TiltDegrees * Mathf.Deg2Rad;
+			return size * Mathf.Cos(tilt) / Mathf.Max(0.01f, Mathf.Tan(halfFov));
+		}
+
+		/// <summary>
+		/// Ground width covered per unit of size. Narrower than the plain aspect ratio, because the
+		/// pitched plane also loses width to foreshortening.
+		/// </summary>
+		private float WidthPerSize
+		{
+			get
+			{
+				return Mathf.Max(0.1f, _camera.aspect)
+					* Mathf.Cos(TiltDegrees * Mathf.Deg2Rad);
 			}
 		}
 
@@ -194,10 +282,10 @@ namespace Slickline
 			center = (min + max) * 0.5f;
 			Vector2 span = max - min;
 
-			// Orthographic size is half the view height, so the horizontal span has to be
-			// converted through the aspect ratio before comparing.
+			// Size is half the ground *height* framed, so a horizontal span converts through the
+			// ground width per size rather than the raw aspect ratio.
 			float sizeForHeight = (span.y * 0.5f) + Padding;
-			float sizeForWidth = ((span.x * 0.5f) + Padding) / Mathf.Max(0.1f, _camera.aspect);
+			float sizeForWidth = ((span.x * 0.5f) + Padding) / WidthPerSize;
 			targetSize = Mathf.Clamp(Mathf.Max(sizeForHeight, sizeForWidth), MinimumSize, MaximumSize);
 			return true;
 		}
@@ -218,19 +306,21 @@ namespace Slickline
 				return;
 			}
 
-			_camera.orthographicSize = Mathf.SmoothDamp(_camera.orthographicSize, targetSize,
-				ref _sizeVelocity, SmoothTime);
+			_size = Mathf.SmoothDamp(_size, targetSize, ref _sizeVelocity, SmoothTime);
 
 			// Keep the view inside the arena. Uses the smoothed size so clamping and zoom agree.
-			float halfHeight = _camera.orthographicSize;
-			float halfWidth = halfHeight * _camera.aspect;
-			float limitX = Mathf.Max(0f, (ArenaSize.x * 0.5f) + EdgeOvershoot - halfWidth);
-			float limitY = Mathf.Max(0f, (ArenaSize.y * 0.5f) + EdgeOvershoot - halfHeight);
+			float limitX = Mathf.Max(0f, (ArenaSize.x * 0.5f) + EdgeOvershoot - _size * WidthPerSize);
+			float limitY = Mathf.Max(0f, (ArenaSize.y * 0.5f) + EdgeOvershoot - _size);
 
-			Vector3 target = new Vector3(
+			// Solve for the point on the ground the camera looks at, then back off along the tilt.
+			// Clamping the look-at point rather than the camera keeps the bounds expressed in the
+			// arena's own coordinates.
+			Vector3 groundTarget = new Vector3(
 				Mathf.Clamp(center.x, ArenaCenter.x - limitX, ArenaCenter.x + limitX),
 				Mathf.Clamp(center.y, ArenaCenter.y - limitY, ArenaCenter.y + limitY),
-				transform.position.z);
+				0f);
+
+			Vector3 target = groundTarget + ArenaTilt.ToCamera * DistanceForSize(_size);
 
 			Vector3 smoothed = Vector3.SmoothDamp(transform.position - _shakeOffset, target,
 				ref _positionVelocity, SmoothTime);
@@ -240,10 +330,12 @@ namespace Slickline
 			if (_shakeAmplitude > 0f)
 			{
 				_shakeAmplitude = Mathf.Max(0f, _shakeAmplitude - _shakeDecayPerSecond * Time.deltaTime);
-				_shakeOffset = new Vector3(
-					Random.Range(-_shakeAmplitude, _shakeAmplitude),
-					Random.Range(-_shakeAmplitude, _shakeAmplitude),
-					0f);
+				// Along the camera's own right and up, not world X/Y: with the camera pitched back a
+				// world-Y shake mostly pushes the view toward and away from the ground, which reads
+				// as a zoom wobble instead of a rattle.
+				_shakeOffset =
+					transform.right * Random.Range(-_shakeAmplitude, _shakeAmplitude) +
+					transform.up * Random.Range(-_shakeAmplitude, _shakeAmplitude);
 			}
 			else
 			{

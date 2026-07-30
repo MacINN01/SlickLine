@@ -12,6 +12,14 @@ namespace Slickline
 	/// </summary>
 	public class EffectRing : MonoBehaviour
 	{
+		/// <summary>
+		/// Rings are drawn on the ground, so they sort below anything standing up
+		/// (<see cref="ArenaTilt.UprightSortingOrder"/>) and a wall in front of a blast hides that
+		/// part of it. They used to sit above everything, which was fine when walls were flat paint
+		/// and wrong the moment walls had height.
+		/// </summary>
+		public const int GroundEffectSortingOrder = 6;
+
 		private SpriteRenderer _renderer;
 		private float _duration;
 		private float _elapsed;
@@ -20,7 +28,8 @@ namespace Slickline
 		private Color _color;
 
 		public static EffectRing Spawn(Vector2 position, float startRadius, float endRadius,
-			float duration, Color color, float thickness01 = 0.15f, int sortingOrder = 20)
+			float duration, Color color, float thickness01 = 0.15f,
+			int sortingOrder = GroundEffectSortingOrder)
 		{
 			GameObject go = new GameObject("EffectRing");
 			go.transform.position = position;

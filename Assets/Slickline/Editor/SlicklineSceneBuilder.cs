@@ -27,6 +27,7 @@ namespace Slickline.EditorTools
 		// --- map layout -----------------------------------------------------------------------
 		private const float ArenaHalfSize = 20f;      // playable area is 40 x 40
 		private const float WallThickness = 1.6f;
+		private const float WallHeight = 2.1f;         // presentation only; colliders stay flat
 		private const float OilFieldSize = 44f;       // covers the playable area plus the walls
 
 		private static readonly Vector2[] BeaconPositions =
@@ -54,6 +55,8 @@ namespace Slickline.EditorTools
 
 		private const int ObstaclesLayer = 8;
 		private const int PlayerLayer = 10;
+
+		private const float CharacterModelScale = 1.7f;
 
 		private static readonly Color HunterColor = new Color(1f, 0.45f, 0.2f);
 		private static readonly Color SlickColor = new Color(0.55f, 0.42f, 0.95f);
@@ -89,11 +92,18 @@ namespace Slickline.EditorTools
 		{
 			GameObject cameraObject = new GameObject("Main Camera");
 			cameraObject.tag = "MainCamera";
-			cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+			// Placed where the tilted perspective camera actually belongs, so the saved scene looks
+			// right in the editor. ArenaCamera re-derives this every frame at runtime.
+			const float startSize = 14f;
+			float tilt = ArenaTilt.DefaultDegrees * Mathf.Deg2Rad;
+			float startDistance = startSize * Mathf.Cos(tilt) / Mathf.Tan(34f * 0.5f * Mathf.Deg2Rad);
+			cameraObject.transform.position = new Vector3(0f, 0f, 0f)
+				+ new Vector3(0f, -Mathf.Sin(tilt), -Mathf.Cos(tilt)) * startDistance;
+			cameraObject.transform.rotation = Quaternion.Euler(-ArenaTilt.DefaultDegrees, 0f, 0f);
 
 			Camera camera = cameraObject.AddComponent<Camera>();
-			camera.orthographic = true;
-			camera.orthographicSize = 14f;
+			// ArenaCamera owns the lens now - it sets perspective, the field of view, the tilt and the
+			// transparency sort axis in Awake, because the framing maths and the tilt have to agree.
 			camera.clearFlags = CameraClearFlags.SolidColor;
 			// Same colour the vignette fades to, so the join where a cornered player pushes the
 			// view past the arena wall is invisible.
@@ -102,6 +112,8 @@ namespace Slickline.EditorTools
 			cameraObject.AddComponent<ArenaAtmosphere>();
 
 			ArenaCamera arenaCamera = cameraObject.AddComponent<ArenaCamera>();
+			arenaCamera.TiltDegrees = ArenaTilt.DefaultDegrees;
+			arenaCamera.FieldOfView = 34f;
 			arenaCamera.MinimumSize = 10f;
 			arenaCamera.MaximumSize = 18f;
 			arenaCamera.ArenaSize = new Vector2(ArenaHalfSize * 2f, ArenaHalfSize * 2f);
@@ -202,10 +214,10 @@ namespace Slickline.EditorTools
 		}
 
 		/// <summary>
-		/// One wall: riveted steel plate, hazard paint along its long edge(s), a lit top bevel and
-		/// a contact shadow on the floor below it.
+		/// One wall: a raised block of riveted steel plate with hazard paint on its top, an ink
+		/// contact contour and a cast shadow on the floor.
 		///
-		/// hazardSide picks which long edge is painted; Vector2.zero paints both.
+		/// hazardSide picks which long edge of the top is painted; Vector2.zero paints both.
 		/// </summary>
 		private static void CreateWall(Transform parent, string name, Vector2 position, Vector2 size,
 			Vector2 hazardSide)
@@ -215,63 +227,31 @@ namespace Slickline.EditorTools
 			wall.transform.position = position;
 			wall.layer = ObstaclesLayer;
 
-			// Textured surfaces are sized in world units and tiled, not stretched by the transform:
-			// scaling a plate would show the same rivets at a different size on every wall. So the
-			// transform keeps unit scale and both the renderer and the collider are told the size.
-			// Contour first, as a slightly larger quad behind the plate. Drawing the outline as its
-			// own object rather than into the tile is what makes it follow the *object* - the tile
-			// repeats and has no idea where the wall ends.
+			// The collider stays flat on the ground plane and unchanged: height is presentation only.
+			// Its size is given directly because the transform keeps unit scale - textured surfaces are
+			// tiled at a world-unit size rather than stretched by the transform, so scale carries nothing.
+			BoxCollider2D collider = wall.AddComponent<BoxCollider2D>();
+			collider.size = size;
+
+			// Ground work, under the block: an ink contour just proud of the footprint that reads as a
+			// contact line, and a copy of the footprint offset away from the light as a cast shadow.
 			AddWallQuad(wall.transform, "Outline", Vector2.zero,
 				size + Vector2.one * (SlicklinePalette.OutlineUnits * 2f),
 				SlicklinePalette.Ink, SlicklinePalette.OutlineStrength, 1);
 
-			TiledSurface surface = wall.AddComponent<TiledSurface>();
-			surface.Kind = TiledSurface.Surface.Steel;
-			surface.WorldSize = size;
-			surface.SortingOrder = 2;
-			surface.Apply();
-
-			BoxCollider2D collider = wall.AddComponent<BoxCollider2D>();
-			collider.size = size;
-
-			bool horizontal = size.x >= size.y;
-
-			if (hazardSide == Vector2.zero)
-			{
-				AddHazardStrip(wall.transform, size, horizontal ? Vector2.up : Vector2.right);
-				AddHazardStrip(wall.transform, size, horizontal ? Vector2.down : Vector2.left);
-			}
-			else
-			{
-				AddHazardStrip(wall.transform, size, hazardSide);
-			}
-
-			// Two cues that a wall stands up off the floor, both consistent with one light from the
-			// north-west: a lit strip along the wall's long axis, and a copy of the wall offset
-			// south-east as its shadow.
-			//
-			// The lit strip has to follow the long axis rather than always the top edge. A wall
-			// running north-south only presents its 1.6-unit end to the north, so a top-edge
-			// highlight would give every vertical wall on the map no shading at all while the
-			// horizontal ones got a strong one.
-			const float bevelThickness = 0.24f;
-			Vector2 bevelSize = horizontal
-				? new Vector2(size.x, Mathf.Min(bevelThickness, size.y * 0.3f))
-				: new Vector2(Mathf.Min(bevelThickness, size.x * 0.3f), size.y);
-			Vector2 bevelOffset = horizontal
-				? new Vector2(0f, size.y * 0.5f - bevelSize.y * 0.5f)
-				: new Vector2(-size.x * 0.5f + bevelSize.x * 0.5f, 0f);
-
-			AddWallQuad(wall.transform, "Bevel", bevelOffset, bevelSize,
-				SlicklinePalette.WallBevel, 0.55f, 4);
-
-			// Same footprint as the wall, nudged away from the light. Above the oil layer, so a
-			// wall still shades a slick lying next to it; below the wall itself.
-			AddWallQuad(wall.transform, "DropShadow", new Vector2(0.20f, -0.24f), size,
+			AddWallQuad(wall.transform, "DropShadow", new Vector2(0.34f, -0.40f), size,
 				SlicklinePalette.ContactShadow, 0.45f, 0);
+
+			// The block itself. Everything upright shares one sorting order so the camera's Y sort can
+			// order walls against characters; see ArenaTilt.UprightSortingOrder.
+			Transform box = TiltedBox.Build(wall.transform, "Block", Vector2.zero, size, WallHeight,
+				Color.white, ArenaTilt.UprightSortingOrder);
+
+			TiltedBox.AddHazardToTop(box, size, WallHeight, hazardSide,
+				ArenaTilt.UprightSortingOrder);
 		}
 
-		/// <summary>A flat coloured quad on a wall - highlight or shadow. Sized in world units.</summary>
+		/// <summary>A flat coloured quad lying on the ground under a wall - contour or shadow.</summary>
 		private static void AddWallQuad(Transform wall, string name, Vector2 localPosition,
 			Vector2 size, Color color, float alpha, int sortingOrder)
 		{
@@ -287,30 +267,6 @@ namespace Slickline.EditorTools
 			shape.Kind = ShapeSprite.Shape.Square;
 			shape.Color = new Color(color.r, color.g, color.b, alpha);
 			shape.SortingOrder = sortingOrder;
-		}
-
-		/// <summary>Hazard tape along one edge of a wall. `side` is the outward direction.</summary>
-		private static void AddHazardStrip(Transform wall, Vector2 size, Vector2 side)
-		{
-			const float stripWidth = 0.34f;
-
-			GameObject strip = new GameObject("Hazard");
-			strip.transform.SetParent(wall, false);
-
-			Vector2 stripSize = Mathf.Abs(side.x) > 0f
-				? new Vector2(stripWidth, size.y)
-				: new Vector2(size.x, stripWidth);
-
-			strip.transform.localPosition = new Vector3(
-				side.x * (size.x * 0.5f - stripWidth * 0.5f),
-				side.y * (size.y * 0.5f - stripWidth * 0.5f),
-				0f);
-
-			TiledSurface surface = strip.AddComponent<TiledSurface>();
-			surface.Kind = TiledSurface.Surface.Hazard;
-			surface.WorldSize = stripSize;
-			surface.SortingOrder = 3;
-			surface.Apply();
 		}
 
 		#endregion
@@ -372,24 +328,39 @@ namespace Slickline.EditorTools
 			collider.radius = 0.45f;
 
 			// --- model ----------------------------------------------------------------------
+			// A pivot at the character's feet that always faces the camera, with the sprite hung off
+			// it. Without the billboard the sprite lies flat in the ground plane and the tilted
+			// camera squashes a character exactly as hard as it squashes the floor, so it reads as a
+			// decal painted on the ground rather than someone standing on it.
+			GameObject upright = new GameObject("Upright");
+			upright.transform.SetParent(characterObject.transform, false);
+			upright.AddComponent<Billboard>();
+
 			GameObject model = new GameObject("Model");
-			model.transform.SetParent(characterObject.transform, false);
+			model.transform.SetParent(upright.transform, false);
 			// The engine's Minimal 2D sprite is about 0.8 units tall, which reads as a speck on a
 			// 40-unit arena, so the model is scaled up to roughly match the collider.
-			model.transform.localScale = Vector3.one * 1.7f;
+			model.transform.localScale = Vector3.one * CharacterModelScale;
 			SpriteRenderer renderer = model.AddComponent<SpriteRenderer>();
 			renderer.sprite = LoadMinimalCharacterSprite();
 			// Left untinted: the engine's sprite carries its own colours, and multiplying a role
 			// colour into it produced muddy browns that made the two roles hard to tell apart.
 			renderer.color = Color.white;
-			renderer.sortingOrder = 10;
-			// The engine's sprite has an off-centre pivot, which left the role disc visibly
-			// lopsided under it. Centre the model from the sprite's own pivot data rather than a
-			// magic offset, so swapping in a different sprite stays aligned.
-			model.transform.localPosition = CenteringOffset(renderer.sprite, model.transform.localScale.x);
+			renderer.sortingOrder = ArenaTilt.UprightSortingOrder;
 
-			// The role colour lives in a solid disc under the sprite instead, which keeps both
-			// silhouettes unmistakable even on top of near-black oil.
+			// Two offsets stacked. The engine's sprite has an off-centre pivot, so it is first
+			// centred from its own pivot data rather than a magic number. Then it is raised by half
+			// its height along the billboard's local up, which puts the *bottom* of the sprite on the
+			// character's ground position - so it stands on the floor instead of being buried to the
+			// waist in it.
+			float halfHeight = SpriteHeightInUnits(renderer.sprite) * CharacterModelScale * 0.5f;
+			model.transform.localPosition =
+				CenteringOffset(renderer.sprite, CharacterModelScale) + new Vector3(0f, halfHeight, 0f);
+
+			// The role colour is a disc left flat on the ground. It used to be a backing plate behind
+			// the sprite; now that the sprite stands up, the same disc does a better job as a marker
+			// at the character's feet - the tilt turns the circle into an ellipse for free, and it is
+			// what keeps both silhouettes unmistakable on top of near-black oil.
 			GameObject baseDisc = new GameObject("Base");
 			baseDisc.transform.SetParent(characterObject.transform, false);
 			baseDisc.transform.localScale = Vector3.one * 1.65f;
@@ -397,7 +368,8 @@ namespace Slickline.EditorTools
 			ShapeSprite discShape = baseDisc.AddComponent<ShapeSprite>();
 			discShape.Kind = ShapeSprite.Shape.Disc;
 			discShape.Color = new Color(color.r, color.g, color.b, 0.95f);
-			discShape.SortingOrder = 9;
+			// Below the upright band, so a wall in front of the character hides the marker too.
+			discShape.SortingOrder = 5;
 
 			// --- engine stack ---------------------------------------------------------------
 			characterObject.AddComponent<TopDownController2D>();
@@ -465,6 +437,17 @@ namespace Slickline.EditorTools
 				charge.Cooldown = 10f;
 				charge.InputHint = "RShift";
 			}
+		}
+
+		/// <summary>Height of a sprite in world units, whatever resolution it was imported at.</summary>
+		private static float SpriteHeightInUnits(Sprite sprite)
+		{
+			if (sprite == null || sprite.pixelsPerUnit <= 0f)
+			{
+				return 1f;
+			}
+
+			return sprite.rect.height / sprite.pixelsPerUnit;
 		}
 
 		/// <summary>

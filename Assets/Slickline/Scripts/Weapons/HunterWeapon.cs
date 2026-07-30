@@ -293,10 +293,13 @@ namespace Slickline
 				{
 					_camera = Camera.main;
 				}
-				if (_camera != null)
+				// Where the mouse lands on the Z=0 gameplay plane. ScreenToWorldPoint is wrong for
+				// this on a perspective camera - it answers "unproject at what depth?", not "what
+				// ground did the player point at" - so aiming goes through a ray/plane intersection
+				// instead. See ArenaTilt.TryGroundPoint.
+				if (ArenaTilt.TryGroundPoint(_camera, _inputManager.MousePosition, out Vector2 ground))
 				{
-					Vector3 world = _camera.ScreenToWorldPoint(_inputManager.MousePosition);
-					Vector2 toMouse = (Vector2)world - (Vector2)transform.position;
+					Vector2 toMouse = ground - (Vector2)transform.position;
 					if (toMouse.sqrMagnitude > 0.01f)
 					{
 						AimDirection = toMouse.normalized;

@@ -126,6 +126,54 @@ than hand-authored, so the map layout is a readable list of numbers in version c
 binary blob, and any reviewer can regenerate it after a bad merge. Editing the saved scene by hand
 afterwards is fine — the builder is a starting point, not a runtime system.
 
+## Tilt (`Scripts/Visuals/ArenaTilt.cs`)
+
+The arena is a 2D game viewed through a **tilted perspective camera** — the Brawl Stars trick. The
+flat top-down view had no depth cue at all, so no amount of texture work stopped it reading as flat.
+
+Gameplay is untouched by this, which is the whole reason it is affordable: every collider, all
+movement and the entire oil grid still live in the Z=0 plane exactly as before. Only the presentation
+changes, in three places. The camera pitches back 40° and becomes perspective. Sprites that should
+stand up are counter-rotated to face it (`Billboard`). Walls and the truck gain faces so they read as
+boxes (`TiltedBox`). `ArenaTilt` holds the angle and the maths everyone has to agree on.
+
+**Height runs along -Z**, because the camera sits at negative Z looking toward +Z. A wall of height h
+occupies z from 0 at the floor to -h at the top. Only the south, east and west faces are built: the
+camera is always south of the arena looking north, so a north face is turned away from it for the
+whole game.
+
+Four things had to change beyond the camera, and three of them are not optional:
+
+- **Aiming.** `Camera.ScreenToWorldPoint` is meaningless for aiming through a perspective camera — it
+  answers "unproject at what depth?", not "what ground did the player point at". Mouse aim goes
+  through `ArenaTilt.TryGroundPoint`, a ray/plane intersection against Z=0. It is also correct for an
+  orthographic camera, so it is strictly better regardless of tilt.
+- **Depth sorting.** The camera sorts transparent sprites along world **Y** (`transparencySortMode =
+  CustomAxis`), so "lower on the ground draws in front". Distance-to-camera would be wrong: with the
+  camera pitched back, a tall billboard's centre can be nearer than a short thing standing in front
+  of it. Custom-axis sorting only breaks ties *within* one sorting order, which is why everything
+  upright shares `ArenaTilt.UprightSortingOrder` — give a character a higher order than a wall and it
+  draws straight through the wall wherever it stands.
+- **Framing.** `ArenaCamera`'s zoom was `orthographicSize` throughout. Sizes still mean *half the
+  ground height covered* — the same quantity — and are converted to a camera distance, so the tuned
+  framing numbers survived the change. The conversion divides by `cos(tilt)` because a plane pitched
+  away from the camera images shorter than it is. It is the flat-plane approximation and ignores that
+  a tilted plane images as a trapezoid, not a rectangle; over this tilt range the error is a fraction
+  of the padding, against solving the trapezoid every frame for a camera that is being smooth-damped
+  anyway.
+- **Ground effects sort below the upright band.** Rings and the flame cone are drawn on the floor, so
+  a wall in front of a blast now hides part of it. They used to sit above everything, which was fine
+  when a wall was flat paint and wrong the moment it had height.
+
+Screen shake is applied along the camera's own right and up rather than world X/Y. A world-Y shake
+under a pitched camera mostly pushes the view toward and away from the ground, which reads as a zoom
+wobble instead of a rattle.
+
+A character is a `Billboard` pivot at its feet with the sprite hung off it at +Y half its height, so
+rotating the pivot lifts the sprite up out of the ground instead of burying half of it. The role
+colour disc stays flat on the floor as a marker at the feet — the tilt turns the circle into an
+ellipse for free.
+
 ## Surfaces (`Scripts/Visuals/`)
 
 The project ships no image files. Every surface is generated at load from tiling value noise

@@ -45,6 +45,15 @@ Honest list. Nothing here is a surprise waiting at handoff.
   as oiled, never fewer. A lone cell therefore paints roughly 1.7 cells wide. Erring the other way
   would show dry ground the physics treats as slippery, which is the version players would call a
   bug.
+- **Walls hide what is behind them.** Walls are raised blocks now, so a wall between the camera and
+  a player covers that player, and oil laid immediately north of a wall is not visible from the
+  south. This is deliberate and it is where the depth read comes from, but it is genuinely new
+  information denial that the gameplay was not designed around: the Slick can park behind a wall on
+  a shared screen. Three dials if it turns out to be a problem — `WallHeight` in the scene builder,
+  `TiltDegrees` on `ArenaCamera`, or fading a wall that covers a living player.
+- **The camera framing maths treats the tilted ground as a rectangle.** It images as a trapezoid, so
+  the zoom slightly over- or under-frames depending on where the players are in the view. The error
+  is smaller than `ArenaCamera.Padding`, which is why it is left alone.
 - **Tiled surfaces align to each object, not to a world grid.** A tiled `SpriteRenderer` starts its
   pattern at its own corner, so rivets and panel seams on two different walls do not line up with
   each other. Visible only if you look for it; fixing it needs a custom mesh or a UV offset per

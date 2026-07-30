@@ -21,7 +21,11 @@ Layers, input axes and 2D physics are configured by script. If input ever looks 
 > "C:\Program Files\Unity\Hub\Editor\2022.3.44f1\Editor\Unity.exe" -batchmode -quit -projectPath . -executeMethod Slickline.EditorTools.SlicklineSceneBuilder.Build
 > ```
 
-## Art
+## Look
+
+The arena is viewed through a **tilted perspective camera** (40° off vertical), so walls and
+characters have height. Gameplay is still pure 2D in the Z=0 plane — the tilt is presentation only.
+The angle is one field, `TiltDegrees` on `ArenaCamera`; set it to 0 for the old flat top-down view.
 
 There are no image files in the project. The arena is drawn at load: surfaces are generated from
 tiling noise and inked with the pen primitives in `Scripts/Visuals/SlicklineInk.cs`, and the whole

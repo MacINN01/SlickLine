@@ -115,79 +115,44 @@ namespace Slickline
 
 			Vector2 bodySize = new Vector2(3.2f, 1.8f);
 
-			// Offset copy of the body as a shadow, same trick and same light direction as the
-			// walls, so the truck reads as an object sitting on the floor rather than paint on it.
-			GameObject shadow = new GameObject("TruckShadow");
-			shadow.transform.SetParent(transform, false);
-			shadow.transform.localPosition = new Vector3(0.24f, -0.28f, 0f);
-			shadow.transform.localScale = new Vector3(bodySize.x + 0.6f, bodySize.y, 1f);
-			shadow.AddComponent<SpriteRenderer>();
-			ShapeSprite shadowShape = shadow.AddComponent<ShapeSprite>();
-			shadowShape.Kind = ShapeSprite.Shape.Square;
-			shadowShape.Color = new Color(SlicklinePalette.ContactShadow.r,
-				SlicklinePalette.ContactShadow.g, SlicklinePalette.ContactShadow.b, 0.45f);
-			shadowShape.SortingOrder = 0;
+			// Ink contour and cast shadow, both flat on the ground under the truck.
+			AddGroundQuad("TruckOutline", Vector2.zero,
+				bodySize + Vector2.one * (SlicklinePalette.OutlineUnits * 2f),
+				SlicklinePalette.Ink, SlicklinePalette.OutlineStrength, 1);
 
-			// Ink contour, as a slightly larger quad behind the plates. One contour around the body
-			// is enough - the cab sits inside it, and the silhouette is what wants outlining.
-			GameObject outline = new GameObject("TruckOutline");
-			outline.transform.SetParent(transform, false);
-			outline.transform.localScale = new Vector3(
-				bodySize.x + SlicklinePalette.OutlineUnits * 2f,
-				bodySize.y + SlicklinePalette.OutlineUnits * 2f, 1f);
-			outline.AddComponent<SpriteRenderer>();
-			ShapeSprite outlineShape = outline.AddComponent<ShapeSprite>();
-			outlineShape.Kind = ShapeSprite.Shape.Square;
-			outlineShape.Color = new Color(SlicklinePalette.Ink.r, SlicklinePalette.Ink.g,
-				SlicklinePalette.Ink.b, SlicklinePalette.OutlineStrength);
-			outlineShape.SortingOrder = 1;
+			AddGroundQuad("TruckShadow", new Vector2(0.34f, -0.40f),
+				new Vector2(bodySize.x + 0.4f, bodySize.y),
+				SlicklinePalette.ContactShadow, 0.45f, 0);
 
-			AddPlate("TruckBody", Vector2.zero, bodySize, BodyTint, 2);
-
-			// Lit top edge, same light direction as the walls. Worth the extra quad: the truck is
-			// the Hunter's ammo lifeline and it has to be findable at a glance, and tinted steel on
-			// its own sits at almost the same value as the concrete around it.
-			const float bevelHeight = 0.22f;
-			GameObject bevel = new GameObject("TruckBevel");
-			bevel.transform.SetParent(transform, false);
-			bevel.transform.localPosition = new Vector3(0f, bodySize.y * 0.5f - bevelHeight * 0.5f, 0f);
-			bevel.transform.localScale = new Vector3(bodySize.x, bevelHeight, 1f);
-			bevel.AddComponent<SpriteRenderer>();
-			ShapeSprite bevelShape = bevel.AddComponent<ShapeSprite>();
-			bevelShape.Kind = ShapeSprite.Shape.Square;
-			bevelShape.Color = new Color(SlicklinePalette.WallBevel.r, SlicklinePalette.WallBevel.g,
-				SlicklinePalette.WallBevel.b, 0.55f);
-			bevelShape.SortingOrder = 5;
-
-			// Hazard tape along the tailgate, the same as the arena walls carry.
-			GameObject tape = new GameObject("TruckTape");
-			tape.transform.SetParent(transform, false);
-			tape.transform.localPosition = new Vector3(-bodySize.x * 0.5f + 0.16f, 0f, 0f);
-			TiledSurface tapeSurface = tape.AddComponent<TiledSurface>();
-			tapeSurface.Kind = TiledSurface.Surface.Hazard;
-			tapeSurface.WorldSize = new Vector2(0.32f, bodySize.y);
-			tapeSurface.SortingOrder = 3;
-			tapeSurface.Apply();
+			// Trailer and cab as raised blocks, the same treatment the walls get, so the truck reads as
+			// a vehicle standing on the floor rather than a rectangle painted on it. The cab is taller,
+			// which is most of what makes it read as a cab at all.
+			Transform trailer = TiltedBox.Build(transform, "TruckBody", Vector2.zero, bodySize, 1.5f,
+				BodyTint, ArenaTilt.UprightSortingOrder);
+			TiltedBox.AddHazardToTop(trailer, bodySize, 1.5f, Vector2.left,
+				ArenaTilt.UprightSortingOrder);
 
 			// Darker than the body, but built by hand rather than `BodyTint * 0.7f`: multiplying a
 			// Color scales its alpha too, which would leave the cab 30% transparent.
 			Color cabTint = new Color(BodyTint.r * 0.7f, BodyTint.g * 0.7f, BodyTint.b * 0.7f, 1f);
-			AddPlate("TruckCab", new Vector2(1.3f, 0f), new Vector2(1f, 1.5f), cabTint, 4);
+			TiltedBox.Build(transform, "TruckCab", new Vector2(1.3f, 0f), new Vector2(1f, 1.5f), 2.1f,
+				cabTint, ArenaTilt.UprightSortingOrder);
 		}
 
-		/// <summary>One steel panel of the truck, sized in world units so the rivets stay put.</summary>
-		private void AddPlate(string name, Vector2 localPosition, Vector2 size, Color tint, int order)
+		/// <summary>A flat coloured quad on the floor under the truck - contour or shadow.</summary>
+		private void AddGroundQuad(string name, Vector2 localPosition, Vector2 size, Color color,
+			float alpha, int sortingOrder)
 		{
 			GameObject go = new GameObject(name);
 			go.transform.SetParent(transform, false);
 			go.transform.localPosition = localPosition;
+			go.transform.localScale = new Vector3(size.x, size.y, 1f);
 
-			TiledSurface surface = go.AddComponent<TiledSurface>();
-			surface.Kind = TiledSurface.Surface.Steel;
-			surface.WorldSize = size;
-			surface.Tint = tint;
-			surface.SortingOrder = order;
-			surface.Apply();
+			go.AddComponent<SpriteRenderer>();
+			ShapeSprite shape = go.AddComponent<ShapeSprite>();
+			shape.Kind = ShapeSprite.Shape.Square;
+			shape.Color = new Color(color.r, color.g, color.b, alpha);
+			shape.SortingOrder = sortingOrder;
 		}
 
 		private void UpdateVisuals()

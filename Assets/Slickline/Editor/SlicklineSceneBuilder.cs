@@ -435,6 +435,85 @@ namespace Slickline.EditorTools
 			// while the game is completely silent. The listener belongs on the camera the players
 			// actually watch.
 			cameraObject.AddComponent<AudioListener>();
+
+			BuildPostProcessing(cameraObject);
+		}
+
+		/// <summary>
+		/// URP post-processing: bloom pulls a glow out of the flame, the beacon cores and the hit
+		/// flashes; the vignette and a light grade deepen the night the lamp rig is already
+		/// selling. Numbers start conservative on purpose - the lit environment is dark, and heavy
+		/// bloom on the unlit gameplay layer would smear every ability ring into haze (measured on
+		/// the 2022 branch, where the first pass did exactly that).
+		///
+		/// The profile is created as an asset here so it ships in the build, and it is deleted and
+		/// regenerated on every scene rebuild - same policy as the scene itself.
+		/// </summary>
+		private static void BuildPostProcessing(GameObject cameraObject)
+		{
+			const string profilePath = "Assets/Slickline/PostFX/SlicklinePostFX.asset";
+
+			System.IO.Directory.CreateDirectory("Assets/Slickline/PostFX");
+			AssetDatabase.DeleteAsset(profilePath);
+
+			UnityEngine.Rendering.VolumeProfile profile =
+				ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+			AssetDatabase.CreateAsset(profile, profilePath);
+
+			Bloom bloom = profile.Add<Bloom>();
+			bloom.active = true;
+			bloom.threshold.Override(0.85f);
+			bloom.intensity.Override(0.9f);
+			bloom.scatter.Override(0.6f);
+			AssetDatabase.AddObjectToAsset(bloom, profile);
+
+			Vignette vignette = profile.Add<Vignette>();
+			vignette.active = true;
+			vignette.intensity.Override(0.26f);
+			vignette.smoothness.Override(0.45f);
+			AssetDatabase.AddObjectToAsset(vignette, profile);
+
+			ColorAdjustments grading = profile.Add<ColorAdjustments>();
+			grading.active = true;
+			grading.contrast.Override(8f);
+			grading.saturation.Override(6f);
+			AssetDatabase.AddObjectToAsset(grading, profile);
+
+			Tonemapping tonemapping = profile.Add<Tonemapping>();
+			tonemapping.active = true;
+			tonemapping.mode.Override(TonemappingMode.Neutral);
+			AssetDatabase.AddObjectToAsset(tonemapping, profile);
+
+			AssetDatabase.SaveAssets();
+			AssetDatabase.ImportAsset(profilePath);
+
+			GameObject volumeObject = new GameObject("PostFXVolume");
+			volumeObject.transform.SetParent(cameraObject.transform, false);
+			UnityEngine.Rendering.Volume volume =
+				volumeObject.AddComponent<UnityEngine.Rendering.Volume>();
+			volume.isGlobal = true;
+			volume.sharedProfile = profile;
+
+			Camera camera = cameraObject.GetComponent<Camera>();
+			camera.allowHDR = true;
+			UniversalAdditionalCameraData cameraData = camera.GetUniversalAdditionalCameraData();
+			cameraData.renderPostProcessing = true;
+			// FXAA smooths the procedural sprite edges for free.
+			cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+
+			// Bloom needs HDR to have anything above 1 to spread; the flood lamps and the flash
+			// shader's over-1 colour are the only sources, which is the point.
+			foreach (string guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset"))
+			{
+				UniversalRenderPipelineAsset pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(
+					AssetDatabase.GUIDToAssetPath(guid));
+				if (pipeline != null && !pipeline.supportsHDR)
+				{
+					pipeline.supportsHDR = true;
+					EditorUtility.SetDirty(pipeline);
+				}
+			}
+			AssetDatabase.SaveAssets();
 		}
 
 		private static void BuildManagers()
@@ -1384,6 +1463,14 @@ namespace Slickline.EditorTools
 			discShape.Color = new Color(color.r, color.g, color.b, 0.95f);
 			discShape.SortingOrder = 9;
 
+			// Soft blob under the role disc - the walls already cast; without this the two
+			// characters are the only things on the map that float.
+			DropShadow characterShadow = baseDisc.AddComponent<DropShadow>();
+			characterShadow.WorldOffset = new Vector2(0.14f, -0.18f);
+			characterShadow.Alpha = 0.4f;
+			characterShadow.Scale = 1.02f;
+			characterShadow.SortingOrder = 0;
+
 			// --- engine stack ---------------------------------------------------------------
 			characterObject.AddComponent<TopDownController2D>();
 
@@ -1418,6 +1505,8 @@ namespace Slickline.EditorTools
 			player.RoleColor = color;
 
 			characterObject.AddComponent<SlowEffect>();
+			// White flash on damage, scaled to the size of the hit (see HitFlash).
+			characterObject.AddComponent<HitFlash>();
 
 			if (isHunter)
 			{

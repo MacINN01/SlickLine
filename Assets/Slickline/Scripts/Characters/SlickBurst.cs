@@ -33,6 +33,7 @@ namespace Slickline
 		public Color RingColor = new Color(0.55f, 0.35f, 0.95f, 0.9f);
 
 		private SlickOil _oil;
+		private ParticleSystem _droplets;
 
 		protected override void Initialization()
 		{
@@ -43,6 +44,54 @@ namespace Slickline
 			if (string.IsNullOrEmpty(InputHint))
 			{
 				InputHint = "Q / RCtrl";
+			}
+
+			BuildDroplets();
+		}
+
+		/// <summary>
+		/// Dark oil droplets thrown outward by the detonation. Alpha-blended, not additive:
+		/// the whole point is that they are darker than the ground they land on.
+		/// </summary>
+		private void BuildDroplets()
+		{
+			_droplets = SlicklineParticles.CreateSystem("BurstDroplets", transform,
+				SlicklineParticles.AlphaMaterial(), 11, 128);
+
+			ParticleSystem.MainModule main = _droplets.main;
+			main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.55f);
+			main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.4f);
+			main.startColor = new Color(0.09f, 0.06f, 0.16f, 0.9f);
+
+			// Heavy drag so the droplets slow down and "land" inside the new slick's radius
+			// instead of sailing past its edge.
+			ParticleSystem.LimitVelocityOverLifetimeModule limit = _droplets.limitVelocityOverLifetime;
+			limit.enabled = true;
+			limit.dampen = 0.4f;
+			limit.limit = 2f;
+
+			ParticleSystem.SizeOverLifetimeModule size = _droplets.sizeOverLifetime;
+			size.enabled = true;
+			size.size = new ParticleSystem.MinMaxCurve(1f,
+				new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.2f)));
+		}
+
+		/// <summary>Radial one-shot spray, speed scaled so the spread matches the flood radius.</summary>
+		private void EmitDroplets(Vector2 origin)
+		{
+			if (_droplets == null)
+			{
+				return;
+			}
+
+			ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
+			for (int i = 0; i < 36; i++)
+			{
+				float angle = Random.Range(0f, Mathf.PI * 2f);
+				Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+				emit.position = origin + direction * 0.4f;
+				emit.velocity = direction * Random.Range(Radius * 1.2f, Radius * 2.6f);
+				_droplets.Emit(emit, 1);
 			}
 		}
 
@@ -58,6 +107,7 @@ namespace Slickline
 
 			_oil?.SpendTank(TankCost);
 			HitHuntersInRange(origin);
+			EmitDroplets(origin);
 
 			// Three staggered rings instead of one: a fast bright leading edge, the main wave, and
 			// a slow wide echo. Same sprite, three lifetimes - the shockwave reads as a shove.
@@ -104,6 +154,7 @@ namespace Slickline
 					float damage = Damage * Mathf.Lerp(1f, DamageAtEdge, distance01);
 					Vector2 direction = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.right;
 					player.Health.Damage(damage, gameObject, 0.15f, 0.15f, direction);
+					HitStop.Do(0.05f);
 				}
 			}
 		}

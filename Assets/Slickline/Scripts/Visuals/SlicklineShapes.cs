@@ -54,6 +54,37 @@ namespace Slickline
 			return Finish(texture, pixels, resolution, key);
 		}
 
+		/// <summary>
+		/// A disc with a soft radial falloff, for particles and shadows. A hard-edged disc makes
+		/// every particle read as a coin; the quadratic falloff here lets overlapping additive
+		/// puffs merge into one volume.
+		/// </summary>
+		public static Sprite SoftDisc(int resolution = 64)
+		{
+			string key = "softdisc_" + resolution;
+			if (Cache.TryGetValue(key, out Sprite cached) && cached != null)
+			{
+				return cached;
+			}
+
+			Texture2D texture = NewTexture(resolution);
+			Color32[] pixels = new Color32[resolution * resolution];
+			float center = (resolution - 1) * 0.5f;
+
+			for (int y = 0; y < resolution; y++)
+			{
+				for (int x = 0; x < resolution; x++)
+				{
+					float distance = Mathf.Sqrt((x - center) * (x - center) + (y - center) * (y - center));
+					float t = Mathf.Clamp01(1f - distance / center);
+					byte alpha = (byte)(t * t * 255f);
+					pixels[y * resolution + x] = new Color32(255, 255, 255, alpha);
+				}
+			}
+
+			return Finish(texture, pixels, resolution, key);
+		}
+
 		/// <summary>A plain white square, used for walls, floors, health bars and the truck.</summary>
 		public static Sprite Square()
 		{

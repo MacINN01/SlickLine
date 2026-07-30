@@ -184,6 +184,12 @@ namespace Slickline
 				// as unpainted rather than as the Hunter's station.
 				artRenderer.color = BodyColor;
 				artRenderer.sortingOrder = 2;
+
+				// Same treatment the walls get: grounds the truck on the asphalt.
+				DropShadow artShadow = art.AddComponent<DropShadow>();
+				artShadow.WorldOffset = new Vector2(0.22f, -0.28f);
+				artShadow.Alpha = 0.4f;
+				artShadow.SortingOrder = 0;
 				return;
 			}
 

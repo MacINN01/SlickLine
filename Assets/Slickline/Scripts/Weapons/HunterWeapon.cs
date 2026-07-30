@@ -363,11 +363,16 @@ namespace Slickline
 				}
 				if (_camera != null)
 				{
-					Vector3 world = _camera.ScreenToWorldPoint(_inputManager.MousePosition);
-					Vector2 toMouse = (Vector2)world - (Vector2)transform.position;
-					if (toMouse.sqrMagnitude > 0.01f)
+					// Where the cursor lands on the Z=0 gameplay plane. Not ScreenToWorldPoint: under
+					// a tilted perspective camera that returns a point at a depth we never asked for,
+					// which left the aim pinned regardless of where the mouse was.
+					if (ArenaTilt.TryGroundPoint(_camera, _inputManager.MousePosition, out Vector2 ground))
 					{
-						AimDirection = toMouse.normalized;
+						Vector2 toMouse = ground - (Vector2)transform.position;
+						if (toMouse.sqrMagnitude > 0.01f)
+						{
+							AimDirection = toMouse.normalized;
+						}
 					}
 					return;
 				}

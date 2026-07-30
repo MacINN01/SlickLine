@@ -26,8 +26,9 @@ MonoBehaviour:
     probeSamplingDebugMesh: {fileID: 0}
     probeSamplingDebugTexture: {fileID: 0}
     probeVolumeBlendStatesCS: {fileID: 0}
-  m_RendererFeatures: []
-  m_RendererFeatureMap: 
+  m_RendererFeatures:
+  - {fileID: 6588647256488146041}
+  m_RendererFeatureMap: 79f45389c5936f5b
   m_LayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -58,3 +59,19 @@ MonoBehaviour:
   m_DefaultMaterialType: 0
   m_DefaultCustomMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3,
     type: 2}
+--- !u!114 &6588647256488146041
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f595f450ba525234185180b3da6ff7ed, type: 3}
+  m_Name: RetroHorrorFX
+  m_EditorClassIdentifier: Slickline::Slickline.RetroHorrorFeature
+  m_Active: 1
+  injectionPoint2D: 0
+  sortingLayerID: 0
+  PassMaterial: {fileID: 2100000, guid: 895e1d71e7f66ff4f92b2cc59b0ec970, type: 2}

@@ -374,6 +374,10 @@ namespace Slickline.EditorTools
 			BuildCharacter(PlayerRole.Slick, "Player2", S(SlickSpawn));
 			BuildUI();
 
+			// The post pass lives on the renderer asset, not in the scene, so this only has to run
+			// in case BuildCamera just created that asset from scratch. It is idempotent.
+			SlicklineRetroFX.Apply();
+
 			System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ScenePath));
 			EditorSceneManager.SaveScene(scene, ScenePath);
 			AddSceneToBuildSettings();

@@ -4,8 +4,11 @@ using UnityEngine;
 namespace Slickline
 {
 	/// <summary>
-	/// The game's entire sound stack: every clip is synthesised in code on first use and cached,
-	/// so the project ships zero audio assets and a fresh clone can never be missing a file.
+	/// The game's entire sound stack. Clips are **assets first**: `Resources/Audio/<name>` is
+	/// loaded when it exists, so any sound can be auditioned in the editor and replaced by
+	/// dropping in a file. The in-code synthesiser is the fallback for names with no asset —
+	/// and the generator behind `Slickline → Setup → Bake Audio Assets`, which renders the whole
+	/// catalogue to .wav files so the shipped sounds are ordinary assets, not runtime magic.
 	///
 	/// Everything is 2D (no spatial blend): both players share one screen, so panning a sound to
 	/// a world position would pan it away from the player it belongs to as often as towards them.
@@ -151,6 +154,14 @@ namespace Slickline
 				return cached;
 			}
 
+			// Assets win: a file in Resources/Audio replaces the synthesised version outright.
+			AudioClip asset = Resources.Load<AudioClip>("Audio/" + name);
+			if (asset != null)
+			{
+				_clips[name] = asset;
+				return asset;
+			}
+
 			float[] samples = Synthesise(name);
 			if (samples == null)
 			{
@@ -164,11 +175,26 @@ namespace Slickline
 			return clip;
 		}
 
+		/// <summary>Everything the catalogue can render — the bake tool iterates this list.</summary>
+		public static readonly string[] CatalogueNames =
+		{
+			"flame_loop", "shot_scatter", "shot_harpoon",
+			"hit", "death", "refill", "ui_click",
+			"burst", "charge", "sensor", "dragline_set", "dragline_hit", "burner", "burner_loop",
+			"beacon_done", "win_hunters", "win_slicks",
+			"ambience_bed", "oil_loop", "oil_bubble", "creak", "drip", "clank_distant",
+			"lamp_buzz", "tension_loop", "heartbeat"
+		};
+
+		/// <summary>Sample rate the synthesiser renders at; the bake tool stamps it into the .wav headers.</summary>
+		public const int SynthSampleRate = SampleRate;
+
 		/// <summary>
 		/// The sound catalogue. Each entry is a few lines of additive synthesis: sines for tone,
 		/// filtered noise for air and impact, exponential envelopes so nothing ends with a click.
+		/// Public so the editor bake tool can render the catalogue to asset files.
 		/// </summary>
-		private static float[] Synthesise(string name)
+		public static float[] Synthesise(string name)
 		{
 			switch (name)
 			{
@@ -197,6 +223,17 @@ namespace Slickline
 				case "beacon_done": return Arpeggio(new[] { 440f, 554.4f, 659.3f }, 0.9f);
 				case "win_hunters": return Arpeggio(new[] { 392f, 493.9f, 587.3f, 784f }, 1.3f);
 				case "win_slicks": return Arpeggio(new[] { 311.1f, 370f, 466.2f, 622.3f }, 1.3f);
+
+				// Ambience (driven by ArenaAmbience and LampFlicker)
+				case "ambience_bed": return AmbienceBed();
+				case "oil_loop": return OilLoop();
+				case "oil_bubble": return OilBubble();
+				case "creak": return Creak();
+				case "drip": return Drip();
+				case "clank_distant": return DistantClank();
+				case "lamp_buzz": return LampBuzz();
+				case "tension_loop": return TensionLoop();
+				case "heartbeat": return Heartbeat();
 
 				default: return null;
 			}
@@ -449,6 +486,232 @@ namespace Slickline
 				}
 			}
 			return buffer;
+		}
+
+		/// <summary>
+		/// The depot at rest: wind through the structure (dark brown noise) under a tired mains hum.
+		/// The hum partials complete whole cycles over the 4-second buffer so the loop point is
+		/// silent to them; the noise gets the same tail crossfade as the flamethrower.
+		/// </summary>
+		private static float[] AmbienceBed()
+		{
+			const float seconds = 4f;
+			float[] buffer = NewBuffer(seconds, out int count);
+			System.Random random = new System.Random(8);
+			float brown = 0f;
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				brown += ((float)random.NextDouble() * 2f - 1f) * 0.05f;
+				brown *= 0.995f;
+				// 55 and 110.25 Hz: both an integer number of cycles in 4 s, so the hum never clicks.
+				float hum = 0.10f * Mathf.Sin(2f * Mathf.PI * 55f * t)
+				          + 0.05f * Mathf.Sin(2f * Mathf.PI * 110.25f * t);
+				// Slow breathing, also integer cycles (0.75 and 0.5 Hz over 4 s).
+				float breathe = 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * 0.75f * t)
+				                            * Mathf.Sin(2f * Mathf.PI * 0.5f * t);
+				float loopFade = Mathf.Clamp01((count - i) / (SampleRate * 0.25f));
+				buffer[i] = (brown * 0.6f * Mathf.Min(1f, loopFade + 0.5f) + hum) * breathe;
+			}
+			return buffer;
+		}
+
+		/// <summary>
+		/// A live slick: a dark simmering floor with slow gloopy blubs rising through it. The blub
+		/// times come off a fixed seed and stay clear of the final fifth of a second, so the loop
+		/// tail carries only the crossfaded noise.
+		/// </summary>
+		private static float[] OilLoop()
+		{
+			const float seconds = 3f;
+			float[] buffer = NewBuffer(seconds, out int count);
+			System.Random random = new System.Random(9);
+
+			// Roll the blub schedule first so the per-sample noise below stays deterministic.
+			const int blubCount = 7;
+			float[] starts = new float[blubCount];
+			float[] freqs = new float[blubCount];
+			float[] amps = new float[blubCount];
+			for (int n = 0; n < blubCount; n++)
+			{
+				starts[n] = (float)random.NextDouble() * 2.5f;
+				freqs[n] = 90f + (float)random.NextDouble() * 60f;
+				amps[n] = 0.25f + (float)random.NextDouble() * 0.25f;
+			}
+
+			float brown = 0f;
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				brown += ((float)random.NextDouble() * 2f - 1f) * 0.06f;
+				brown *= 0.993f;
+				float loopFade = Mathf.Clamp01((count - i) / (SampleRate * 0.2f));
+				float sample = brown * 0.5f * Mathf.Min(1f, loopFade + 0.5f);
+
+				for (int n = 0; n < blubCount; n++)
+				{
+					float local = t - starts[n];
+					if (local < 0f || local > 0.35f)
+					{
+						continue;
+					}
+					// Pitch sags as the bubble swells - the sound of something thick letting go.
+					float frequency = freqs[n] * (1f - 0.4f * (local / 0.35f));
+					float envelope = Mathf.Min(1f, local * 40f) * Mathf.Exp(-local * 11f);
+					sample += Mathf.Sin(2f * Mathf.PI * frequency * local) * envelope * amps[n];
+				}
+				buffer[i] = sample;
+			}
+			return buffer;
+		}
+
+		/// <summary>One bubble breaking the surface: a fast pitch drop with a wet tick on top.</summary>
+		private static float[] OilBubble()
+		{
+			float[] buffer = NewBuffer(0.28f, out int count);
+			System.Random random = new System.Random(10);
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				float frequency = Mathf.Lerp(170f, 65f, 1f - Mathf.Exp(-t * 14f));
+				float envelope = Mathf.Min(1f, t * 200f) * Mathf.Exp(-t * 18f);
+				float tick = ((float)random.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 120f) * 0.25f;
+				buffer[i] = Mathf.Sin(2f * Mathf.PI * frequency * t) * envelope * 0.7f + tick;
+			}
+			return buffer;
+		}
+
+		/// <summary>Structural steel shifting somewhere out of sight: a slow, wobbling groan.</summary>
+		private static float[] Creak()
+		{
+			const float seconds = 1.4f;
+			float[] buffer = NewBuffer(seconds, out int count);
+			System.Random random = new System.Random(11);
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				float progress = t / seconds;
+				// The fundamental sags as the load settles.
+				float f0 = Mathf.Lerp(66f, 58f, progress);
+				// Grinding: the amplitude wobble itself wobbles, so no two creaks-within-the-creak match.
+				float grind = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 5.5f * t
+					+ 2.2f * Mathf.Sin(2f * Mathf.PI * 0.9f * t));
+				float tone = Mathf.Sin(2f * Mathf.PI * f0 * t) * 0.5f
+				           + Mathf.Sin(2f * Mathf.PI * f0 * 1.48f * t) * 0.3f
+				           + Mathf.Sin(2f * Mathf.PI * f0 * 2.3f * t) * 0.15f;
+				float noise = ((float)random.NextDouble() * 2f - 1f) * 0.05f;
+				float envelope = Mathf.Pow(Mathf.Sin(progress * Mathf.PI), 0.7f);
+				buffer[i] = (tone * grind + noise) * envelope * 0.6f;
+			}
+			return buffer;
+		}
+
+		/// <summary>Water finding its way down: one bright drip and two dying echoes.</summary>
+		private static float[] Drip()
+		{
+			float[] buffer = NewBuffer(0.55f, out int count);
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				buffer[i] = DripTap(t) + DripTap(t - 0.22f) * 0.35f + DripTap(t - 0.38f) * 0.15f;
+			}
+			return buffer;
+		}
+
+		private static float DripTap(float t)
+		{
+			if (t < 0f)
+			{
+				return 0f;
+			}
+			float frequency = Mathf.Lerp(1500f, 700f, 1f - Mathf.Exp(-t * 30f));
+			return Mathf.Sin(2f * Mathf.PI * frequency * t) * Mathf.Exp(-t * 30f) * 0.4f;
+		}
+
+		/// <summary>
+		/// Metal on metal, far away. Distance is faked by leaving out the high partials a close
+		/// impact would carry - three low inharmonic modes and a soft thud is all that arrives.
+		/// </summary>
+		private static float[] DistantClank()
+		{
+			float[] buffer = NewBuffer(0.9f, out int count);
+			System.Random random = new System.Random(12);
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				float tone = Mathf.Sin(2f * Mathf.PI * 220f * t) * Mathf.Exp(-t * 6f) * 0.4f
+				           + Mathf.Sin(2f * Mathf.PI * 350.7f * t) * Mathf.Exp(-t * 8f) * 0.25f
+				           + Mathf.Sin(2f * Mathf.PI * 566.2f * t) * Mathf.Exp(-t * 11f) * 0.15f;
+				float thud = ((float)random.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 40f) * 0.2f;
+				buffer[i] = tone + thud;
+			}
+			return buffer;
+		}
+
+		/// <summary>
+		/// A failing ballast: mains hum with its odd harmonics, chopped by a chattering gate so it
+		/// spits rather than sings. Played by the broken lamp when it enters a sputter.
+		/// </summary>
+		private static float[] LampBuzz()
+		{
+			float[] buffer = NewBuffer(0.35f, out int count);
+			System.Random random = new System.Random(13);
+			float gate = 1f;
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				// Re-roll the gate roughly every 2 ms - electrical chatter, not a tremolo.
+				if (i % (SampleRate / 500) == 0)
+				{
+					gate = random.NextDouble() < 0.6 ? 1f : 0.1f;
+				}
+				float tone = Mathf.Sin(2f * Mathf.PI * 120f * t)
+				           + 0.4f * Mathf.Sin(2f * Mathf.PI * 360f * t)
+				           + 0.2f * Mathf.Sin(2f * Mathf.PI * 600f * t);
+				buffer[i] = tone * gate * Mathf.Exp(-t * 8f) * 0.3f;
+			}
+			return buffer;
+		}
+
+		/// <summary>
+		/// The last-thirty-seconds drone: two deep sines a quarter-tone apart, so the mix throbs at
+		/// their beat frequency without any envelope code. Both complete whole cycles over the
+		/// 2-second buffer, which is what lets the loop run seamlessly at constant amplitude.
+		/// </summary>
+		private static float[] TensionLoop()
+		{
+			const float seconds = 2f;
+			float[] buffer = NewBuffer(seconds, out int count);
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				// 47, 48.5 and 94 Hz: 94, 97 and 188 cycles over 2 s - all integers.
+				buffer[i] = (Mathf.Sin(2f * Mathf.PI * 47f * t) * 0.4f
+				           + Mathf.Sin(2f * Mathf.PI * 48.5f * t) * 0.4f
+				           + Mathf.Sin(2f * Mathf.PI * 94f * t) * 0.1f) * 0.55f;
+			}
+			return buffer;
+		}
+
+		/// <summary>Lub-dub at 60 bpm. Ends in silence, so the loop point can never click.</summary>
+		private static float[] Heartbeat()
+		{
+			float[] buffer = NewBuffer(1f, out int count);
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				buffer[i] = HeartThump(t) + HeartThump(t - 0.34f) * 0.7f;
+			}
+			return buffer;
+		}
+
+		private static float HeartThump(float t)
+		{
+			if (t < 0f)
+			{
+				return 0f;
+			}
+			return Mathf.Sin(2f * Mathf.PI * 52f * t) * Mathf.Min(1f, t * 300f) * Mathf.Exp(-t * 22f) * 0.8f;
 		}
 
 		#endregion

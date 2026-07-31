@@ -159,6 +159,9 @@ namespace Slickline
 					break;
 				case Phase.Sputter:
 					_phaseTimeLeft = Range(0.25f, 0.6f);
+					// The failing ballast is audible when it chatters. Quiet - it is one lamp in a
+					// large room - and pitch off the lamp's own RNG so runs stay reproducible.
+					SlicklineAudio.Play("lamp_buzz", 0.15f, 0.95f + 0.1f * (float)_rng.NextDouble());
 					break;
 				case Phase.Dark:
 					_levelTarget = 0.04f;

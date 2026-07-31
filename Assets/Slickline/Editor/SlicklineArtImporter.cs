@@ -108,6 +108,16 @@ namespace Slickline.EditorTools
 			},
 			new ArtPack
 			{
+				// Generated in-house for the loadout screen: 32px chip icons, 64px role portraits
+				// and a 480x270 backdrop, all shown magnified through uGUI. PPU is irrelevant on a
+				// canvas; what matters is point filtering and no compression, same as the packs.
+				Root = "Assets/Slickline/Art/Loadout",
+				PixelsPerUnit = 32,
+				TileSize = 32,
+				Description = "Loadout art (generated pixel icons and portraits)"
+			},
+			new ArtPack
+			{
 				// Generated in-house: near-white greyscale with inked comic detail, drawn for the
 				// same tint-and-light pipeline as Deadline but at four times the pixel density so
 				// the linework survives the camera. See scratchpad texgen.py in the repo history

@@ -216,6 +216,13 @@ namespace Slickline.EditorTools
 		private const string HealthBarFramePath = UIRoot + "HP/HP-Bar.png";
 		private const string TankBarFramePath = UIRoot + "Hunger/Hunger-Bar.png";
 
+		// Generated loadout art (see the loadout_artgen provenance note in SYSTEM-NOTES.md) plus
+		// the two fonts: VT323 is an OFL pixel terminal face checked into the project, 8-BIT WONDER
+		// already ships with the engine's demo assets.
+		private const string LoadoutArtRoot = "Assets/Slickline/Art/Loadout/";
+		private const string BodyFontPath = "Assets/Slickline/Art/Fonts/VT323-Regular.ttf";
+		private const string TitleFontPath = "Assets/TopDownEngine/Common/Fonts/8-BIT WONDER.TTF";
+
 		private const string WallSpritePath = GrungeRoot + "GrungeWallSquare.png";
 		private const string PillarSpritePath = GrungeRoot + "GrungeWallPillar.png";
 		private const string GrateSpritePath = GrungeRoot + "GrungeGrate.png";
@@ -1705,6 +1712,30 @@ namespace Slickline.EditorTools
 			loadoutScreen.ButtonSprite = LoadUISprite(MenuButtonPath);
 			loadoutScreen.ButtonPressedSprite = LoadUISprite(MenuButtonPressedPath);
 			loadoutScreen.CheckIcon = LoadUISprite(CheckIconPath);
+
+			loadoutScreen.PixelFont = AssetDatabase.LoadAssetAtPath<Font>(BodyFontPath);
+			loadoutScreen.TitleFont = AssetDatabase.LoadAssetAtPath<Font>(TitleFontPath);
+			loadoutScreen.BackgroundSprite = LoadUISprite(LoadoutArtRoot + "Background_Loadout.png");
+			loadoutScreen.HunterPortrait = LoadUISprite(LoadoutArtRoot + "Portrait_Hunter.png");
+			loadoutScreen.SlickPortrait = LoadUISprite(LoadoutArtRoot + "Portrait_Slick.png");
+			// Catalogue order (HunterWeapon.Modes) and GadgetKind order respectively.
+			loadoutScreen.WeaponIcons = new[]
+			{
+				LoadUISprite(LoadoutArtRoot + "Icon_Flamethrower.png"),
+				LoadUISprite(LoadoutArtRoot + "Icon_ScatterGun.png"),
+				LoadUISprite(LoadoutArtRoot + "Icon_HarpoonGun.png")
+			};
+			loadoutScreen.GadgetIcons = new[]
+			{
+				LoadUISprite(LoadoutArtRoot + "Icon_MotionSensor.png"),
+				LoadUISprite(LoadoutArtRoot + "Icon_Dragline.png"),
+				LoadUISprite(LoadoutArtRoot + "Icon_OilBurner.png")
+			};
+			loadoutScreen.Player2Icon = LoadUISprite(LoadoutArtRoot + "Icon_Player2.png");
+			loadoutScreen.BotIcon = LoadUISprite(LoadoutArtRoot + "Icon_Bot.png");
+			loadoutScreen.BurstIcon = LoadUISprite(LoadoutArtRoot + "Icon_Burst.png");
+			loadoutScreen.ChargeIcon = LoadUISprite(LoadoutArtRoot + "Icon_Charge.png");
+			loadoutScreen.OilTankIcon = LoadUISprite(LoadoutArtRoot + "Icon_OilTank.png");
 
 			GameObject endScreen = new GameObject("RoundEndScreen", typeof(RectTransform));
 			endScreen.layer = LayerMask.NameToLayer("UI");

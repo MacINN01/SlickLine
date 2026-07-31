@@ -175,6 +175,9 @@ namespace Slickline
 		/// <summary>Reloads the arena. Wired to the Restart button on the end screen.</summary>
 		public void RestartRound()
 		{
+			// Clears any hit stop or slow motion still running, then puts the clock back itself in
+			// case nothing ever created a Juice instance this round.
+			Juice.ResetTime();
 			Time.timeScale = 1f;
 			SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 		}

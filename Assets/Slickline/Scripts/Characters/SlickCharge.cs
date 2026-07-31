@@ -89,7 +89,12 @@ namespace Slickline
 
 			_oil?.SpendTank(TankCost);
 			EffectRing.Spawn(_origin, 0.3f, 2.2f, 0.3f, RingColor, 0.3f);
+			// Oil kicked up backwards out of the launch, so the dash reads as a shove off the
+			// ground rather than a teleport.
+			ImpactBurst.Spawn(_origin, -direction.normalized, 10, 6f, 0.16f,
+				new Color(0.2f, 0.16f, 0.28f, 0.9f), 0.5f, 40f, 8);
 			ArenaCamera.Shake(0.22f, 0.2f);
+			ArenaCamera.Kick(direction.normalized, 0.22f);
 			_nextAfterimageTime = 0f;
 		}
 
@@ -197,7 +202,16 @@ namespace Slickline
 					targetIsOiled ? 0.35f : 0.22f,
 					targetIsOiled ? new Color(1f, 0.95f, 0.85f, 0.9f) : new Color(1f, 1f, 1f, 0.5f),
 					0.4f);
+				ImpactBurst.Spawn(target.Position, direction, targetIsOiled ? 16 : 7,
+					targetIsOiled ? 8.5f : 5f, targetIsOiled ? 0.22f : 0.14f,
+					targetIsOiled ? new Color(1f, 0.95f, 0.85f, 0.95f) : new Color(1f, 1f, 1f, 0.6f),
+					targetIsOiled ? 0.55f : 0.3f);
+
 				ArenaCamera.Shake(targetIsOiled ? 0.55f : 0.25f, 0.3f);
+				ArenaCamera.Kick(direction, targetIsOiled ? 0.5f : 0.2f);
+				// The oiled hit is the ability's whole point, so it gets the freeze; a dry clip
+				// stays snappy and cheap on purpose.
+				Juice.HitStop(targetIsOiled ? 0.1f : 0.04f, targetIsOiled ? 0.03f : 0.15f);
 			}
 		}
 

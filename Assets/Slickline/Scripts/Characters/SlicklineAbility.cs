@@ -52,6 +52,18 @@ namespace Slickline
 
 		public bool IsReady => CooldownRemaining <= 0f && ChargesRemaining != 0 && AbilityAuthorized;
 
+		/// <summary>
+		/// Time.time of the last activation, -1 if the ability has never fired. The HUD uses it to
+		/// pop the chip on use; nothing about the ability itself depends on it.
+		/// </summary>
+		public float LastUsedTime { get; protected set; } = -1f;
+
+		/// <summary>
+		/// Time.time at which the cooldown last ran out, -1 if it never has. Lets the HUD flash the
+		/// chip when an ability comes back up without having to diff the state itself.
+		/// </summary>
+		public float ReadySince { get; protected set; } = -1f;
+
 		protected SlicklinePlayer _player;
 
 		protected override void Initialization()
@@ -82,6 +94,10 @@ namespace Slickline
 			if (CooldownRemaining > 0f)
 			{
 				CooldownRemaining = Mathf.Max(0f, CooldownRemaining - Time.deltaTime);
+				if (CooldownRemaining <= 0f)
+				{
+					ReadySince = Time.time;
+				}
 			}
 		}
 
@@ -97,6 +113,7 @@ namespace Slickline
 			}
 
 			CooldownRemaining = Cooldown;
+			LastUsedTime = Time.time;
 			OnAbilityUsed();
 		}
 

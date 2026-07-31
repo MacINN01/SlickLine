@@ -88,6 +88,7 @@ namespace Slickline
 		private Vector2 _lastDepositPosition;
 		private bool _hasLastPosition;
 		private float _nextSprayTime;
+		private bool _reportedEmpty;
 
 		protected override void Initialization()
 		{
@@ -191,10 +192,22 @@ namespace Slickline
 			bool movingEnough = _controller != null && _controller.Speed.magnitude > MinimumSpeedToDeposit;
 			if (!movingEnough || _tank <= 0f)
 			{
+				// One sputter the moment the tank runs out under a Slick that is still driving.
+				// Without it the trail simply stops and reads as a bug rather than as empty.
+				if (movingEnough && _tank <= 0f && !_reportedEmpty)
+				{
+					_reportedEmpty = true;
+					ImpactBurst.Spawn(position, -(Vector2)_controller.Speed.normalized, 4, 1.8f, 0.09f,
+						new Color(0.25f, 0.2f, 0.3f, 0.7f), 0.35f, 40f, -39);
+					EffectRing.Spawn(position, 0.15f, 0.9f, 0.25f, new Color(1f, 0.4f, 0.4f, 0.45f), 0.3f, -39);
+				}
+
 				_lastDepositPosition = position;
 				_hasLastPosition = true;
 				return;
 			}
+
+			_reportedEmpty = false;
 
 			// Paint from the previous position to the current one so a fast Slick leaves a
 			// continuous ribbon instead of dotted stamps. A jump larger than any one frame of

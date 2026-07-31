@@ -369,8 +369,10 @@ namespace Slickline
 			{
 				// Deliberately shorter and narrower than the damage cone: the flame protects the
 				// ground the Hunter is standing on, it does not clear a lane from across the room.
-				OilCellsBurned += OilField.Instance.RemoveOilInCone(origin, AimDirection,
+				int burned = OilField.Instance.RemoveOilInCone(origin, AimDirection,
 					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01);
+				OilCellsBurned += burned;
+				SpawnBurnEmbers(origin, mode, burned);
 			}
 
 			DamagePlayersInCone(origin, mode);
@@ -378,6 +380,9 @@ namespace Slickline
 
 			SpawnMuzzleFlash(origin, mode, 0.5f);
 			ArenaCamera.Shake(0.045f, 0.09f);
+			// A held flame pushes the view gently back along the nozzle - constant pressure rather
+			// than the single shove the Scatter Gun gets.
+			ArenaCamera.Kick(-AimDirection, 0.02f);
 		}
 
 		private void FireSpread(WeaponMode mode)
@@ -397,7 +402,30 @@ namespace Slickline
 			_coneVisibleUntil = Time.time + 0.08f;
 
 			SpawnMuzzleFlash(origin, mode, 1.35f);
+			ImpactBurst.Spawn(origin + AimDirection * 0.7f, AimDirection, 9, 9f, 0.12f,
+				new Color(1f, 0.92f, 0.6f, 0.9f), 0.22f, mode.HalfAngle * 1.6f, 8);
 			ArenaCamera.Shake(0.32f, 0.22f);
+			ArenaCamera.Kick(-AimDirection, 0.28f);
+		}
+
+		/// <summary>
+		/// Embers thrown off ground the flame just cleaned. Only fires when the tick actually burned
+		/// something, so the effect is a readout: sparks mean oil died, no sparks mean the flame is
+		/// falling short or the ground was already dry.
+		/// </summary>
+		private void SpawnBurnEmbers(Vector2 origin, WeaponMode mode, int cellsBurned)
+		{
+			if (cellsBurned <= 0)
+			{
+				return;
+			}
+
+			float reach = mode.Range * mode.BurnRange01;
+			Vector2 at = origin + AimDirection * (reach * Random.Range(0.35f, 0.9f));
+			int count = Mathf.Clamp(cellsBurned / 3, 1, 6);
+
+			ImpactBurst.Spawn(at, AimDirection, count, 2.6f, 0.11f,
+				new Color(1f, 0.6f, 0.2f, 0.85f), 0.45f, mode.HalfAngle, 8);
 		}
 
 		/// <summary>

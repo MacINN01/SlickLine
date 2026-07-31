@@ -41,8 +41,12 @@ namespace Slickline
 		/// <summary>True when a Slick is standing in the radius, for HUD/feedback.</summary>
 		public bool IsContested { get; private set; }
 
+		[Tooltip("Seconds between the specks drawn in while a Hunter is channelling.")]
+		public float ChannelSparkInterval = 0.18f;
+
 		private SpriteRenderer _fillRenderer;
 		private SpriteRenderer _ringRenderer;
+		private float _nextSparkTime;
 
 		private void Awake()
 		{
@@ -73,6 +77,7 @@ namespace Slickline
 			if (CurrentActivator != null)
 			{
 				ActivationProgress += Time.deltaTime / Mathf.Max(0.01f, ActivationTime);
+				SpawnChannelSparks();
 				if (ActivationProgress >= 1f)
 				{
 					Activate();
@@ -116,6 +121,30 @@ namespace Slickline
 			CurrentActivator = IsContested ? null : hunterInside;
 		}
 
+		/// <summary>
+		/// Specks flicked off the rim while a Hunter channels, faster as the beacon fills. Gives the
+		/// eight-second channel something to watch besides a slowly growing disc, and doubles as the
+		/// warning a nearby Slick needs - the rate is the progress.
+		/// </summary>
+		private void SpawnChannelSparks()
+		{
+			if (Time.time < _nextSparkTime)
+			{
+				return;
+			}
+
+			_nextSparkTime = Time.time + Mathf.Lerp(ChannelSparkInterval, ChannelSparkInterval * 0.35f,
+				ActivationProgress);
+
+			float angle = Random.Range(0f, Mathf.PI * 2f);
+			Vector2 rim = (Vector2)transform.position +
+			              new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Radius;
+			Vector2 inward = ((Vector2)transform.position - rim).normalized;
+
+			ImpactBurst.Spawn(rim, inward, 2, 2.2f, 0.12f,
+				Color.Lerp(ChannellingColor, Color.white, ActivationProgress), 0.5f, 22f, -18);
+		}
+
 		private void Activate()
 		{
 			IsActivated = true;
@@ -127,7 +156,14 @@ namespace Slickline
 
 			EffectRing.Spawn(transform.position, Radius * 0.4f, Radius * 1.3f, 0.6f, ActivatedColor);
 			EffectRing.Spawn(transform.position, 0.2f, Radius * 0.9f, 0.3f, new Color(1f, 1f, 1f, 0.8f), 0.4f);
+			ImpactBurst.Spawn(transform.position, Vector2.zero, 24, Radius * 2f, 0.2f,
+				ActivatedColor, 0.9f);
+
 			ArenaCamera.Shake(0.5f, 0.45f);
+			// Pulls out rather than in: a beacon completing is map information, so the frame it
+			// lands on should show more of the map, not less.
+			ArenaCamera.Punch(0.8f);
+			Juice.HitStop(0.07f, 0.08f);
 			UpdateVisuals();
 
 			RoundManager.Instance?.NotifyBeaconActivated(this);
@@ -176,8 +212,10 @@ namespace Slickline
 			float pulse = 1f;
 			if (!IsActivated && (CurrentActivator != null || IsContested))
 			{
-				float rate = IsContested ? 9f : 3.5f;
-				pulse = 1f + Mathf.Sin(Time.time * rate) * 0.05f;
+				// A channel that is nearly done beats almost as fast as a contested one, so the
+				// last second of an eight-second capture is visible from across the arena.
+				float rate = IsContested ? 9f : Mathf.Lerp(3.5f, 8f, ActivationProgress);
+				pulse = 1f + Mathf.Sin(Time.time * rate) * Mathf.Lerp(0.05f, 0.09f, ActivationProgress);
 				color.a *= 0.75f + Mathf.Abs(Mathf.Sin(Time.time * rate)) * 0.25f;
 			}
 

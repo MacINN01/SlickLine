@@ -73,6 +73,11 @@ namespace Slickline
 				Progress = 0f;
 				_readyAgainAt = Time.time + CooldownAfterRefill;
 				EffectRing.Spawn(transform.position, Radius * 0.3f, Radius, 0.4f, ZoneColor);
+				// A refill is the Hunter's reward for leaving the fight, so it lands with something
+				// louder than a ring: shells thrown out of the truck and a short zoom step.
+				ImpactBurst.Spawn(transform.position, Vector2.zero, 14, Radius * 1.6f, 0.16f,
+					new Color(0.8f, 1f, 0.65f, 0.9f), 0.6f);
+				ArenaCamera.Punch(0.25f);
 			}
 
 			UpdateVisuals();
@@ -132,7 +137,23 @@ namespace Slickline
 			Color color = ZoneColor;
 			// Brightens as the refill completes.
 			color.a = ZoneColor.a * (0.6f + 0.8f * Progress);
+
+			// The zone also breathes while a refill is running and dims flat while the truck is on
+			// its cooldown, so a Hunter can tell "working" from "come back later" without the HUD.
+			float scale = 1f;
+			if (Progress > 0f)
+			{
+				float pulse = Mathf.Sin(Time.time * Mathf.Lerp(4f, 11f, Progress));
+				scale = 1f + pulse * 0.04f;
+				color.a *= 0.85f + Mathf.Abs(pulse) * 0.15f;
+			}
+			else if (Time.time < _readyAgainAt)
+			{
+				color.a *= 0.45f;
+			}
+
 			_zoneRenderer.color = color;
+			_zoneRenderer.transform.localScale = Vector3.one * (Radius * 2f * scale);
 		}
 
 		private void OnDrawGizmosSelected()

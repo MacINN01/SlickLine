@@ -16,11 +16,24 @@ namespace Slickline
 		[Tooltip("Also restarts on this key, so a player without a mouse isn't stuck.")]
 		public KeyCode RestartKey = KeyCode.R;
 
+		[Header("Entrance")]
+		[Tooltip("Seconds of real time the panel takes to fade in. The screen holds off for the first part of it so the last frame of the round is readable.")]
+		public float FadeDuration = 0.55f;
+
+		[Tooltip("Seconds of slow motion played over the end of the round.")]
+		public float SlowMotionDuration = 1.1f;
+
+		[Tooltip("Clock speed during that slow motion. 1 disables it.")]
+		[Range(0.05f, 1f)] public float SlowMotionScale = 0.3f;
+
 		private GameObject _root;
 		private Text _headline;
 		private Text _subline;
 		private Font _font;
 		private bool _visible;
+		private CanvasGroup _group;
+		private RectTransform _headlineRect;
+		private float _shownAt;
 
 		private void Awake()
 		{
@@ -52,9 +65,42 @@ namespace Slickline
 
 		private void Update()
 		{
-			if (_visible && Input.GetKeyDown(RestartKey))
+			if (!_visible)
+			{
+				return;
+			}
+
+			Animate();
+
+			if (Input.GetKeyDown(RestartKey))
 			{
 				Restart();
+			}
+		}
+
+		/// <summary>
+		/// Fades the panel up and settles the headline down onto it. Runs on unscaled time so it
+		/// plays at the same speed regardless of the slow motion underneath it.
+		/// </summary>
+		private void Animate()
+		{
+			if (_group == null)
+			{
+				return;
+			}
+
+			float t = Mathf.Clamp01((Time.unscaledTime - _shownAt) / Mathf.Max(0.01f, FadeDuration));
+			// Eased so the panel arrives quickly and then stops, instead of crossing the last 10%
+			// of its fade over the last 10% of the time.
+			float eased = 1f - (1f - t) * (1f - t);
+
+			_group.alpha = eased;
+
+			if (_headlineRect != null)
+			{
+				// Overshoots slightly and settles: the headline lands rather than appears.
+				float scale = Mathf.LerpUnclamped(1.35f, 1f, Mathf.Min(1f, eased * 1.15f));
+				_headlineRect.localScale = Vector3.one * scale;
 			}
 		}
 
@@ -62,6 +108,17 @@ namespace Slickline
 		{
 			_visible = true;
 			_root.SetActive(true);
+			_shownAt = Time.unscaledTime;
+
+			if (_group != null)
+			{
+				_group.alpha = 0f;
+			}
+
+			// The round ends on an elimination or a beacon, both of which just fired their own
+			// freeze. Dropping into slow motion straight after carries that beat through the
+			// couple of seconds the player spends reading the result.
+			Juice.SlowMotion(SlowMotionScale, SlowMotionDuration, 0.12f);
 
 			bool huntersWon = state == RoundState.HuntersWin;
 			_headline.text = huntersWon ? "HUNTERS WIN" : "SLICKS WIN";
@@ -108,7 +165,11 @@ namespace Slickline
 			background.sprite = SlicklineShapes.Square();
 			background.color = new Color(0.03f, 0.03f, 0.06f, 0.82f);
 
+			_group = _root.AddComponent<CanvasGroup>();
+			_group.alpha = 0f;
+
 			_headline = CreateText(rootRect, "", 96, new Vector2(0f, 60f), new Vector2(1200f, 140f));
+			_headlineRect = (RectTransform)_headline.transform;
 			_subline = CreateText(rootRect, "", 34, new Vector2(0f, -30f), new Vector2(1200f, 60f));
 			_subline.color = new Color(1f, 1f, 1f, 0.75f);
 

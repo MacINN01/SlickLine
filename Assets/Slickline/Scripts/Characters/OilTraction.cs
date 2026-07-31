@@ -85,6 +85,15 @@ namespace Slickline
 
 			_nextSkidTime = Time.time + SkidInterval;
 			EffectRing.Spawn(position, 0.2f, 1.1f, 0.45f, SkidColor, 0.25f, -40);
+
+			// Oil kicked up behind the boots. Thrown against the direction of travel, so the spray
+			// reads as the Hunter fighting the surface rather than gliding over it.
+			Vector2 travel = new Vector2(_controller.Speed.x, _controller.Speed.y);
+			if (travel.sqrMagnitude > 0.01f)
+			{
+				ImpactBurst.Spawn(position, -travel.normalized, 3, 2.4f, 0.1f,
+					new Color(0.18f, 0.15f, 0.24f, 0.75f), 0.4f, 35f, -39);
+			}
 		}
 	}
 }

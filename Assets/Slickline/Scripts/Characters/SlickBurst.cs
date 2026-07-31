@@ -66,7 +66,16 @@ namespace Slickline
 			EffectRing.Spawn(origin, Radius * 0.3f, Radius * 1.25f, 0.75f,
 				new Color(RingColor.r, RingColor.g, RingColor.b, 0.35f), 0.08f);
 
+			// Oil thrown outward in every direction, plus a brighter core spray. Radial rather than
+			// aimed, because the ability has no direction to sell.
+			ImpactBurst.Spawn(origin, Vector2.zero, 20, Radius * 2.2f, 0.22f,
+				new Color(RingColor.r, RingColor.g, RingColor.b, 0.9f), 0.6f);
+			ImpactBurst.Spawn(origin, Vector2.zero, 10, Radius * 1.2f, 0.15f,
+				new Color(1f, 1f, 1f, 0.75f), 0.35f);
+
 			ArenaCamera.Shake(0.4f, 0.35f);
+			ArenaCamera.Punch(0.5f);
+			Juice.HitStop(0.05f, 0.1f);
 		}
 
 		private void HitHuntersInRange(Vector2 origin)

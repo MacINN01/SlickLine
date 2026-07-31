@@ -73,6 +73,11 @@ namespace Slickline
 			Directory.CreateDirectory(_outputDirectory);
 			Application.targetFrameRate = -1; // uncapped, so the FPS numbers mean something
 
+			// Hit stop and slow motion would move the clock underneath the timed phases and the
+			// frame-time measurements. The harness measures the simulation, not the feel.
+			Juice.Enabled = false;
+			Juice.ResetTime();
+
 			// Give the scene a frame to register players and beacons.
 			yield return null;
 			yield return null;

@@ -27,11 +27,29 @@ namespace Slickline
 		[Tooltip("Tank level below which the Slick's bar turns red and pulses.")]
 		[Range(0f, 1f)] public float LowTankWarning01 = 0.2f;
 
+		[Tooltip("Health fraction below which that player's screen edge glows red.")]
+		[Range(0f, 1f)] public float CriticalHealth01 = 0.3f;
+
+		[Header("Feedback")]
+		[Tooltip("Seconds the trailing health bar waits before catching up to the real value.")]
+		public float HealthTrailDelay = 0.35f;
+
+		[Tooltip("Fraction of the bar the trail catches up by per second once it starts moving.")]
+		public float HealthTrailSpeed = 0.7f;
+
+		[Tooltip("Seconds a panel shakes and flashes after its player is hit.")]
+		public float PanelHitDuration = 0.3f;
+
 		private class PlayerPanel
 		{
 			public SlicklinePlayer Player;
+			public RectTransform Root;
+			public Vector2 RestPosition;
+			public Image Background;
+			public Image EdgeGlow;
 			public Text NameLabel;
 			public Image HealthFill;
+			public Image HealthTrail;
 			public Text HealthLabel;
 			public Text PrimaryLabel;     // ammo (Hunter) or oil tank (Slick)
 			public Image PrimaryFill;
@@ -39,11 +57,18 @@ namespace Slickline
 			public HunterWeapon Weapon;
 			public SlickOil Oil;
 			public OilTraction Traction;
+
+			// Feedback state.
+			public float LastHealth = -1f;
+			public float HitAt = -10f;
+			public float Trail01 = 1f;
 		}
 
 		private class AbilityChip
 		{
 			public SlicklineAbility Ability;
+			public RectTransform Root;
+			public Vector2 RestSize;
 			public Image Background;
 			public Image CooldownFill;
 			public Text Label;
@@ -51,6 +76,13 @@ namespace Slickline
 
 		private readonly List<PlayerPanel> _panels = new List<PlayerPanel>();
 		private Text _beaconLabel;
+		private RectTransform _beaconRect;
+		private float _beaconPoppedAt = -10f;
+		private int _lastBeaconCount = -1;
+		private Text _bannerLabel;
+		private RectTransform _bannerRect;
+		private float _bannerShownAt = -10f;
+		private float _bannerDuration = 1.8f;
 		private Text _performanceLabel;
 		private Font _font;
 		private Canvas _canvas;
@@ -68,7 +100,53 @@ namespace Slickline
 		private void Start()
 		{
 			BuildBeaconCounter();
+			BuildBanner();
 			BuildPerformanceReadout();
+
+			if (RoundManager.Instance != null)
+			{
+				RoundManager.Instance.OnBeaconsChanged += HandleBeaconsChanged;
+			}
+
+			ShowBanner("ROUND START", Color.white, 1.6f);
+		}
+
+		private void OnDestroy()
+		{
+			if (RoundManager.Instance != null)
+			{
+				RoundManager.Instance.OnBeaconsChanged -= HandleBeaconsChanged;
+			}
+		}
+
+		private void HandleBeaconsChanged()
+		{
+			RoundManager round = RoundManager.Instance;
+			int done = round != null ? round.ActivatedBeaconCount : 0;
+			int total = round != null ? round.Beacons.Count : 0;
+
+			_beaconPoppedAt = Time.unscaledTime;
+			ShowBanner(done >= total && total > 0
+					? "ALL BEACONS ACTIVATED"
+					: "BEACON ACTIVATED   " + done + " / " + total,
+				new Color(0.4f, 1f, 0.7f), 1.6f);
+		}
+
+		/// <summary>
+		/// Centre-screen callout. One line at a time on purpose: the HUD already carries every
+		/// number, so the banner is only for the two or three moments a player must not miss.
+		/// </summary>
+		public void ShowBanner(string message, Color color, float duration)
+		{
+			if (_bannerLabel == null)
+			{
+				return;
+			}
+
+			_bannerLabel.text = message;
+			_bannerLabel.color = color;
+			_bannerShownAt = Time.unscaledTime;
+			_bannerDuration = Mathf.Max(0.2f, duration);
 		}
 
 		private void Update()
@@ -84,6 +162,7 @@ namespace Slickline
 
 			UpdatePanels();
 			UpdateBeacons();
+			UpdateBanner();
 			UpdatePerformance();
 		}
 
@@ -134,9 +213,15 @@ namespace Slickline
 
 			for (int i = 0; i < _panels.Count; i++)
 			{
-				if (_panels[i].NameLabel != null)
+				if (_panels[i].Root != null)
 				{
-					Destroy(_panels[i].NameLabel.transform.parent.gameObject);
+					Destroy(_panels[i].Root.gameObject);
+				}
+				// The edge glow is a sibling of the panel, not a child, so it has to be torn down
+				// with it or a rebuild leaves a second glow stacked on the first.
+				if (_panels[i].EdgeGlow != null)
+				{
+					Destroy(_panels[i].EdgeGlow.gameObject);
 				}
 			}
 			_panels.Clear();
@@ -168,12 +253,30 @@ namespace Slickline
 			Vector2 pivot = anchor;
 			float direction = leftSide ? 1f : -1f;
 
+			// The screen-edge glow sits behind everything, on the same side as this player's panel,
+			// so a hit or a critical health bar is visible in peripheral vision while both players
+			// are watching the middle of one shared screen.
+			RectTransform glow = CreateRect("EdgeGlow_" + player.DisplayName, transform,
+				anchor, new Vector2(anchor.x, 0f), Vector2.zero, new Vector2(320f, 0f));
+			glow.anchorMin = new Vector2(anchor.x, 0f);
+			glow.anchorMax = new Vector2(anchor.x, 1f);
+			glow.sizeDelta = new Vector2(320f, 0f);
+			panel.EdgeGlow = glow.gameObject.AddComponent<Image>();
+			panel.EdgeGlow.sprite = SlicklineShapes.EdgeGradient();
+			panel.EdgeGlow.raycastTarget = false;
+			panel.EdgeGlow.color = new Color(player.RoleColor.r, player.RoleColor.g, player.RoleColor.b, 0f);
+			// The gradient is authored fading to the right; the right-hand player's copy is mirrored.
+			glow.localScale = new Vector3(leftSide ? 1f : -1f, 1f, 1f);
+
 			RectTransform root = CreateRect("Panel_" + player.DisplayName, transform, anchor, pivot,
 				new Vector2(direction * 40f, 40f), new Vector2(520f, 210f));
+			panel.Root = root;
+			panel.RestPosition = root.anchoredPosition;
 
 			Image background = root.gameObject.AddComponent<Image>();
 			background.sprite = SlicklineShapes.Square();
 			background.color = new Color(0f, 0f, 0f, 0.45f);
+			panel.Background = background;
 
 			// Role name
 			panel.NameLabel = CreateText(root, player.DisplayName.ToUpperInvariant(),
@@ -186,6 +289,20 @@ namespace Slickline
 			Image healthBackgroundImage = healthBackground.gameObject.AddComponent<Image>();
 			healthBackgroundImage.sprite = SlicklineShapes.Square();
 			healthBackgroundImage.color = new Color(1f, 1f, 1f, 0.12f);
+
+			// Drawn before the fill so it sits behind it: the trail holds the health the player had
+			// a moment ago and slides down to meet the bar, which is what makes the size of a hit
+			// readable rather than just its result.
+			RectTransform healthTrail = CreateRect("HealthTrail", healthBackground,
+				new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(480f, 34f));
+			healthTrail.anchorMax = new Vector2(0f, 1f);
+			healthTrail.sizeDelta = new Vector2(480f, 0f);
+			panel.HealthTrail = healthTrail.gameObject.AddComponent<Image>();
+			panel.HealthTrail.sprite = SlicklineShapes.Square();
+			panel.HealthTrail.color = new Color(1f, 1f, 1f, 0.55f);
+			panel.HealthTrail.type = Image.Type.Filled;
+			panel.HealthTrail.fillMethod = Image.FillMethod.Horizontal;
+			panel.HealthTrail.raycastTarget = false;
 
 			RectTransform healthFill = CreateRect("HealthFill", healthBackground,
 				new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(480f, 34f));
@@ -238,7 +355,12 @@ namespace Slickline
 				new Vector2(0f, 0f), new Vector2(0f, 0f),
 				new Vector2(20f + index * 170f, 16f), new Vector2(158f, 56f));
 
-			AbilityChip chip = new AbilityChip { Ability = ability };
+			AbilityChip chip = new AbilityChip
+			{
+				Ability = ability,
+				Root = chipRoot,
+				RestSize = new Vector2(158f, 56f)
+			};
 
 			chip.Background = chipRoot.gameObject.AddComponent<Image>();
 			chip.Background.sprite = SlicklineShapes.Square();
@@ -266,6 +388,16 @@ namespace Slickline
 			_beaconLabel = CreateText((RectTransform)transform, "BEACONS 0 / 3",
 				new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f),
 				new Vector2(600f, 48f), 34, TextAnchor.UpperCenter, Color.white);
+			_beaconRect = (RectTransform)_beaconLabel.transform;
+		}
+
+		private void BuildBanner()
+		{
+			_bannerLabel = CreateText((RectTransform)transform, "",
+				new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 210f),
+				new Vector2(1200f, 90f), 56, TextAnchor.MiddleCenter, Color.white);
+			_bannerRect = (RectTransform)_bannerLabel.transform;
+			_bannerLabel.color = new Color(1f, 1f, 1f, 0f);
 		}
 
 		private void BuildPerformanceReadout()
@@ -293,12 +425,7 @@ namespace Slickline
 				// Health
 				if (player.Health != null)
 				{
-					float maximum = Mathf.Max(1f, player.Health.MaximumHealth);
-					float current = Mathf.Max(0f, player.Health.CurrentHealth);
-					panel.HealthFill.fillAmount = current / maximum;
-					panel.HealthLabel.text = player.IsAlive
-						? Mathf.CeilToInt(current) + " HP"
-						: "ELIMINATED";
+					UpdateHealthBar(panel, player);
 				}
 
 				// Ammo or oil tank
@@ -328,9 +455,22 @@ namespace Slickline
 					chip.CooldownFill.fillAmount = chip.Ability.CooldownProgress;
 
 					bool ready = chip.Ability.IsReady;
-					chip.CooldownFill.color = ready
-						? new Color(player.RoleColor.r, player.RoleColor.g, player.RoleColor.b, 0.55f)
-						: new Color(1f, 1f, 1f, 0.2f);
+					Color readyColor = new Color(player.RoleColor.r, player.RoleColor.g,
+						player.RoleColor.b, 0.55f);
+
+					// A chip that has just come back up flashes for half a second, so a player
+					// watching the arena rather than the HUD still notices the ability return.
+					if (ready && chip.Ability.ReadySince >= 0f)
+					{
+						float sinceReady = Time.time - chip.Ability.ReadySince;
+						if (sinceReady < 0.5f)
+						{
+							readyColor = Color.Lerp(Color.white, readyColor, sinceReady / 0.5f);
+						}
+					}
+
+					chip.CooldownFill.color = ready ? readyColor : new Color(1f, 1f, 1f, 0.2f);
+					UpdateChipPop(chip);
 
 					string charges = chip.Ability.ChargesRemaining >= 0
 						? " x" + chip.Ability.ChargesRemaining
@@ -343,6 +483,113 @@ namespace Slickline
 					chip.Label.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.5f);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Health bar, trailing "chip" bar and the panel's own hit reaction, all driven off one
+		/// health reading so they can never disagree with each other.
+		/// </summary>
+		private void UpdateHealthBar(PlayerPanel panel, SlicklinePlayer player)
+		{
+			float maximum = Mathf.Max(1f, player.Health.MaximumHealth);
+			float current = Mathf.Max(0f, player.Health.CurrentHealth);
+			float health01 = current / maximum;
+
+			if (panel.LastHealth < 0f)
+			{
+				panel.LastHealth = current;
+				panel.Trail01 = health01;
+			}
+
+			if (current < panel.LastHealth - 0.01f)
+			{
+				panel.HitAt = Time.unscaledTime;
+			}
+			panel.LastHealth = current;
+
+			panel.HealthFill.fillAmount = health01;
+
+			// The trail holds for a beat, then slides down to the bar. Healing (or a restart) snaps
+			// it up instantly - a trail that lagged upward would read as damage.
+			if (panel.Trail01 < health01)
+			{
+				panel.Trail01 = health01;
+			}
+			else if (Time.unscaledTime - panel.HitAt > HealthTrailDelay)
+			{
+				panel.Trail01 = Mathf.MoveTowards(panel.Trail01, health01,
+					HealthTrailSpeed * Time.unscaledDeltaTime);
+			}
+
+			panel.HealthTrail.fillAmount = panel.Trail01;
+
+			panel.HealthLabel.text = player.IsAlive
+				? Mathf.CeilToInt(current) + " HP"
+				: "ELIMINATED";
+
+			UpdatePanelHitFeedback(panel, player, health01);
+		}
+
+		/// <summary>
+		/// The panel jolts and its edge of the screen flashes when its player is hit, and keeps
+		/// glowing while that player is close to death. Two players share one screen, so every
+		/// warning has to say who it is about - here that is the side it appears on.
+		/// </summary>
+		private void UpdatePanelHitFeedback(PlayerPanel panel, SlicklinePlayer player, float health01)
+		{
+			float sinceHit = Time.unscaledTime - panel.HitAt;
+			float hit01 = Mathf.Clamp01(1f - sinceHit / Mathf.Max(0.01f, PanelHitDuration));
+
+			if (panel.Root != null)
+			{
+				// A decaying rattle, not a slide: the offset is random each frame and shrinks to
+				// nothing, so the panel settles exactly back where it started.
+				float amplitude = hit01 * hit01 * 14f;
+				panel.Root.anchoredPosition = panel.RestPosition + (amplitude > 0.01f
+					? new Vector2(Random.Range(-amplitude, amplitude), Random.Range(-amplitude, amplitude))
+					: Vector2.zero);
+			}
+
+			if (panel.Background != null)
+			{
+				panel.Background.color = Color.Lerp(new Color(0f, 0f, 0f, 0.45f),
+					new Color(0.5f, 0.05f, 0.08f, 0.65f), hit01);
+			}
+
+			if (panel.EdgeGlow == null)
+			{
+				return;
+			}
+
+			float alpha = hit01 * 0.35f;
+			Color color = player.RoleColor;
+
+			bool critical = player.IsAlive && health01 <= CriticalHealth01;
+			if (critical)
+			{
+				float pulse = 0.5f + Mathf.Sin(Time.unscaledTime * 6f) * 0.5f;
+				alpha = Mathf.Max(alpha, 0.12f + pulse * 0.16f);
+				color = new Color(1f, 0.25f, 0.25f);
+			}
+			else if (!player.IsAlive)
+			{
+				alpha = 0f;
+			}
+
+			panel.EdgeGlow.color = new Color(color.r, color.g, color.b, alpha);
+		}
+
+		/// <summary>Scales a chip up on activation and lets it settle back over a quarter second.</summary>
+		private void UpdateChipPop(AbilityChip chip)
+		{
+			if (chip.Root == null || chip.Ability.LastUsedTime < 0f)
+			{
+				return;
+			}
+
+			float sinceUse = Time.time - chip.Ability.LastUsedTime;
+			float pop = sinceUse < 0.25f ? 1f - sinceUse / 0.25f : 0f;
+			chip.Root.localScale = Vector3.one * (1f + pop * 0.12f);
 		}
 
 		/// <summary>
@@ -401,6 +648,65 @@ namespace Slickline
 			int done = round.ActivatedBeaconCount;
 			_beaconLabel.text = "BEACONS  " + done + " / " + total;
 			_beaconLabel.color = done >= total && total > 0 ? new Color(0.4f, 1f, 0.7f) : Color.white;
+
+			// Belt and braces: the pop is normally triggered by the round manager's event, but the
+			// counter is polled anyway, so a missed event still animates rather than silently
+			// ticking over.
+			if (_lastBeaconCount >= 0 && done != _lastBeaconCount)
+			{
+				_beaconPoppedAt = Time.unscaledTime;
+			}
+			_lastBeaconCount = done;
+
+			if (_beaconRect != null)
+			{
+				float sincePop = Time.unscaledTime - _beaconPoppedAt;
+				float pop = sincePop < 0.4f ? 1f - sincePop / 0.4f : 0f;
+				_beaconRect.localScale = Vector3.one * (1f + pop * pop * 0.35f);
+			}
+		}
+
+		/// <summary>
+		/// Banner life cycle: a fast pop in, a hold, and a fade out, all on unscaled time so the
+		/// round-end slow motion doesn't leave a callout hanging on screen at a third speed.
+		/// </summary>
+		private void UpdateBanner()
+		{
+			if (_bannerLabel == null)
+			{
+				return;
+			}
+
+			float elapsed = Time.unscaledTime - _bannerShownAt;
+			if (elapsed < 0f || elapsed > _bannerDuration)
+			{
+				Color hidden = _bannerLabel.color;
+				if (hidden.a != 0f)
+				{
+					hidden.a = 0f;
+					_bannerLabel.color = hidden;
+				}
+				return;
+			}
+
+			const float riseTime = 0.18f;
+			float fadeTime = Mathf.Min(0.5f, _bannerDuration * 0.4f);
+
+			float alpha = elapsed < riseTime
+				? elapsed / riseTime
+				: Mathf.Clamp01((_bannerDuration - elapsed) / fadeTime);
+
+			Color color = _bannerLabel.color;
+			color.a = alpha;
+			_bannerLabel.color = color;
+
+			if (_bannerRect != null)
+			{
+				float scale = elapsed < riseTime
+					? Mathf.Lerp(1.3f, 1f, elapsed / riseTime)
+					: 1f;
+				_bannerRect.localScale = Vector3.one * scale;
+			}
 		}
 
 		private void UpdatePerformance()

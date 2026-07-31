@@ -160,6 +160,31 @@ namespace Slickline
 		public int MaximumAmmo => CurrentMode.AmmoCapacity;
 		public Vector2 AimDirection { get; private set; } = Vector2.right;
 
+		/// <summary>
+		/// Where the player is pointing, on the ground plane: the cursor's own ground point under
+		/// mouse aim, a point one range out along the stick otherwise. The vision cone ends here, so
+		/// what the player sees drawn and what the weapon will hit are the same thing.
+		/// </summary>
+		public Vector2 AimPoint { get; private set; }
+
+		/// <summary>
+		/// How far off centre the player is pointing, per axis, in [-1, 1].
+		///
+		/// Deliberately a *screen*-space quantity and not a world one, because
+		/// <see cref="ArenaCamera"/> leads the view with it. A world-space lead feeds back on itself
+		/// under mouse aim: moving the camera toward the cursor moves the ground point under a
+		/// stationary cursor, which asks the camera to move again, and the lead runs away to its
+		/// clamp. The cursor's offset from the centre of the screen does not move when the camera
+		/// does, so the loop closes.
+		/// </summary>
+		public Vector2 AimLead01 { get; private set; }
+
+		/// <summary>Reach of the equipped weapon, in world units. What the vision cone draws to.</summary>
+		public float CurrentRange => CurrentMode.Range;
+
+		/// <summary>Half-angle of the equipped weapon's cone in degrees. 0 is the harpoon's single line.</summary>
+		public float CurrentHalfAngle => CurrentMode.HalfAngle;
+
 		/// <summary>How many weapons the Hunter is actually carrying. 1 means Tab does nothing.</summary>
 		public int EquippedCount => _equipped.Count;
 
@@ -417,7 +442,8 @@ namespace Slickline
 					// Where the cursor lands on the Z=0 gameplay plane. Not ScreenToWorldPoint: under
 					// a tilted perspective camera that returns a point at a depth we never asked for,
 					// which left the aim pinned regardless of where the mouse was.
-					if (ArenaTilt.TryGroundPoint(_camera, _inputManager.MousePosition, out Vector2 ground))
+					Vector2 mouse = _inputManager.MousePosition;
+					if (ArenaTilt.TryGroundPoint(_camera, mouse, out Vector2 ground))
 					{
 						Vector2 toMouse = ground - (Vector2)transform.position;
 						if (toMouse.sqrMagnitude > 0.01f)
@@ -425,6 +451,9 @@ namespace Slickline
 							AimDirection = toMouse.normalized;
 						}
 					}
+
+					AimLead01 = ScreenLead(mouse);
+					UpdateAimPoint();
 					return;
 				}
 			}
@@ -432,12 +461,41 @@ namespace Slickline
 			if (_inputManager.SecondaryMovement.sqrMagnitude > 0.05f)
 			{
 				AimDirection = _inputManager.SecondaryMovement.normalized;
+				AimLead01 = Vector2.ClampMagnitude(_inputManager.SecondaryMovement, 1f);
 			}
 			else if (_inputManager.LastNonNullPrimaryMovement.sqrMagnitude > 0.05f)
 			{
 				// No aim stick input: point where the player is walking.
 				AimDirection = _inputManager.LastNonNullPrimaryMovement.normalized;
+				// Half strength: walking is a weaker statement of intent than pointing, and a full
+				// lead on it makes the camera swing every time the player changes direction.
+				AimLead01 = Vector2.ClampMagnitude(_inputManager.LastNonNullPrimaryMovement, 1f) * 0.5f;
 			}
+			else
+			{
+				AimLead01 = Vector2.zero;
+			}
+
+			UpdateAimPoint();
+		}
+
+		/// <summary>
+		/// The cursor's offset from the centre of the screen, normalized so the screen edge is 1.
+		/// Clamped to the unit circle so a cursor parked in a corner does not lead further than one
+		/// parked against an edge.
+		/// </summary>
+		private static Vector2 ScreenLead(Vector2 screenPosition)
+		{
+			float halfWidth = Mathf.Max(1f, Screen.width * 0.5f);
+			float halfHeight = Mathf.Max(1f, Screen.height * 0.5f);
+			return Vector2.ClampMagnitude(new Vector2(
+				(screenPosition.x - halfWidth) / halfWidth,
+				(screenPosition.y - halfHeight) / halfHeight), 1f);
+		}
+
+		private void UpdateAimPoint()
+		{
+			AimPoint = (Vector2)transform.position + AimDirection * CurrentMode.Range;
 		}
 
 		/// <summary>

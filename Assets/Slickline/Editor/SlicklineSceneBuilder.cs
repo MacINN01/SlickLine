@@ -414,18 +414,35 @@ namespace Slickline.EditorTools
 			// showed the wide lens smearing the lamp pools across the floor, and the narrow lens
 			// keeps most of the ortho lighting while preserving the tilt and the wall faces.
 			arenaCamera.FieldOfView = 15f;
-			// Ground half-heights, tuned against the depot_big_gameplay reference framing rather than
-			// derived from MapScale. The pure scale (10 * MapScale) plus the tilt compensation came
-			// out at 26, a 52-unit-tall view, and the characters were specks in it.
-			arenaCamera.MinimumSize = 16f;
-			// At the old cap two players at opposite ends of the bigger depot would both leave the
-			// frame, and the camera's job is to always contain them.
-			arenaCamera.MaximumSize = 18f * MapScale;
+			// Ground half-heights. These came down by roughly a third from the numbers the depot
+			// shipped with (16 / 18 / 36), which were tuned against a reference *screenshot* - a
+			// still frame flatters a wide shot, and playing it did not: at a 32-unit-tall view a
+			// character is 5% of frame height and the flamethrower's whole 4.2 m reach is 13% of it,
+			// so the fight happened in a thumbnail in the middle of the screen.
+			//
+			// At 10.5 the view is 21 units tall and a character is 8% of it. The arena reads less
+			// like a map and more like a room, which is the trade being made deliberately: the depot
+			// is what you walk through, the fight is what you watch.
+			arenaCamera.MinimumSize = 10.5f;
+			// The cap is the one number that is a compromise rather than a preference. Two players
+			// on one screen means the frame has to stretch to hold both, and every unit it stretches
+			// undoes the zoom. 24 covers the depot's full height and about three quarters of its
+			// width; past that the HUD's edge markers take over and say which way the other player
+			// went. Uncapped (the old 36) the answer to "they ran apart" was "everything is small".
+			arenaCamera.MaximumSize = 24f;
 			// The depot is wider than it is tall, unlike the old square arena.
 			arenaCamera.ArenaSize = S(new Vector2(45f, 33f));
-			// Solo-vs-bot view. Set explicitly rather than left on the script default, which sits
-			// below this arena's MinimumSize and would silently clamp.
-			arenaCamera.FocusSize = 18f;
+			// Solo-vs-bot view - the tightest of the three, because the screen belongs to one player
+			// and nothing else has to fit in it. Set explicitly rather than left on the script
+			// default, which sits below this arena's MinimumSize and would silently clamp.
+			arenaCamera.FocusSize = 11.5f;
+			// Padding is a fraction of the view, so it has to come down with it: 4 units of a
+			// 21-unit view is a fifth of the screen kept empty at the edges.
+			arenaCamera.Padding = 3f;
+			// The aim lead is what pays for the tighter frame. The Harpoon reaches 13 m, longer than
+			// the 10.5 half-height above, so without a lead its target is off screen whenever the
+			// Hunter points up or down; leaning the view 4.5 units toward the cursor puts it back.
+			arenaCamera.AimLead = 4.5f;
 
 			// Route this camera through the 2D renderer so Light2D works. The default renderer
 			// stays the 3D one, so nothing else in the project changes behaviour.
@@ -1522,6 +1539,10 @@ namespace Slickline.EditorTools
 				HunterWeapon weapon = characterObject.AddComponent<HunterWeapon>();
 				weapon.UseMouseAim = true;
 				weapon.BlockingLayers = 1 << ObstaclesLayer;
+
+				// The torch. Added after the weapon because it reads its range, angle and aim every
+				// frame; it draws nothing without one.
+				characterObject.AddComponent<HunterVisionCone>();
 
 				HunterMotionSensor sensor = characterObject.AddComponent<HunterMotionSensor>();
 				sensor.Button = AbilityButton.SecondaryShoot;

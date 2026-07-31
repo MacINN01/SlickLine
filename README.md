@@ -14,6 +14,15 @@ pivot so they stand up facing the camera.
 `ArenaCamera.TiltDegrees` is the one dial - set it to 0 for a flat top-down view. Note the tradeoff
 recorded in `KNOWN-ISSUES.md`: the perspective camera flattens the URP 2D lighting.
 
+The camera sits **close**. It frames the fight rather than the map: a character is about 8% of frame
+height, the view leans toward wherever the Hunter is pointing, and it refuses to keep zooming out
+forever to hold two players who have run apart - the HUD puts an arrow at the screen edge instead.
+`ArenaCamera.MaximumSize` is the dial if you want the old wide framing back.
+
+The Hunter carries a **vision cone**: a torch on the ground showing exactly how far and how wide the
+equipped weapon reaches, cut off by walls. It is drawn from the weapon's own range and angle, so it
+cannot disagree with what the weapon does.
+
 
 ## Open it
 
@@ -88,6 +97,15 @@ the Hunter; Charge hits nearly three times harder if the Hunter is standing in o
 
 Round ends when one side is wiped out, when all three beacons are activated, or when the
 **3-minute round clock** runs out — surviving to the end of the clock is the Slick's win.
+
+## Reading the HUD
+
+Health floats **over each character** — name, bar, and one word of state (`IN OIL`, `HEALING`,
+`SLIPPING`, `ELIMINATED`) — and flashes when that player is hit. The bottom corners carry the kit:
+the equipped weapon and its ammo, or the Slick's oil tank, plus one cell per ability with its
+cooldown, charges and key. The clock and the beacon pips are top centre. Arrows at the screen edge
+point at anything off frame: the other player, a beacon still to be taken, and the ammo truck once
+the Hunter drops below a quarter tank. `F3` hides the FPS / oil-cell readout for clean captures.
 
 All sound is synthesised in code at runtime — the project ships no audio files.
 

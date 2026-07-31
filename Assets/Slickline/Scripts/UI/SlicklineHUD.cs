@@ -5,30 +5,40 @@ using UnityEngine.UI;
 namespace Slickline
 {
 	/// <summary>
-	/// The whole in-game HUD, built in code on Awake: one floating cluster per player (name,
-	/// framed health bar, framed ammo/oil bar, ability cells), beacon pips and the round clock
-	/// top-centre, and a dim performance readout top-right.
+	/// The whole in-game HUD, built in code on Awake.
+	///
+	/// **The layout follows the camera.** The camera now frames the fight far tighter than it used
+	/// to and refuses to keep zooming out to hold everyone, so the HUD is organised around where the
+	/// player is actually looking - the middle of the screen - rather than around the corners:
+	///
+	/// - **Over each character**: a floating name, health bar and one-word state. Health is the
+	///   number you check mid-fight, so it sits on the thing it belongs to instead of in a corner
+	///   your eyes leave the fight to read. It flashes on damage, which is also the hit feedback.
+	/// - **Bottom corners**: the things you *press keys for* - the equipped weapon and its ammo (or
+	///   the Slick's oil tank), and one cell per ability. These are consulted between fights, so the
+	///   periphery is the right place for them.
+	/// - **Top centre**: the round clock and beacon pips, the shared score.
+	/// - **Screen edges**: markers for anything off frame. This is the other half of capping the
+	///   zoom: the camera is allowed to lose a player or an objective now, so the HUD has to say
+	///   which way they went.
+	/// - **Top right**: the dim FPS / oil-cell readout, F3 to hide.
 	///
 	/// Built in code rather than authored as a prefab so the layout lives in version control as
 	/// something a reviewer can read and diff. It uses uGUI Text with Unity's built-in font instead
 	/// of TextMeshPro: TMP needs its Essential Resources imported into the project before any text
-	/// renders, which is a silent failure waiting to happen on a fresh clone. Every label carries
-	/// an Outline so it stays readable over the arena's lit floors.
+	/// renders, which is a silent failure waiting to happen on a fresh clone. Every label carries an
+	/// Outline so it stays readable over the arena's lit floors.
 	///
-	/// The bars use the PostApocalypse pack's HP and Hunger frames, which are drawn with a
+	/// The corner bars use the PostApocalypse pack's HP and Hunger frames, which are drawn with a
 	/// transparent track window: the fill is a plain quad placed *behind* the frame, sized to the
-	/// window, so the frame's own pixels mask its edges. The frames are drawn at an integer
-	/// multiple of their native size because they are not 9-sliced and any other scale smears the
-	/// pixel art. All sprites are optional - a missing one falls back to SlicklineShapes so a fresh
-	/// clone without the art pack still gets a working HUD.
+	/// window, so the frame's own pixels mask its edges. The frames are drawn at an integer multiple
+	/// of their native size because they are not 9-sliced and any other scale smears the pixel art.
+	/// All sprites are optional - a missing one falls back to SlicklineShapes so a fresh clone
+	/// without the art pack still gets a working HUD.
 	///
-	/// Everything sits under a safe-area rect so the layout survives a phone notch untouched: the
-	/// contract wants this demo portable to mobile, and retrofitting safe-area handling later means
-	/// re-anchoring every element.
-	///
-	/// The performance readout (FPS + live oil cell count) stays because the brief's oil acceptance
-	/// criterion is a performance claim; it is small and dim because the player is not its
-	/// audience, and F3 hides it for clean captures.
+	/// Everything screen-anchored sits under a safe-area rect so the layout survives a phone notch
+	/// untouched. The floating tags and edge markers deliberately do *not*: they are positioned from
+	/// projected world points, and clamped against the safe area by hand.
 	/// </summary>
 	public class SlicklineHUD : MonoBehaviour
 	{
@@ -38,6 +48,26 @@ namespace Slickline
 		[Header("Warnings")]
 		[Tooltip("Tank level below which the Slick's bar turns red and the status pulses.")]
 		[Range(0f, 1f)] public float LowTankWarning01 = 0.2f;
+
+		[Tooltip("Health fraction below which a floating tag turns red and pulses.")]
+		[Range(0f, 1f)] public float LowHealthWarning01 = 0.3f;
+
+		[Header("Floating tags")]
+		[Tooltip("Height above the character the tag floats at, in world units along the arena's -Z 'up'. Roughly a head above the billboard.")]
+		public float TagHeight = 2.6f;
+
+		[Tooltip("Seconds a tag stays flashed after its owner takes damage.")]
+		public float TagFlashDuration = 0.3f;
+
+		[Header("Edge markers")]
+		[Tooltip("Draw arrows at the screen edge for players and objectives that are off frame.")]
+		public bool ShowEdgeMarkers = true;
+
+		[Tooltip("Distance from the safe-area edge the markers sit at, in canvas units.")]
+		public float EdgeMargin = 64f;
+
+		[Tooltip("Extra clearance along the top edge only. The clock and the beacon pips own that strip, and a marker parked on top of them is unreadable in both directions.")]
+		public float TopEdgeMargin = 150f;
 
 		[Header("Art")]
 		[Tooltip("PostApocalypse HP bar frame (55x12, transparent track window). Null falls back to a plain quad.")]
@@ -58,8 +88,7 @@ namespace Slickline
 		// Inset half to one source pixel from the measured window so the fill never kisses the
 		// frame's bevel: the canvas scaler lands on non-integer pixel scales, and a fill flush
 		// with the window edge bleeds onto the border at most view sizes.
-		private const float HealthFrameScale = 6f;
-		private static readonly Vector2 HealthFrameSize = new Vector2(55f, 12f) * HealthFrameScale;
+		private static readonly Vector2 HealthFrameNative = new Vector2(55f, 12f);
 		private static readonly Vector2 HealthWindowMin = new Vector2(14f / 55f, 4.5f / 12f);
 		private static readonly Vector2 HealthWindowMax = new Vector2(52.7f / 55f, 7.5f / 12f);
 
@@ -72,14 +101,32 @@ namespace Slickline
 		private const float CellSize = 96f;
 		private const float CellGap = 12f;
 
+		// The floating tag wears the same HP frame as the old corner bar, at half its scale - still
+		// an integer multiple, so the pixel art stays crisp. 165 canvas units wide is about a
+		// character and a half at the reference resolution: readable, and narrow enough that two of
+		// them in the middle of the playfield do not hide the fight they are reporting on.
+		private const float TagFrameScale = 3f;
+		private static readonly Vector2 TagBarSize = HealthFrameNative * TagFrameScale;
+		private static readonly float TagWidth = HealthFrameNative.x * TagFrameScale;
+
+		// Name row + bar + state row, plus a little air. What one tag has to be lifted by to clear
+		// another completely.
+		private const float TagStackHeight = 96f;
+
+		// The footprint of a bottom-corner cluster, as a tag has to see it: the panel's own 560x260
+		// plus the margin it sits at. A tag inside this column and below this line is drawn through
+		// the ammo bar and the ability cells, so it gets lifted above them.
+		private const float ClusterClearWidth = 588f;
+		private const float ClusterClearHeight = 292f;
+
+		// Same idea for the clock and the beacon pips at the top of the screen.
+		private const float TopCenterClearWidth = 700f;
+		private const float TopCenterClearHeight = 160f;
+
 		private class PlayerPanel
 		{
 			public SlicklinePlayer Player;
-			public bool LeftSide;
 			public RectTransform Root;
-			public Text NameLabel;
-			public Image HealthFill;
-			public Text HealthLabel;
 			public Text ResourceCaption;  // "FLAMETHROWER  [TAB]" or "OIL TANK"
 			public Image ResourceFill;
 			public Text ResourceLabel;    // "90 / 90" or "85%"
@@ -89,6 +136,23 @@ namespace Slickline
 			public SlickOil Oil;
 			public OilTraction Traction;
 			public SlickRegen Regen;
+
+			public FloatingTag Tag;
+			public float LastHealth = -1f;
+			public float FlashRemaining;
+		}
+
+		/// <summary>
+		/// The name / health / state cluster that follows a character around the screen. Its own
+		/// class because it is positioned from a projected world point every frame and shares
+		/// nothing with the corner layout but the helpers that build it.
+		/// </summary>
+		private class FloatingTag
+		{
+			public RectTransform Root;
+			public Text NameLabel;
+			public Image BarFill;
+			public Text StateLabel;
 		}
 
 		private class AbilityCell
@@ -102,14 +166,30 @@ namespace Slickline
 			public Text HintLabel;     // input hint, bottom of the cell
 		}
 
+		/// <summary>An arrow pinned to the screen edge, pointing at something off frame.</summary>
+		private class EdgeMarker
+		{
+			public RectTransform Root;
+			public Image Arrow;
+			public Text Label;
+		}
+
 		private readonly List<PlayerPanel> _panels = new List<PlayerPanel>();
+		private readonly List<EdgeMarker> _markers = new List<EdgeMarker>();
+		private readonly List<Vector2> _placedTags = new List<Vector2>();
+		private int _markersUsed;
+
 		private RectTransform _safeArea;
+		private RectTransform _worldLayer;
 		private Text _timerLabel;
 		private Text _beaconCaption;
 		private readonly List<Image> _beaconPips = new List<Image>();
 		private Text _performanceLabel;
 		private Font _font;
 		private Canvas _canvas;
+		private Camera _camera;
+		private AmmoTruck _truck;
+		private bool _truckSearched;
 		private Rect _appliedSafeArea = Rect.zero;
 
 		private float _fpsAccumulator;
@@ -147,6 +227,8 @@ namespace Slickline
 			}
 
 			UpdatePanels();
+			UpdateFloatingTags();
+			UpdateEdgeMarkers();
 			UpdateBeacons();
 			UpdatePerformance();
 		}
@@ -187,7 +269,13 @@ namespace Slickline
 				gameObject.AddComponent<GraphicRaycaster>();
 			}
 
-			// Everything the HUD draws hangs off this rect, whose anchors track Screen.safeArea.
+			// Anything projected from the world lives here, anchored to the canvas' bottom-left
+			// corner so a screen position converts to an anchored position by one divide. It is the
+			// first child, so tags and markers draw *under* the screen-anchored furniture rather
+			// than sliding over the clock.
+			_worldLayer = CreateRect("WorldLayer", transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+
+			// Everything screen-anchored hangs off this rect, whose anchors track Screen.safeArea.
 			// On desktop it spans the whole canvas and changes nothing.
 			_safeArea = CreateRect("SafeArea", transform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
 			_safeArea.anchorMin = Vector2.zero;
@@ -230,6 +318,10 @@ namespace Slickline
 				{
 					Destroy(_panels[i].Root.gameObject);
 				}
+				if (_panels[i].Tag != null && _panels[i].Tag.Root != null)
+				{
+					Destroy(_panels[i].Tag.Root.gameObject);
+				}
 			}
 			_panels.Clear();
 
@@ -247,16 +339,16 @@ namespace Slickline
 		}
 
 		/// <summary>
-		/// One player's cluster: transparent (no backing panel - the arena stays visible), pinned
-		/// to a bottom corner, all rows laid out bottom-up from the ability cells. The right-hand
-		/// cluster is a proper mirror: bars and text grow leftward from the screen edge.
+		/// One player's corner cluster: transparent (no backing panel - the arena stays visible),
+		/// pinned to a bottom corner, laid out bottom-up from the ability cells. Health is not here
+		/// any more; it floats over the character. What is left is the kit - what is equipped, how
+		/// much of it is left, and what is off cooldown.
 		/// </summary>
 		private PlayerPanel BuildPanel(SlicklinePlayer player, bool leftSide)
 		{
 			PlayerPanel panel = new PlayerPanel
 			{
 				Player = player,
-				LeftSide = leftSide,
 				Weapon = player.GetComponent<HunterWeapon>(),
 				Oil = player.GetComponent<SlickOil>(),
 				Traction = player.GetComponent<OilTraction>(),
@@ -268,33 +360,18 @@ namespace Slickline
 			TextAnchor edgeAligned = leftSide ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
 
 			panel.Root = CreateRect("Panel_" + player.DisplayName, _safeArea, corner, corner,
-				new Vector2(direction * 28f, 24f), new Vector2(560f, 360f));
+				new Vector2(direction * 28f, 24f), new Vector2(560f, 260f));
 
 			// Rows, bottom-up. x is measured from the screen-edge side of the cluster.
 			const float cellsY = 0f;
 			const float statusY = CellSize + 10f;
-			const float tankY = statusY + 36f;
+			const float tankY = statusY + 34f;
 			float captionY = tankY + TankFrameSize.y - 4f;
-			float healthY = captionY + 26f;
-			float nameY = healthY + HealthFrameSize.y + 2f;
-
-			// Role name.
-			panel.NameLabel = CreateText(panel.Root, player.DisplayName.ToUpperInvariant(), corner, corner,
-				new Vector2(direction * 4f, nameY), new Vector2(320f, 36f), 30, edgeAligned, player.RoleColor);
-
-			// Health bar: fill quad first (behind), frame on top, number beside.
-			panel.HealthFill = BuildFramedBar(panel.Root, "Health", corner, direction,
-				new Vector2(direction * 0f, healthY), HealthFrameSize, HealthFrameSprite,
-				HealthWindowMin, HealthWindowMax, leftSide, player.RoleColor);
-
-			panel.HealthLabel = CreateText(panel.Root, "100", corner, corner,
-				new Vector2(direction * (HealthFrameSize.x + 14f), healthY + 14f),
-				new Vector2(150f, 40f), 30, edgeAligned, Color.white);
 
 			// Resource caption + bar. Ammo for the Hunter, oil tank for the Slick.
 			panel.ResourceCaption = CreateText(panel.Root, "", corner, corner,
-				new Vector2(direction * 4f, captionY), new Vector2(360f, 24f), 20, edgeAligned,
-				new Color(1f, 1f, 1f, 0.75f));
+				new Vector2(direction * 4f, captionY), new Vector2(360f, 26f), 22, edgeAligned,
+				player.RoleColor);
 
 			panel.ResourceFill = BuildFramedBar(panel.Root, "Resource", corner, direction,
 				new Vector2(direction * 0f, tankY), TankFrameSize, TankFrameSprite,
@@ -325,7 +402,39 @@ namespace Slickline
 				panel.Cells.Add(BuildCell(panel.Root, abilities[i], corner, direction, slot++, cellsY));
 			}
 
+			panel.Tag = BuildFloatingTag(player);
 			return panel;
+		}
+
+		/// <summary>
+		/// The cluster that follows a character: role name, a thin health bar, and one word of state
+		/// under it. Kept narrow and short on purpose - two of these are on screen at once and they
+		/// sit in the middle of the playfield, so anything wider starts hiding the fight it is
+		/// reporting on.
+		/// </summary>
+		private FloatingTag BuildFloatingTag(SlicklinePlayer player)
+		{
+			FloatingTag tag = new FloatingTag
+			{
+				Root = CreateRect("Tag_" + player.DisplayName, _worldLayer, Vector2.zero,
+					new Vector2(0.5f, 0f), Vector2.zero, new Vector2(TagWidth, 90f))
+			};
+
+			tag.NameLabel = CreateText(tag.Root, player.DisplayName.ToUpperInvariant(),
+				new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero,
+				new Vector2(TagWidth, 26f), 20, TextAnchor.UpperCenter, player.RoleColor);
+
+			// Same HP frame the corner bar used to wear, at half the scale. Centred rather than
+			// mirrored, so it is built with the unflipped side of the shared helper.
+			tag.BarFill = BuildFramedBar(tag.Root, "Health", new Vector2(0.5f, 1f), 1f,
+				new Vector2(0f, -26f), TagBarSize, HealthFrameSprite, HealthWindowMin, HealthWindowMax,
+				true, player.RoleColor);
+
+			tag.StateLabel = CreateText(tag.Root, "", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+				new Vector2(0f, -26f - TagBarSize.y - 2f), new Vector2(TagWidth + 120f, 24f), 18,
+				TextAnchor.UpperCenter, Color.white);
+
+			return tag;
 		}
 
 		/// <summary>
@@ -510,28 +619,10 @@ namespace Slickline
 				string status = "";
 				Color statusColor = Color.white;
 
-				// Health
-				if (player.Health != null)
+				if (!player.IsAlive)
 				{
-					float maximum = Mathf.Max(1f, player.Health.MaximumHealth);
-					float current = Mathf.Max(0f, player.Health.CurrentHealth);
-					panel.HealthFill.fillAmount = current / maximum;
-					panel.HealthLabel.text = player.IsAlive ? Mathf.CeilToInt(current).ToString() : "";
-
-					// The bar breathes green while regen is running, so a Hunter watching the
-					// Slick's panel can see the oil doing its work.
-					bool healing = panel.Regen != null && panel.Regen.IsHealing && player.IsAlive;
-					panel.HealthFill.color = healing
-						? Color.Lerp(player.RoleColor, new Color(0.45f, 1f, 0.6f),
-							0.4f + 0.25f * Mathf.Sin(Time.time * 6f))
-						: player.RoleColor;
-
-					if (!player.IsAlive)
-					{
-						status = "ELIMINATED";
-						statusColor = new Color(1f, 0.35f, 0.35f);
-						panel.HealthFill.fillAmount = 0f;
-					}
+					status = "ELIMINATED";
+					statusColor = new Color(1f, 0.35f, 0.35f);
 				}
 
 				// Ammo or oil tank
@@ -628,9 +719,417 @@ namespace Slickline
 					cell.HintLabel.color = ready
 						? new Color(1f, 1f, 1f, 0.85f)
 						: new Color(1f, 1f, 1f, 0.4f);
-
 				}
 			}
+		}
+
+		/// <summary>
+		/// Projects each tag onto its character, then pushes apart any that would overlap.
+		///
+		/// The separation pass is not cosmetic. Two players standing next to each other is the most
+		/// common thing that happens in this game, and it is exactly when both tags land on the same
+		/// few pixels - so without this the HUD is least readable precisely when there is most to
+		/// read. Tags are lifted rather than shifted sideways, because a tag has to stay over the
+		/// character it belongs to for the colour coding to mean anything.
+		/// </summary>
+		private void PlaceTags(Camera camera)
+		{
+			// Bottom-up, so a tag is only ever lifted over one that has already been settled.
+			_placedTags.Clear();
+
+			for (int i = 0; i < _panels.Count; i++)
+			{
+				FloatingTag tag = _panels[i].Tag;
+				SlicklinePlayer player = _panels[i].Player;
+				if (tag == null || player == null)
+				{
+					continue;
+				}
+
+				// -Z is up out of the ground, so the tag floats above the billboard, not behind it.
+				Vector3 head = new Vector3(player.Position.x, player.Position.y, -TagHeight);
+				Vector2 point = Vector2.zero;
+				bool onScreen = camera != null && TryCanvasPoint(camera, head, out point);
+
+				if (tag.Root.gameObject.activeSelf != onScreen)
+				{
+					tag.Root.gameObject.SetActive(onScreen);
+				}
+				if (!onScreen)
+				{
+					continue;
+				}
+
+				float scale = Mathf.Max(0.0001f, _canvas.scaleFactor);
+				float canvasWidth = Screen.width / scale;
+				float canvasHeight = Screen.height / scale;
+				point = KeepTagClear(point, canvasWidth, canvasHeight);
+
+				for (int placed = 0; placed < _placedTags.Count; placed++)
+				{
+					Vector2 other = _placedTags[placed];
+					if (Mathf.Abs(point.x - other.x) < TagWidth
+					    && Mathf.Abs(point.y - other.y) < TagStackHeight)
+					{
+						point.y = other.y + TagStackHeight;
+					}
+				}
+
+				// Stacking only ever lifts, so the top limit is re-applied after it.
+				point.y = Mathf.Min(point.y, TagTopLimit(point.x, canvasWidth, canvasHeight));
+
+				_placedTags.Add(point);
+				tag.Root.anchoredPosition = point;
+			}
+		}
+
+		/// <summary>
+		/// Keeps a tag on screen and out of the corner clusters.
+		///
+		/// The lift is conditional on the tag being horizontally inside a cluster's column, so a
+		/// player at the bottom of the frame in the *middle* of the screen keeps their tag exactly
+		/// over their head - which is the common case, and the one worth protecting. Only a player
+		/// pushed into a bottom corner gets a tag that has visibly detached, and a detached tag
+		/// directly above the right character still reads correctly; a tag drawn through the ammo
+		/// bar does not.
+		/// </summary>
+		private Vector2 KeepTagClear(Vector2 point, float canvasWidth, float canvasHeight)
+		{
+			float halfWidth = TagWidth * 0.5f + 8f;
+			point.x = Mathf.Clamp(point.x, halfWidth, Mathf.Max(halfWidth, canvasWidth - halfWidth));
+			point.y = Mathf.Clamp(point.y, 8f, TagTopLimit(point.x, canvasWidth, canvasHeight));
+
+			bool overCluster = point.x < ClusterClearWidth || point.x > canvasWidth - ClusterClearWidth;
+			if (overCluster && point.y < ClusterClearHeight)
+			{
+				point.y = ClusterClearHeight;
+			}
+
+			return point;
+		}
+
+		/// <summary>
+		/// How high a tag may go. Lower in the middle of the screen than at the sides, because the
+		/// clock and the beacon pips own that strip - the same rule as the bottom corners, applied
+		/// to the one other place the HUD has furniture.
+		/// </summary>
+		private float TagTopLimit(float x, float canvasWidth, float canvasHeight)
+		{
+			float limit = canvasHeight - TagStackHeight - 8f;
+			if (Mathf.Abs(x - canvasWidth * 0.5f) < TopCenterClearWidth * 0.5f)
+			{
+				limit = Mathf.Min(limit, canvasHeight - TopCenterClearHeight - TagStackHeight);
+			}
+			return Mathf.Max(8f, limit);
+		}
+
+		/// <summary>
+		/// Refreshes what each tag says. Health lives here, so this is also where a hit is noticed:
+		/// the tag flashes white and the bar goes red under <see cref="LowHealthWarning01"/>, which
+		/// puts both pieces of damage feedback in the same place as the character taking it.
+		/// </summary>
+		private void UpdateFloatingTags()
+		{
+			Camera camera = ResolveCamera();
+			PlaceTags(camera);
+
+			for (int i = 0; i < _panels.Count; i++)
+			{
+				PlayerPanel panel = _panels[i];
+				FloatingTag tag = panel.Tag;
+				if (tag == null || panel.Player == null || !tag.Root.gameObject.activeSelf)
+				{
+					continue;
+				}
+
+				SlicklinePlayer player = panel.Player;
+
+				float fraction = 0f;
+				if (player.Health != null)
+				{
+					float maximum = Mathf.Max(1f, player.Health.MaximumHealth);
+					float current = Mathf.Max(0f, player.Health.CurrentHealth);
+					fraction = player.IsAlive ? current / maximum : 0f;
+
+					// Polled rather than event-driven for the same reason SlicklinePlayer polls it:
+					// the engine's Health raises OnHit for some damage paths only.
+					if (panel.LastHealth >= 0f && current < panel.LastHealth - 0.01f)
+					{
+						panel.FlashRemaining = TagFlashDuration;
+					}
+					panel.LastHealth = current;
+				}
+
+				panel.FlashRemaining = Mathf.Max(0f, panel.FlashRemaining - Time.deltaTime);
+				float flash = TagFlashDuration <= 0f ? 0f : panel.FlashRemaining / TagFlashDuration;
+
+				tag.BarFill.fillAmount = fraction;
+
+				Color barColor = player.RoleColor;
+				bool healing = panel.Regen != null && panel.Regen.IsHealing && player.IsAlive;
+				if (healing)
+				{
+					// The bar breathes green while regen is running, so a Hunter watching the
+					// Slick's tag can see the oil doing its work.
+					barColor = Color.Lerp(player.RoleColor, new Color(0.45f, 1f, 0.6f),
+						0.4f + 0.25f * Mathf.Sin(Time.time * 6f));
+				}
+				else if (fraction <= LowHealthWarning01 && player.IsAlive)
+				{
+					barColor = Color.Lerp(new Color(1f, 0.28f, 0.3f), player.RoleColor,
+						0.25f + 0.25f * Mathf.Sin(Time.time * 7f));
+				}
+				tag.BarFill.color = Color.Lerp(barColor, Color.white, flash);
+
+				string state = "";
+				Color stateColor = Color.white;
+				if (!player.IsAlive)
+				{
+					state = "ELIMINATED";
+					stateColor = new Color(1f, 0.35f, 0.35f);
+				}
+				else if (panel.Oil != null && panel.Oil.IsOnOil)
+				{
+					state = healing ? "HEALING" : "IN OIL";
+					stateColor = new Color(0.55f, 1f, 0.75f, 0.9f);
+				}
+				else if (panel.Traction != null && panel.Traction.IsOnOil)
+				{
+					state = "SLIPPING";
+					stateColor = new Color(1f, 0.85f, 0.4f, 0.9f);
+				}
+
+				if (tag.StateLabel.text != state)
+				{
+					tag.StateLabel.text = state;
+				}
+				tag.StateLabel.color = stateColor;
+				tag.NameLabel.color = Color.Lerp(player.RoleColor, Color.white, flash);
+			}
+		}
+
+		/// <summary>
+		/// Arrows at the screen edge for everything worth chasing that is currently off frame: the
+		/// two players, every beacon still to be taken, and the ammo truck once the Hunter is
+		/// running dry. Markers are pooled and re-tinted rather than rebuilt, because what is off
+		/// screen changes several times a second.
+		/// </summary>
+		private void UpdateEdgeMarkers()
+		{
+			_markersUsed = 0;
+
+			if (ShowEdgeMarkers)
+			{
+				Camera camera = ResolveCamera();
+				RoundManager round = RoundManager.Instance;
+				if (camera != null && round != null)
+				{
+					// Players hand off between the two systems rather than being drawn by both: a
+					// player whose floating tag is on screen is one you can see, and an arrow
+					// pointing at someone you can see is noise. The tag going away is exactly the
+					// moment the arrow is needed, so the tag's own visibility is the switch.
+					for (int i = 0; i < _panels.Count; i++)
+					{
+						SlicklinePlayer player = _panels[i].Player;
+						FloatingTag tag = _panels[i].Tag;
+						if (player == null || !player.IsAlive
+						    || (tag != null && tag.Root.gameObject.activeSelf))
+						{
+							continue;
+						}
+
+						PlaceMarker(camera, player.Position, TagHeight * 0.5f, player.RoleColor,
+							player.DisplayName.ToUpperInvariant());
+					}
+
+					for (int i = 0; i < round.Beacons.Count; i++)
+					{
+						Beacon beacon = round.Beacons[i];
+						if (beacon == null || beacon.IsActivated)
+						{
+							continue;
+						}
+						// Beacons and the truck are flat on the floor, so their own ground point is
+						// exactly what should be pointed at.
+						PlaceMarker(camera, beacon.transform.position, 0f,
+							new Color(0.55f, 0.78f, 0.95f, 0.9f), "BEACON");
+					}
+
+					PlaceTruckMarker(camera, round);
+				}
+			}
+
+			// Anything the frame did not need this time is parked rather than destroyed.
+			for (int i = _markersUsed; i < _markers.Count; i++)
+			{
+				if (_markers[i].Root.gameObject.activeSelf)
+				{
+					_markers[i].Root.gameObject.SetActive(false);
+				}
+			}
+		}
+
+		/// <summary>
+		/// The truck only earns a marker once the Hunter needs it - a permanent arrow to a resupply
+		/// point is furniture, and the player stops seeing furniture.
+		/// </summary>
+		private void PlaceTruckMarker(Camera camera, RoundManager round)
+		{
+			HunterWeapon weapon = null;
+			for (int i = 0; i < _panels.Count && weapon == null; i++)
+			{
+				if (_panels[i].Weapon != null && _panels[i].Player != null && _panels[i].Player.IsAlive)
+				{
+					weapon = _panels[i].Weapon;
+				}
+			}
+
+			if (weapon == null)
+			{
+				return;
+			}
+
+			float fraction = weapon.CurrentAmmo / Mathf.Max(1f, weapon.MaximumAmmo);
+			if (fraction > 0.25f)
+			{
+				return;
+			}
+
+			AmmoTruck truck = FindTruck();
+			if (truck != null)
+			{
+				PlaceMarker(camera, truck.transform.position, 0f,
+					new Color(0.6f, 0.9f, 0.5f, 0.95f), "AMMO");
+			}
+		}
+
+		/// <summary>
+		/// The truck never moves and there is exactly one, so it is found once. The searched flag is
+		/// the point: without it a scene with no truck runs a FindObjectOfType every frame the
+		/// Hunter is low on ammo.
+		/// </summary>
+		private AmmoTruck FindTruck()
+		{
+			if (!_truckSearched)
+			{
+				_truck = FindObjectOfType<AmmoTruck>();
+				_truckSearched = true;
+			}
+			return _truck;
+		}
+
+		/// <summary>
+		/// Projects a world point and, if it lands outside the safe area, pins an arrow to the edge
+		/// pointing at it. On-screen targets take no marker at all - the arena already shows them.
+		/// </summary>
+		private void PlaceMarker(Camera camera, Vector2 worldPosition, float height, Color color,
+			string label)
+		{
+			// -Z is up out of the ground, so a positive height lifts the tested point off the floor.
+			Vector3 point = new Vector3(worldPosition.x, worldPosition.y, -height);
+			Vector3 screen = camera.WorldToScreenPoint(point);
+
+			// Behind the camera the projection mirrors through the origin, so a target behind you
+			// would otherwise be marked on exactly the wrong side.
+			if (screen.z < 0f)
+			{
+				screen.x = Screen.width - screen.x;
+				screen.y = Screen.height - screen.y;
+			}
+
+			Rect safe = Screen.safeArea;
+			bool inside = screen.z > 0f
+			              && screen.x >= safe.xMin && screen.x <= safe.xMax
+			              && screen.y >= safe.yMin && screen.y <= safe.yMax;
+			if (inside)
+			{
+				return;
+			}
+
+			float scale = Mathf.Max(0.0001f, _canvas.scaleFactor);
+			Vector2 center = new Vector2(safe.center.x, safe.center.y) / scale;
+			Vector2 target = new Vector2(screen.x, screen.y) / scale;
+
+			float minX = safe.xMin / scale + EdgeMargin;
+			float maxX = safe.xMax / scale - EdgeMargin;
+			float minY = safe.yMin / scale + EdgeMargin;
+			float maxY = safe.yMax / scale - Mathf.Max(EdgeMargin, TopEdgeMargin);
+			if (minX > maxX || minY > maxY)
+			{
+				return;
+			}
+
+			// Walk from the centre toward the target and stop at the first edge crossed. Clamping
+			// each axis on its own would slide a marker along the wrong wall for shallow angles.
+			Vector2 direction = target - center;
+			if (direction.sqrMagnitude < 0.0001f)
+			{
+				return;
+			}
+
+			float travel = float.MaxValue;
+			if (Mathf.Abs(direction.x) > 0.0001f)
+			{
+				float bound = direction.x > 0f ? maxX : minX;
+				travel = Mathf.Min(travel, (bound - center.x) / direction.x);
+			}
+			if (Mathf.Abs(direction.y) > 0.0001f)
+			{
+				float bound = direction.y > 0f ? maxY : minY;
+				travel = Mathf.Min(travel, (bound - center.y) / direction.y);
+			}
+			if (travel <= 0f || travel == float.MaxValue)
+			{
+				return;
+			}
+
+			EdgeMarker marker = TakeMarker();
+			marker.Root.anchoredPosition = center + direction * travel;
+			marker.Arrow.color = color;
+			marker.Arrow.rectTransform.localRotation =
+				Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+			marker.Label.color = new Color(color.r, color.g, color.b, 0.9f);
+			if (marker.Label.text != label)
+			{
+				marker.Label.text = label;
+			}
+		}
+
+		private EdgeMarker TakeMarker()
+		{
+			while (_markers.Count <= _markersUsed)
+			{
+				_markers.Add(BuildMarker(_markers.Count));
+			}
+
+			EdgeMarker marker = _markers[_markersUsed++];
+			if (!marker.Root.gameObject.activeSelf)
+			{
+				marker.Root.gameObject.SetActive(true);
+			}
+			return marker;
+		}
+
+		private EdgeMarker BuildMarker(int index)
+		{
+			EdgeMarker marker = new EdgeMarker
+			{
+				Root = CreateRect("EdgeMarker" + index, _worldLayer, Vector2.zero,
+					new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f))
+			};
+
+			RectTransform arrow = CreateRect("Arrow", marker.Root, new Vector2(0.5f, 0.5f),
+				new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46f, 34f));
+			marker.Arrow = arrow.gameObject.AddComponent<Image>();
+			marker.Arrow.sprite = SlicklineShapes.Arrow();
+			marker.Arrow.raycastTarget = false;
+
+			// Under the arrow and never rotated, so the word stays upright whichever edge the
+			// marker is pinned to.
+			marker.Label = CreateText(marker.Root, "", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f),
+				new Vector2(0f, -6f), new Vector2(220f, 22f), 16, TextAnchor.UpperCenter, Color.white);
+
+			return marker;
 		}
 
 		/// <summary>
@@ -748,6 +1247,47 @@ namespace Slickline
 
 			int oilCells = OilField.Instance != null ? OilField.Instance.OilCellCount : 0;
 			_performanceLabel.text = Mathf.RoundToInt(_fpsDisplay) + " FPS   OIL " + oilCells;
+		}
+
+		#endregion
+
+		#region Projection helpers
+
+		private Camera ResolveCamera()
+		{
+			if (_camera == null)
+			{
+				_camera = Camera.main;
+			}
+			return _camera;
+		}
+
+		/// <summary>
+		/// World point to a position in this canvas' own units. The canvas is a screen-space overlay,
+		/// so the conversion is the scale factor and nothing else - no RectTransformUtility call and
+		/// no camera argument, both of which are only needed for camera-space canvases.
+		/// </summary>
+		private bool TryCanvasPoint(Camera camera, Vector3 world, out Vector2 canvasPoint)
+		{
+			Vector3 screen = camera.WorldToScreenPoint(world);
+			canvasPoint = Vector2.zero;
+			if (screen.z <= 0f)
+			{
+				return false;
+			}
+
+			// Strictly on screen. The edge markers take over the moment this returns false, so any
+			// tolerance here is a window where a player has both a tag and an arrow - and a tag
+			// clamped into view for an owner who is off screen points at the wrong place anyway.
+			if (screen.x < 0f || screen.x > Screen.width
+			                  || screen.y < 0f || screen.y > Screen.height)
+			{
+				return false;
+			}
+
+			float scale = Mathf.Max(0.0001f, _canvas.scaleFactor);
+			canvasPoint = new Vector2(screen.x, screen.y) / scale;
+			return true;
 		}
 
 		#endregion

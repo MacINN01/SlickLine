@@ -113,15 +113,110 @@ would compete with `RoundManager` over who ends the round, so the two characters
 directly in the scene with their `PlayerID`s set, which is all the engine needs to link each
 character to its `InputManager`.
 
+## Hunter vision cone (`Scripts/Characters/HunterVisionCone.cs`)
+
+The Hunter's torch: a cone drawn flat on the ground, always on, showing where the weapon points and
+exactly how far it reaches. Before it, the only aim feedback was the flame cone, which appears on
+fire and vanishes a fraction of a second later — so a Hunter learned their reach by spending ammo,
+and the difference between a 4.2 m flamethrower and a 13 m harpoon was something you found out
+after committing to a loadout.
+
+Everything it draws is read off `HunterWeapon`: the angle is the damage cone's own `HalfAngle`, the
+length is its `Range`, the colour is the mode's colour. Aiming by the cone is aiming by the numbers
+the weapon actually uses, and switching weapons reshapes it, which is the fastest way to feel what a
+kit does. The harpoon's cone is a mathematical line (`HalfAngle` 0) and would draw nothing, so a
+`MinimumHalfAngle` gives it a thin visible beam.
+
+**Walls cut it.** One `Physics2D.Raycast` per segment against the Obstacles layer, so the cone stops
+at cover instead of drawing through it — the Hunter can see the corner eating their shot before
+taking it. That matches what the weapon does; hitscan damage already respects line of sight (oil
+burning still does not, see `KNOWN-ISSUES.md`).
+
+It is a mesh with the project's additive particle material, **not a `Light2D`**. A real light would
+fight the arena's lamp pools, spill into rooms it has no business lighting, and cost a light pass;
+the cone only has to say "here is your reach", which is a shape. Cost is one mesh rebuild and
+`Segments` (48) raycasts per frame, for one Hunter; the vertex, colour and UV arrays are allocated
+once and rewritten in place.
+
+Two states are worth knowing: the cone **dims** when the weapon is empty, and **flares white** while
+the Slick is inside it and in the open — the same three tests the weapon makes before dealing
+damage, so the flare never promises a shot that would miss.
+
+The flare deliberately does **not** fire on a concealed Slick. A cone that lit up whenever it was
+swept across hidden ground would be a wall-hack with extra steps and would quietly delete the
+Slick's main defence, so the check skips a Slick that is submerged and not currently revealed. The
+flare confirms a target the Hunter can already see; the Motion Sensor and the Dragline remain the
+ways to find one that is hiding.
+
+## HUD (`Scripts/UI/SlicklineHUD.cs`)
+
+Built in code on Awake rather than authored as a prefab, so the layout diffs. Laid out around the
+camera: since the camera frames the fight far tighter than it used to, the things you read *during*
+a fight moved into the middle of the screen and the things you read *between* fights stayed in the
+periphery.
+
+| Where | What | Why there |
+|---|---|---|
+| Over each character | Name, health bar, one-word state | Health is the mid-fight number; it belongs on the thing it describes, not in a corner your eyes leave the fight to read. Flashing it on damage puts the hit feedback in the same place |
+| Bottom corners | Equipped weapon + ammo (or the oil tank), one cell per ability | The things you press keys for, consulted between fights |
+| Top centre | Round clock, beacon pips | The shared score — the Hunter's deadline and the Slick's win condition are the same number |
+| Screen edges | Arrows to whatever is off frame | The other half of capping the zoom: the camera is now allowed to lose a player, so the HUD has to say which way they went |
+| Top right | FPS / oil-cell readout, `F3` to hide | The oil budget is an acceptance criterion; the player is not its audience |
+
+Edge markers cover both players, every beacon still to be taken, and the ammo truck — the truck's
+appears only once the Hunter drops below a quarter ammo, because a permanent arrow to a resupply
+point is furniture and players stop seeing furniture. Markers are pooled and re-tinted rather than
+rebuilt, and each one is placed by walking from the screen centre toward the target and stopping at
+the first edge crossed; clamping each axis independently slides markers along the wrong wall at
+shallow angles.
+
+**Players hand off between the two systems rather than appearing in both.** A player whose floating
+tag is on screen gets no arrow — an arrow pointing at someone you can already see is noise, and the
+tag disappearing is exactly the moment the arrow is wanted. The tag's own visibility is therefore
+the switch, which is also why the on-screen test for a tag is strict rather than tolerant.
+
+Three rectangles are kept clear of floating tags: the two bottom corner clusters and the top-centre
+clock block. A tag that would land inside one is lifted or lowered out of it rather than moved
+sideways, because a tag has to stay over the character it belongs to for the colour coding to mean
+anything. Tags that would overlap each other — which is what happens whenever the two players stand
+together, i.e. exactly when the HUD matters most — are stacked vertically for the same reason.
+
+The floating tags and the edge markers are positioned from `Camera.WorldToScreenPoint` divided by
+the canvas scale factor — the canvas is a screen-space overlay, so that is the whole conversion.
+Everything else hangs off a safe-area rect that tracks `Screen.safeArea`, so a phone notch costs no
+re-anchoring later.
+
 ## Camera and scene generation
 
 `ArenaCamera` frames every living player, zooming out as they separate and clamping to the arena
-edges — hand-written rather than Cinemachine so the project carries no Cinemachine dependency for
-60 lines of behaviour. It also owns the game's screen shake: a single static `ArenaCamera.Shake`
-that anything landing a hit can call without holding a reference, taking the strongest request
-rather than summing them so a held flamethrower rattles steadily instead of climbing into an
-unreadable wobble. The clamp now allows 4 units of overshoot past the arena edge; the view is nearly
-as wide as the map, so a hard clamp pinned any cornered player to the edge of the screen. The arena itself is generated by `Editor/SlicklineSceneBuilder.cs` rather
-than hand-authored, so the map layout is a readable list of numbers in version control instead of a
-binary blob, and any reviewer can regenerate it after a bad merge. Editing the saved scene by hand
-afterwards is fine — the builder is a starting point, not a runtime system.
+edges — hand-written rather than Cinemachine so the project carries no Cinemachine dependency for a
+couple of hundred lines of behaviour. It also owns the game's screen shake: a single static
+`ArenaCamera.Shake` that anything landing a hit can call without holding a reference, taking the
+strongest request rather than summing them so a held flamethrower rattles steadily instead of
+climbing into an unreadable wobble. The clamp allows 4 units of overshoot past the arena edge; the
+view is nearly as wide as the map, so a hard clamp pinned any cornered player to the edge of the
+screen.
+
+**The framing was tightened by about a third** (sizes 16 / 18 / 36 → 10.5 / 11.5 / 24). The old
+numbers were tuned against a reference screenshot, and a still frame flatters a wide shot: at a
+32-unit-tall view a character is 5% of frame height and the flamethrower's entire reach is 13% of
+it. Four things keep the closer view comfortable:
+
+- a **dead zone**, so a player shuffling on the spot does not drag the arena with them;
+- **split zoom smoothing** — widening is a fast correction (0.16 s), closing back in is a slow and
+  ignorable one (0.7 s);
+- an **aim lead**: the view leans up to 4.5 units toward where the Hunter is pointing. This is what
+  buys back the reach a closer view costs, since the harpoon is longer than half the frame. The lead
+  is computed from the cursor's offset from the *screen* centre, not from its world position — a
+  world-space lead feeds back on itself, because moving the camera toward the cursor moves the
+  ground point under a stationary cursor and asks the camera to move again;
+- a **snap on the first framed frame**, because a round should open on the fight rather than glide
+  in from wherever the scene was saved.
+
+Capping the zoom-out is the one real compromise, and it is a trade, not a free win: see
+`KNOWN-ISSUES.md`.
+
+The arena itself is generated by `Editor/SlicklineSceneBuilder.cs` rather than hand-authored, so the
+map layout is a readable list of numbers in version control instead of a binary blob, and any
+reviewer can regenerate it after a bad merge. Editing the saved scene by hand afterwards is fine —
+the builder is a starting point, not a runtime system.

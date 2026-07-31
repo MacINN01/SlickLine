@@ -92,8 +92,21 @@ Honest list. Nothing here is a surprise waiting at handoff.
   on a one-second timer. It spreads outward at a believable rate and cannot cross a wall, but it
   ignores slope, pooling and volume — oil creeps as readily uphill as anywhere else, because there
   is no uphill.
-- **Both players share one screen and one keyboard.** No split screen. If the two players run to
-  opposite corners the camera zooms out to its maximum and both are small.
+- **Both players share one screen and one keyboard.** No split screen. The camera's zoom-out is now
+  **capped** (`MaximumSize` 24, down from 36) so that the common case — two players fighting — is
+  framed close instead of being framed for the worst case. The cost is real and deliberate: two
+  players far enough apart no longer both fit, and the one off frame is represented by a HUD edge
+  marker rather than by a shrinking dot. Raising the cap trades the zoom back. Split screen or a
+  per-player camera is the actual fix and is not in scope.
+- **The camera leads toward where the Hunter is pointing.** Up to 4.5 units, which is what makes a
+  13 m harpoon usable in a frame 21 units tall. The Slick has no cursor and so does not lead the
+  view; in two-player framing the lead is additionally clamped to half the framing padding, so it
+  can never be the reason a player leaves the screen.
+- **The vision cone shows line of sight, but oil burning still ignores walls.** The cone is clipped
+  by the Obstacles layer and hitscan damage respects it, so what the cone draws is what those two
+  will do. Oil removal is still geometric (see the flamethrower note above), so the flame can clear
+  oil slightly past where the cone stops. The cone is drawn from the weapon's own range and angle,
+  so it can never drift out of step with the damage numbers themselves.
 - **The Dragline is hidden from *everyone* in oil, not just from the Slick.** `DESIGN.md` asks for a
   trap that is "invisible to the Slick in oil"; with one shared camera there is no per-player
   visibility to hide it from. Concealment is therefore a world state: oiled ground hides the stake

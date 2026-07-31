@@ -134,6 +134,8 @@ namespace Slickline
 			yield return Phase_Flamethrower();
 			yield return Phase_AmmoTruck();
 			yield return Phase_Harpoon();
+			yield return Phase_VisionCone();
+			yield return Phase_CameraFraming();
 			// Deliberately after every phase that fires the flamethrower: this one commits a kit
 			// that drops it, and the phases above are measuring the weapon, not the menu.
 			yield return Phase_LoadoutApplied();
@@ -886,6 +888,152 @@ namespace Slickline
 			yield return Shot("harpoon_pull");
 
 			_slick.Health.ResetHealthToMaxHealth();
+		}
+
+		/// <summary>
+		/// The vision cone draws what the weapon can reach, so the thing worth asserting is that the
+		/// two never disagree: the drawn reach has to equal the weapon's own range in the open, and
+		/// the distance to the wall wherever a wall is in the way.
+		///
+		/// The expectation is computed by raycasting here rather than hard-coded against the map, so
+		/// the phase keeps working if the depot is ever relaid. It sweeps eight directions and
+		/// reports how many of them found cover, because a run that happened to stand in an open
+		/// field would otherwise pass the clipping test without ever exercising it.
+		/// </summary>
+		private IEnumerator Phase_VisionCone()
+		{
+			HunterVisionCone cone = _hunter.GetComponent<HunterVisionCone>();
+			if (cone == null || _weapon == null)
+			{
+				Log("FAIL: the hunter has no vision cone");
+				yield break;
+			}
+
+			// Near the top of the depot, so some of the eight directions run into the outer wall
+			// well inside the harpoon's 13 m and some run down open floor.
+			_hunter.transform.position = new Vector3(0f, 22f, 0f);
+			_slick.transform.position = new Vector3(-16f, -16f, 0f);
+			yield return null;
+
+			float range = _weapon.CurrentRange;
+			int clippedDirections = 0;
+			int agreed = 0;
+			float worstError = 0f;
+
+			for (int i = 0; i < 8; i++)
+			{
+				float angle = i * 45f * Mathf.Deg2Rad;
+				Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+				_weapon.SetAimDirection(direction);
+
+				// One frame for the cone's LateUpdate to rebuild against the new aim.
+				yield return null;
+
+				Vector2 origin = _hunter.transform.position;
+				RaycastHit2D hit = Physics2D.Raycast(origin, direction, range, _weapon.BlockingLayers);
+				float centreReach = hit.collider != null ? hit.distance : range;
+
+				// The cone reports its *longest* ray across the whole fan while this casts the
+				// centre only, so the two bracket each other rather than matching: the cone can
+				// never reach past the weapon's range, and can never fall short of a centre ray that
+				// got through. Anything outside that bracket is the drawing disagreeing with the
+				// weapon, which is the entire thing this feature promises not to do.
+				float error = Mathf.Max(
+					Mathf.Max(0f, cone.DrawnReach - range),
+					Mathf.Max(0f, centreReach - cone.DrawnReach));
+				worstError = Mathf.Max(worstError, error);
+				if (error <= 0.02f)
+				{
+					agreed++;
+				}
+
+				if (cone.DrawnReach < range - 0.05f)
+				{
+					clippedDirections++;
+				}
+			}
+
+			// Frame the cone for the screenshot: the sweep above deliberately stands the Hunter in a
+			// corner to find cover, and from there the camera - which frames both players - pushes
+			// it off the top of the shot. Bring the Slick alongside and give the camera a beat.
+			_slick.transform.position = new Vector3(-7f, 19f, 0f);
+			_weapon.SetAimDirection(new Vector2(-1f, -0.35f));
+			yield return new WaitForSeconds(1.2f);
+			yield return Shot("vision_cone");
+
+			Log($"VISION CONE: {agreed}/8 directions drew a reach consistent with the weapon " +
+			    $"({_weapon.CurrentMode.Name}, {range:F1}m range, {cone.DrawnHalfAngle:F0}° half-angle), " +
+			    $"worst disagreement {worstError:F2}m | {clippedDirections}/8 directions were cut " +
+			    $"short by cover, so wall clipping was actually exercised | drawing={cone.IsDrawing}");
+
+			if (agreed < 8)
+			{
+				Log("FAIL: the vision cone drew a reach the weapon does not have");
+			}
+			if (clippedDirections == 0)
+			{
+				Log("NOTE: nothing blocked the cone from here, so this run did not test wall clipping");
+			}
+			if (!cone.IsDrawing)
+			{
+				Log("FAIL: the vision cone is not being drawn for a living hunter");
+			}
+		}
+
+		/// <summary>
+		/// The framing numbers are the whole point of the camera work, and a still frame is exactly
+		/// what misled the last pass at them, so they are measured rather than eyeballed: how tall
+		/// the view is with the players together, and what happens when they separate past what the
+		/// frame will hold.
+		/// </summary>
+		private IEnumerator Phase_CameraFraming()
+		{
+			ArenaCamera camera = ArenaCamera.Instance;
+			if (camera == null)
+			{
+				Log("FAIL: no arena camera in the scene");
+				yield break;
+			}
+
+			// Far enough apart that the framing wants more than the cap allows.
+			_hunter.transform.position = new Vector3(0f, -23f, 0f);
+			_slick.transform.position = new Vector3(0f, 23f, 0f);
+			// Widening is the fast direction (ZoomOutSmoothTime), but give it several time
+			// constants so what is measured is the settled value and not the ramp.
+			yield return new WaitForSeconds(1.5f);
+			float apartSize = camera.FramedSize;
+			yield return Shot("camera_separated");
+
+			// Back together. Closing in is the deliberately slow direction, so this waits longer.
+			_hunter.transform.position = new Vector3(-2f, 0f, 0f);
+			_slick.transform.position = new Vector3(2f, 0f, 0f);
+			yield return new WaitForSeconds(3f);
+			float closeSize = camera.FramedSize;
+			yield return Shot("camera_together");
+
+			// A character's role disc is 1.65 units across, and the view is 2 * size tall.
+			const float characterSize = 1.65f;
+			float closeFraction = characterSize / (2f * Mathf.Max(0.01f, closeSize));
+			float apartFraction = characterSize / (2f * Mathf.Max(0.01f, apartSize));
+
+			Log($"CAMERA: framed half-height {closeSize:F1} together / {apartSize:F1} separated " +
+			    $"(range {camera.MinimumSize:F1}-{camera.MaximumSize:F1}) | a character is " +
+			    $"{closeFraction:P1} of frame height in a fight, {apartFraction:P1} at full spread " +
+			    $"| aim lead {camera.CurrentAimLead.magnitude:F2}m of {camera.AimLead:F1} maximum");
+
+			if (closeSize > camera.MinimumSize + 0.5f)
+			{
+				Log($"FAIL: the camera did not close to MinimumSize with the players together " +
+				    $"({closeSize:F2} vs {camera.MinimumSize:F2})");
+			}
+			if (apartSize > camera.MaximumSize + 0.01f)
+			{
+				Log($"FAIL: the camera zoomed past its cap ({apartSize:F2} vs {camera.MaximumSize:F2})");
+			}
+			if (apartSize <= closeSize + 0.01f)
+			{
+				Log("FAIL: separating the players did not widen the view");
+			}
 		}
 
 		private IEnumerator Phase_MotionSensor()

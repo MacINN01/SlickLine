@@ -18,16 +18,16 @@ namespace Slickline
 		public float TankCost = 25f;
 
 		[Header("Damage to Hunters in range")]
-		[Tooltip("Damage at the centre of the burst. The Slick's reliable chip damage - it is the only thing it can do to a Hunter without committing to a Charge.")]
-		public float Damage = 16f;
+		[Tooltip("Damage at the centre of the burst. The Slick's reliable chip damage - it is the only thing it can do to a Hunter without committing to a Charge. High enough that hugging the monster is a mistake.")]
+		public float Damage = 22f;
 
 		[Tooltip("Fraction of the damage still dealt at the very edge of the radius, so standing close is punished harder than clipping the rim.")]
 		[Range(0.1f, 1f)] public float DamageAtEdge = 0.4f;
 
 		[Header("Slow applied to Hunters in range")]
-		[Range(0.05f, 1f)] public float SlowMultiplier = 0.5f;
+		[Range(0.05f, 1f)] public float SlowMultiplier = 0.45f;
 
-		public float SlowDuration = 2.5f;
+		public float SlowDuration = 3f;
 
 		[Header("Feedback")]
 		public Color RingColor = new Color(0.55f, 0.35f, 0.95f, 0.9f);

@@ -54,8 +54,8 @@ namespace Slickline
 		[Range(0f, 0.5f)] public float StrandedThreshold01 = 0.12f;
 
 		[Header("Speed on oil vs dry ground")]
-		[Tooltip("Speed multiplier while standing on oil.")]
-		public float OilSpeedMultiplier = 1.18f;
+		[Tooltip("Speed multiplier while standing on oil. In its own slick the monster is never the one being chased.")]
+		public float OilSpeedMultiplier = 1.26f;
 
 		[Tooltip("Speed multiplier on dry ground. Combined with the above this is a ~64% difference (brief asks for 30%+).")]
 		public float DrySpeedMultiplier = 0.72f;

@@ -27,21 +27,21 @@ Material:
     m_Floats:
     - _Aberration: 0
     - _Amount: 1
-    - _ColorLevels: 31
+    - _ColorLevels: 63
     - _ColourGuard: 2.6
-    - _Contrast: 1.05
-    - _ContrastPivot: 0.18
-    - _Crush: 0.012
-    - _Dither: 1
+    - _Contrast: 1.1
+    - _ContrastPivot: 0.22
+    - _Crush: 0.02
+    - _Dither: 0.3
     - _Grain: 0
     - _GrainRate: 16
     - _Interlace: 0
-    - _PixelHeight: 448
-    - _Saturation: 0.88
-    - _Vignette: 0.2
-    - _VignetteStart: 0.5
+    - _PixelHeight: 480
+    - _Saturation: 1.06
+    - _Vignette: 0.26
+    - _VignetteStart: 0.45
     m_Colors:
-    - _HighlightTint: {r: 1.06, g: 0.98999995, b: 0.88, a: 1}
-    - _ShadowTint: {r: 0.93, g: 0.97999996, b: 1.05, a: 1}
+    - _HighlightTint: {r: 1.09, g: 1, b: 0.85, a: 1}
+    - _ShadowTint: {r: 0.9, g: 1, b: 0.97, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

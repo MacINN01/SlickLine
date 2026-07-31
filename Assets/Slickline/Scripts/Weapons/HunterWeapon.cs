@@ -188,6 +188,7 @@ namespace Slickline
 
 		private int _modeIndex;
 		private float _nextUseTime;
+		private float _nextDryFireTime;
 		private bool _triggerHeldSinceLastShot;
 		private Camera _camera;
 		private Transform _muzzle;
@@ -452,6 +453,7 @@ namespace Slickline
 			if (mode.CurrentAmmo < mode.AmmoPerUse)
 			{
 				State = WeaponState.Empty;
+				DryFire();
 				return;
 			}
 
@@ -483,6 +485,24 @@ namespace Slickline
 			{
 				State = WeaponState.Empty;
 			}
+		}
+
+		/// <summary>
+		/// An empty trigger used to do nothing at all, which read as the game ignoring the click
+		/// rather than the tank being dry. A soft click and a dim puff at the nozzle, throttled so a
+		/// held trigger ticks instead of rattles.
+		/// </summary>
+		private void DryFire()
+		{
+			if (Time.time < _nextDryFireTime)
+			{
+				return;
+			}
+
+			_nextDryFireTime = Time.time + 0.45f;
+			SlicklineAudio.Play("ui_click", 0.35f, 0.65f);
+			Vector2 nozzle = (Vector2)transform.position + AimDirection * 0.6f;
+			EffectRing.Spawn(nozzle, 0.1f, 0.35f, 0.15f, new Color(0.7f, 0.7f, 0.7f, 0.45f), 1f, 7);
 		}
 
 		private void FireCone(WeaponMode mode)

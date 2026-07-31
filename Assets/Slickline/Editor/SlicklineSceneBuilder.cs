@@ -860,11 +860,15 @@ namespace Slickline.EditorTools
 			// Creep is set here rather than left to the component's defaults. Field defaults only
 			// apply the moment a component is created, so retuning defaults in code changes nothing
 			// in an already-built scene.
+			// Tuned up from 2s / 0.05 / 40: at those numbers a slick barely moved on its own and
+			// ignoring one cost the Hunter nothing. Now unattended oil visibly gains ground, though
+			// distance decay still stops any puddle swallowing the arena by itself.
 			oilField.CreepEnabled = true;
-			oilField.CreepInterval = 2f;
-			oilField.CreepChance = 0.05f;
+			oilField.CreepInterval = 1.5f;
+			oilField.CreepChance = 0.08f;
 			oilField.CreepNeighboursRequired = 3;
-			oilField.CreepMaxCellsPerPass = 40;
+			oilField.CreepMaxCellsPerPass = 70;
+			oilField.CreepMaxDistance = 10;
 
 			oilField.ScorchDuration = 5f;
 			oilField.ScorchSpreadCells = 1;
@@ -1494,8 +1498,12 @@ namespace Slickline.EditorTools
 			movement.InterpolateMovementSpeed = true;
 
 			Health health = characterObject.AddComponent<Health>();
-			health.InitialHealth = isHunter ? 100f : 90f;
-			health.MaximumHealth = isHunter ? 100f : 90f;
+			// The Slick is a monster a whole team is meant to fear, not a second player with a
+			// different kit: one Hunter's full harpoon rack (6 x 34) no longer finishes it alone.
+			// RoundManager adds SlickHealthPerExtraHunter on top of this for every Hunter past the
+			// first, so the pool grows with the team size.
+			health.InitialHealth = isHunter ? 100f : 170f;
+			health.MaximumHealth = isHunter ? 100f : 170f;
 			// Eliminated players stay in the scene (disabled) so the HUD can still show them.
 			health.DestroyOnDeath = false;
 			health.DisableControllerOnDeath = true;
@@ -1579,7 +1587,7 @@ namespace Slickline.EditorTools
 
 				SlickBurst burst = characterObject.AddComponent<SlickBurst>();
 				burst.Button = AbilityButton.SecondaryShoot;
-				burst.Cooldown = 6f;
+				burst.Cooldown = 5f;
 				burst.InputHint = "RCtrl";
 
 				SlickCharge charge = characterObject.AddComponent<SlickCharge>();

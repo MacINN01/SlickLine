@@ -25,7 +25,7 @@ namespace Slickline
 	{
 		[Header("Concealment")]
 		[Tooltip("How hidden the Slick gets while submerged. 0 is invisible; a little above that keeps a smear on the oil, which is fairer than a Slick that is genuinely not on screen.")]
-		[Range(0f, 1f)] public float HiddenAlpha = 0.12f;
+		[Range(0f, 1f)] public float HiddenAlpha = 0.06f;
 
 		[Tooltip("Seconds to fade down once the Slick is on oil. Slow enough that crossing a puddle mid-chase does not blink the Slick out of the Hunter's tracking.")]
 		public float FadeInDuration = 0.7f;

@@ -23,7 +23,7 @@ namespace Slickline
 		public float Duration = 0.28f;
 
 		[Tooltip("Eases the dash so it starts fast and settles, rather than moving linearly.")]
-		public AnimationCurve Curve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+		public AnimationCurve Curve = FastStartCurve();
 
 		[Header("Oil trail")]
 		public float TrailRadius = 1.1f;
@@ -31,16 +31,16 @@ namespace Slickline
 		public float TankCost = 15f;
 
 		[Header("Damage")]
-		[Tooltip("Damage dealt to a Hunter hit while it is standing in oil - the payoff for preparing the ground first.")]
-		public float Damage = 32f;
+		[Tooltip("Damage dealt to a Hunter hit while it is standing in oil. DESIGN.md calls this critical: two oiled hits end a Hunter, which is why standing in the Slick's territory should be terrifying.")]
+		public float Damage = 55f;
 
 		[Tooltip("Damage dealt to a Hunter hit on dry ground. Lower on purpose, but not zero: a Charge that connects should always mean something, or the Slick has no answer at all to a Hunter who keeps its feet clean.")]
-		public float DryDamage = 12f;
+		public float DryDamage = 16f;
 
 		public float HitRadius = 1.1f;
 
 		[Tooltip("Knockback applied to a Hunter that gets hit, oiled or not.")]
-		public float KnockbackForce = 12f;
+		public float KnockbackForce = 15f;
 
 		[Header("Scripted control")]
 		[Tooltip("Set by the bot AI (and the capture harness) immediately before UseAbility to steer the dash. Cleared the moment it is used.")]
@@ -61,6 +61,40 @@ namespace Slickline
 		private Vector3 _destination;
 		private Vector2 _lastTrailPosition;
 		private TrailRenderer _trail;
+		private Vector3 _previousPosition;
+		private float _previousProgress;
+		private float _stuckTime;
+
+		/// <summary>
+		/// The shape a dash should have: leaves hard, settles at the end. What the Curve tooltip
+		/// always promised.
+		/// </summary>
+		private static AnimationCurve FastStartCurve()
+		{
+			return new AnimationCurve(
+				new Keyframe(0f, 0f, 0f, 2.6f),
+				new Keyframe(1f, 1f, 0.15f, 0f));
+		}
+
+		/// <summary>
+		/// The old field default was AnimationCurve.EaseInOut - a dash that spends its first third
+		/// accelerating, which read as input lag on every Charge. Scenes built before the default
+		/// changed still carry that curve in their serialized data, so an untouched stock curve is
+		/// upgraded here; anything hand-tuned in the inspector is left alone.
+		/// </summary>
+		private static bool IsLegacyEaseInOut(AnimationCurve curve)
+		{
+			if (curve == null || curve.length != 2)
+			{
+				return false;
+			}
+
+			Keyframe first = curve.keys[0];
+			Keyframe last = curve.keys[1];
+			return Mathf.Approximately(first.time, 0f) && Mathf.Approximately(first.value, 0f)
+				&& Mathf.Approximately(last.time, 1f) && Mathf.Approximately(last.value, 1f)
+				&& Mathf.Abs(first.outTangent) < 0.001f && Mathf.Abs(last.inTangent) < 0.001f;
+		}
 
 		protected override void Initialization()
 		{
@@ -71,6 +105,11 @@ namespace Slickline
 			if (string.IsNullOrEmpty(InputHint))
 			{
 				InputHint = "LShift / RShift";
+			}
+
+			if (IsLegacyEaseInOut(Curve))
+			{
+				Curve = FastStartCurve();
 			}
 
 			BuildTrail();
@@ -123,6 +162,9 @@ namespace Slickline
 			_destination = _origin + (Vector3)(direction.normalized * Distance);
 			_lastTrailPosition = _origin;
 			_alreadyHit.Clear();
+			_previousPosition = _origin;
+			_previousProgress = 0f;
+			_stuckTime = 0f;
 
 			_controller.FreeMovement = false;
 			_movement.ChangeState(CharacterStates.MovementStates.Dashing);
@@ -150,7 +192,31 @@ namespace Slickline
 
 			if (_timer < Duration)
 			{
-				Vector3 next = Vector3.Lerp(_origin, _destination, Curve.Evaluate(_timer / Duration));
+				// Control is locked for the whole dash, so grinding against a wall is the worst
+				// place to spend it. Compare the ground actually covered with what the curve asked
+				// for; a sustained shortfall means a wall, and the dash ends there instead of
+				// pinning the Slick for the remainder. The window is a few physics steps long
+				// because frames without a physics step legitimately move nothing.
+				float progress = Curve.Evaluate(Mathf.Clamp01(_timer / Duration));
+				float expectedStep = (progress - _previousProgress) * Distance;
+				float actualStep = (transform.position - _previousPosition).magnitude;
+				if (expectedStep > 0.02f && actualStep < expectedStep * 0.2f)
+				{
+					_stuckTime += Time.deltaTime;
+					if (_stuckTime > 0.1f)
+					{
+						StopCharge();
+						return;
+					}
+				}
+				else if (actualStep > 0.001f)
+				{
+					_stuckTime = 0f;
+				}
+				_previousPosition = transform.position;
+				_previousProgress = progress;
+
+				Vector3 next = Vector3.Lerp(_origin, _destination, progress);
 				_timer += Time.deltaTime;
 				_controller.MovePosition(next);
 

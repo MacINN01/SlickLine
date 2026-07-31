@@ -713,6 +713,18 @@ namespace Slickline
 					: new Color(1f, 1f, 1f, 0.55f);
 			}
 
+			// The headstart borrows the clock's slot: it is the one number both players need right
+			// now, and stacking a second banner over the arena for ten seconds costs more than the
+			// round timer briefly stepping aside.
+			if (round.InHeadstart)
+			{
+				int headstart = Mathf.CeilToInt(round.HeadstartRemaining);
+				_timerLabel.text = "HUNT IN 0:" + headstart.ToString("00");
+				float headstartPulse = 0.7f + Mathf.Abs(Mathf.Sin(Time.time * 4f)) * 0.3f;
+				_timerLabel.color = new Color(0.75f, 0.6f, 1f, headstartPulse);
+				return;
+			}
+
 			int seconds = Mathf.CeilToInt(round.TimeRemaining);
 			// An hour-plus value is not a real round - it is the self-test parking the clock
 			// out of its own way - and "149:05" in every capture frame reads as a bug.

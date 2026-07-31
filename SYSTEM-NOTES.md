@@ -133,3 +133,25 @@ as wide as the map, so a hard clamp pinned any cornered player to the edge of th
 than hand-authored, so the map layout is a readable list of numbers in version control instead of a
 binary blob, and any reviewer can regenerate it after a bad merge. Editing the saved scene by hand
 afterwards is fine — the builder is a starting point, not a runtime system.
+
+## Loadout screen (`Scripts/UI/LoadoutScreen.cs`)
+
+Opens once per round with the world held at `timeScale 0` and both characters frozen — twice over
+on purpose, so mashed keys during the pick can't spend an ability on the round's first frame. The
+Hunter picks one weapon and one gadget; the Slick column shows its fixed kit and hands the seat to
+the bot when solo. Picks live in static `HunterLoadout` state so they survive the scene reload a
+restart does.
+
+The art layer is generated the same way the Grunge pack was: `Assets/Slickline/Art/Loadout` holds
+32px chip icons, 64px role portraits and the 480x270 backdrop, drawn by a PIL script (see the repo
+history for `loadout_artgen.py` in the scratchpad; the PNGs are the asset of record). The chrome —
+panel frames, chips, the start button — stays on the PostApocalypse pack's UI sprites, 9-sliced by
+`SlicklineArtImporter`. Text is VT323 (checked in, SIL OFL) with 8-BIT WONDER headings from the
+engine's demo fonts. Weapon stats render twice: the exact line, and three comparison bars
+(range / damage / oil) normalised against the catalogue, so the numbers the stat line prints are
+the same ones the bars scale by. All screen motion — the slide-in, the chip pop, the breathing
+start button, the floating Slick portrait — runs on unscaled time because scaled time is stopped.
+
+Two structural contracts the self-test relies on: chip GameObjects are named
+`Chip_<Row>_<LABEL>` (`Phase_LoadoutIsClickable` clicks `Chip_Gadget_DRAGLINE` by name), and
+`StartButton` stays exposed for the raycast probe.

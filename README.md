@@ -33,6 +33,11 @@ palette is one block of constants at the top of `Editor/SlicklineSceneBuilder.cs
 screen uses the PostApocalypse pack's UI art instead; `SYSTEM-NOTES.md` covers why the two are
 split.
 
+The loadout screen's icons, role portraits and backdrop are generated in-house
+(`Assets/Slickline/Art/Loadout`, same provenance model as the Grunge pack: the PNGs are the asset
+of record). Its text runs in **VT323** (`Assets/Slickline/Art/Fonts`, SIL OFL — licence text sits
+next to the .ttf) with headings in **8-BIT WONDER**, which already ships with the engine's demos.
+
 Import settings are owned by code, not clicked in the inspector. If art ever looks blurry or a tile
 sheet loses its slices, run **Slickline → Setup → Import Art Packs** and rebuild the arena scene.
 

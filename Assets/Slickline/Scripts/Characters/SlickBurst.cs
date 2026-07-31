@@ -127,6 +127,9 @@ namespace Slickline
 				new Color(RingColor.r, RingColor.g, RingColor.b, 0.35f), 0.08f);
 
 			ArenaCamera.Shake(0.4f, 0.35f);
+			// Pushes the view out with the shockwave, so the burst reads as the arena being shoved
+			// away from the Slick rather than as a ring drawn on top of it.
+			ArenaCamera.Punch(0.5f);
 		}
 
 		private void HitHuntersInRange(Vector2 origin)

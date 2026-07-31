@@ -64,6 +64,18 @@ namespace Slickline
 		public bool NeedsCharges => MaximumCharges > 0 && ChargesRemaining < MaximumCharges;
 
 		/// <summary>
+		/// Time.time of the last activation, -1 if the ability has never fired. Feedback-only: the
+		/// HUD pops the cell on use, and nothing about the ability itself depends on it.
+		/// </summary>
+		public float LastUsedTime { get; protected set; } = -1f;
+
+		/// <summary>
+		/// Time.time at which the cooldown last ran out, -1 if it never has. Lets the HUD flash a
+		/// cell when its ability comes back up without having to diff the state itself.
+		/// </summary>
+		public float ReadySince { get; protected set; } = -1f;
+
+		/// <summary>
 		/// Whether the resupply truck will hand this ability's charges back. Opt-in, and false by default,
 		/// because the truck asks the question generically: it looks for any enabled ability that is short
 		/// of charges rather than naming gadget types, and without a flag that sweep would quietly have
@@ -141,6 +153,10 @@ namespace Slickline
 			if (CooldownRemaining > 0f)
 			{
 				CooldownRemaining = Mathf.Max(0f, CooldownRemaining - Time.deltaTime);
+				if (CooldownRemaining <= 0f)
+				{
+					ReadySince = Time.time;
+				}
 			}
 
 			if (_bufferedPressExpires > 0f)
@@ -169,6 +185,7 @@ namespace Slickline
 			}
 
 			CooldownRemaining = Cooldown;
+			LastUsedTime = Time.time;
 
 			// Using anything gives away a hidden Slick. Lives here rather than in Burst and Charge
 			// separately so a future Slick ability cannot forget to pay the same price. A no-op on

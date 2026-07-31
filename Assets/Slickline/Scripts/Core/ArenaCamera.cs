@@ -73,6 +73,19 @@ namespace Slickline
 		[Tooltip("Largest offset a shake may reach, in world units. Stops stacked hits throwing the view off the arena.")]
 		public float MaximumShake = 0.85f;
 
+		[Header("Kick & punch")]
+		[Tooltip("Largest directional kick, in world units. A kick shoves the whole view the way a hit went; shake only rattles it.")]
+		public float MaximumKick = 1.1f;
+
+		[Tooltip("How quickly a kick springs back to centre. Higher = snappier.")]
+		public float KickRecovery = 9f;
+
+		[Tooltip("Largest zoom punch, in units of framed ground half-height. Negative punches snap the view in.")]
+		public float MaximumPunch = 1.6f;
+
+		[Tooltip("How quickly a zoom punch settles back to the framing size.")]
+		public float PunchRecovery = 7f;
+
 		private static ArenaCamera _instance;
 
 		private Camera _camera;
@@ -81,6 +94,8 @@ namespace Slickline
 		private float _shakeAmplitude;
 		private float _shakeDecayPerSecond;
 		private Vector3 _shakeOffset;
+		private Vector3 _kickOffset;
+		private float _punch;
 
 		/// <summary>Half the ground height currently framed. What `orthographicSize` used to hold.</summary>
 		private float _size;
@@ -102,6 +117,58 @@ namespace Slickline
 			}
 
 			_instance.AddShake(amplitude, duration);
+		}
+
+		/// <summary>
+		/// Shoves the view along a direction on the ground plane and lets it spring back. Where a
+		/// shake says "something loud happened", a kick says which way it went: the Scatter Gun
+		/// kicks back against its own aim, a Charge hit kicks along it.
+		/// </summary>
+		public static void Kick(Vector2 groundDirection, float strength)
+		{
+			if (groundDirection.sqrMagnitude < 0.0001f || strength <= 0f || !Resolve())
+			{
+				return;
+			}
+
+			_instance.AddKick(groundDirection, strength);
+		}
+
+		/// <summary>
+		/// A one-off step in framed size that eases back out. Negative snaps the view in (an
+		/// elimination), positive pulls it out (a beacon completing).
+		/// </summary>
+		public static void Punch(float sizeDelta)
+		{
+			if (!Resolve())
+			{
+				return;
+			}
+
+			_instance._punch = Mathf.Clamp(_instance._punch + sizeDelta * _instance.ShakeScale,
+				-_instance.MaximumPunch, _instance.MaximumPunch);
+		}
+
+		private static bool Resolve()
+		{
+			if (_instance == null)
+			{
+				_instance = FindObjectOfType<ArenaCamera>();
+			}
+			return _instance != null;
+		}
+
+		public void AddKick(Vector2 groundDirection, float strength)
+		{
+			groundDirection.Normalize();
+
+			// Expressed along the camera's own axes for the same reason the shake is: with the view
+			// pitched back, pushing along world Y mostly moves the camera towards the ground, which
+			// reads as a zoom rather than as a shove.
+			Vector3 kick = _kickOffset
+			               + transform.right * (groundDirection.x * strength * ShakeScale)
+			               + transform.up * (groundDirection.y * strength * ShakeScale);
+			_kickOffset = Vector3.ClampMagnitude(kick, MaximumKick);
 		}
 
 		public void AddShake(float amplitude, float duration)
@@ -354,9 +421,20 @@ namespace Slickline
 			}
 
 			_size = Mathf.SmoothDamp(_size, targetSize, ref _sizeVelocity, SmoothTime);
+
+			// Kick and punch run on unscaled time: a hit stop should freeze the world, not the
+			// punch that sold it.
+			float unscaled = Time.unscaledDeltaTime;
+			_punch = Mathf.MoveTowards(_punch, 0f,
+				(Mathf.Abs(_punch) * PunchRecovery + 0.05f) * unscaled);
+
+			// The punch rides on top of the framing size without ever entering it, so the damp
+			// never reads its own effect back as a new target, and the arena clamp below stays
+			// expressed in the size the framing actually asked for.
+			float framedSize = Mathf.Max(1f, _size + _punch);
 			if (Orthographic)
 			{
-				_camera.orthographicSize = _size;
+				_camera.orthographicSize = framedSize;
 			}
 
 			// Keep the view inside the arena. Uses the smoothed size so clamping and zoom agree.
@@ -371,9 +449,10 @@ namespace Slickline
 				Mathf.Clamp(center.y, ArenaCenter.y - limitY, ArenaCenter.y + limitY),
 				0f);
 
-			Vector3 target = groundTarget + ArenaTilt.ToCamera * DistanceForSize(_size);
+			Vector3 target = groundTarget + ArenaTilt.ToCamera * DistanceForSize(framedSize);
 
-			Vector3 smoothed = Vector3.SmoothDamp(transform.position - _shakeOffset, target,
+			Vector3 offset = _shakeOffset + _kickOffset;
+			Vector3 smoothed = Vector3.SmoothDamp(transform.position - offset, target,
 				ref _positionVelocity, SmoothTime);
 
 			// Shake is applied after smoothing and outside the damp state, so it never feeds back
@@ -393,7 +472,10 @@ namespace Slickline
 				_shakeOffset = Vector3.zero;
 			}
 
-			transform.position = smoothed + _shakeOffset;
+			_kickOffset = Vector3.Lerp(_kickOffset, Vector3.zero,
+				Mathf.Clamp01(KickRecovery * unscaled));
+
+			transform.position = smoothed + _shakeOffset + _kickOffset;
 		}
 	}
 }

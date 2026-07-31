@@ -91,6 +91,9 @@ namespace Slickline
 				_readyAgainAt = Time.time + CooldownAfterRefill;
 				EffectRing.Spawn(transform.position, Radius * 0.3f, Radius, 0.4f, ZoneColor);
 				SlicklineAudio.Play("refill", 0.7f);
+				// A resupply is what the Hunter left the fight for; a small zoom step makes the
+				// moment land instead of passing as a ring and a sound.
+				ArenaCamera.Punch(0.25f);
 			}
 
 			UpdateVisuals();

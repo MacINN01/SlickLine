@@ -148,6 +148,36 @@ namespace Slickline
 			return sprite;
 		}
 
+		/// <summary>
+		/// A horizontal alpha ramp: opaque white at the left edge, transparent at the right. Used
+		/// for the HUD's screen-edge glow, which flashes on the side of the player being hit -
+		/// mirroring it for the right-hand player is a negative X scale rather than a second sprite.
+		/// </summary>
+		public static Sprite EdgeGradient(int resolution = 64)
+		{
+			string key = "edge_" + resolution;
+			if (Cache.TryGetValue(key, out Sprite cached) && cached != null)
+			{
+				return cached;
+			}
+
+			Texture2D texture = NewTexture(resolution);
+			Color32[] pixels = new Color32[resolution * resolution];
+
+			for (int x = 0; x < resolution; x++)
+			{
+				float fade = Mathf.Clamp01(1f - x / (float)(resolution - 1));
+				// Squared, so the glow hugs the edge instead of washing across the play area.
+				byte alpha = (byte)(fade * fade * 255f);
+				for (int y = 0; y < resolution; y++)
+				{
+					pixels[y * resolution + x] = new Color32(255, 255, 255, alpha);
+				}
+			}
+
+			return Finish(texture, pixels, resolution, key);
+		}
+
 		/// <summary>An arrow/triangle pointing +X, used as the Hunter's aim indicator.</summary>
 		public static Sprite Arrow(int resolution = 32)
 		{

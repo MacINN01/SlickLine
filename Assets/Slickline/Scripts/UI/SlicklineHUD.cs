@@ -39,6 +39,19 @@ namespace Slickline
 		[Tooltip("Tank level below which the Slick's bar turns red and the status pulses.")]
 		[Range(0f, 1f)] public float LowTankWarning01 = 0.2f;
 
+		[Tooltip("Health fraction below which that player's screen edge glows red.")]
+		[Range(0f, 1f)] public float CriticalHealth01 = 0.3f;
+
+		[Header("Hit feedback")]
+		[Tooltip("Seconds the trailing health bar waits before catching up to the real value.")]
+		public float HealthTrailDelay = 0.35f;
+
+		[Tooltip("Fraction of the bar the trail catches up by per second once it starts moving.")]
+		public float HealthTrailSpeed = 0.7f;
+
+		[Tooltip("Seconds a player's cluster rattles and their screen edge flashes after they are hit.")]
+		public float PanelHitDuration = 0.3f;
+
 		[Header("Art")]
 		[Tooltip("PostApocalypse HP bar frame (55x12, transparent track window). Null falls back to a plain quad.")]
 		public Sprite HealthFrameSprite;
@@ -77,8 +90,16 @@ namespace Slickline
 			public SlicklinePlayer Player;
 			public bool LeftSide;
 			public RectTransform Root;
+			public Vector2 RestPosition;
+			public Image EdgeGlow;
+			public Image HealthTrail;
 			public Text NameLabel;
 			public Image HealthFill;
+
+			// Feedback state.
+			public float LastHealth = -1f;
+			public float HitAt = -10f;
+			public float Trail01 = 1f;
 			public Text HealthLabel;
 			public Text ResourceCaption;  // "FLAMETHROWER  [TAB]" or "OIL TANK"
 			public Image ResourceFill;
@@ -94,6 +115,7 @@ namespace Slickline
 		private class AbilityCell
 		{
 			public SlicklineAbility Ability;
+			public RectTransform Root;
 			public Image Background;
 			public Color BackgroundBase;
 			public Image CooldownSweep;
@@ -104,6 +126,12 @@ namespace Slickline
 
 		private readonly List<PlayerPanel> _panels = new List<PlayerPanel>();
 		private RectTransform _safeArea;
+		private Text _bannerLabel;
+		private RectTransform _bannerRect;
+		private float _bannerShownAt = -100f;
+		private float _bannerDuration = 1.8f;
+		private int _lastBeaconCount = -1;
+		private bool _wasInHeadstart;
 		private Text _timerLabel;
 		private Text _beaconCaption;
 		private readonly List<Image> _beaconPips = new List<Image>();
@@ -148,7 +176,65 @@ namespace Slickline
 
 			UpdatePanels();
 			UpdateBeacons();
+			UpdateBanner();
 			UpdatePerformance();
+		}
+
+		/// <summary>
+		/// Centre-screen callout. One line at a time on purpose: the HUD already carries every
+		/// number, so the banner is only for the two or three moments a player must not miss.
+		/// </summary>
+		public void ShowBanner(string message, Color color, float duration = 1.6f)
+		{
+			if (_bannerLabel == null)
+			{
+				return;
+			}
+
+			_bannerLabel.text = message;
+			_bannerLabel.color = color;
+			_bannerShownAt = Time.unscaledTime;
+			_bannerDuration = Mathf.Max(0.2f, duration);
+		}
+
+		/// <summary>
+		/// Banner life cycle: a fast pop in, a hold, a fade out. Unscaled, so the round-end slow
+		/// motion can't leave a callout hanging on screen at a third speed.
+		/// </summary>
+		private void UpdateBanner()
+		{
+			if (_bannerLabel == null)
+			{
+				return;
+			}
+
+			float elapsed = Time.unscaledTime - _bannerShownAt;
+			if (elapsed < 0f || elapsed > _bannerDuration)
+			{
+				if (_bannerLabel.color.a != 0f)
+				{
+					Color hidden = _bannerLabel.color;
+					hidden.a = 0f;
+					_bannerLabel.color = hidden;
+				}
+				return;
+			}
+
+			const float riseTime = 0.18f;
+			float fadeTime = Mathf.Min(0.5f, _bannerDuration * 0.4f);
+
+			Color color = _bannerLabel.color;
+			color.a = elapsed < riseTime
+				? elapsed / riseTime
+				: Mathf.Clamp01((_bannerDuration - elapsed) / fadeTime);
+			_bannerLabel.color = color;
+
+			if (_bannerRect != null)
+			{
+				_bannerRect.localScale = Vector3.one * (elapsed < riseTime
+					? Mathf.Lerp(1.3f, 1f, elapsed / riseTime)
+					: 1f);
+			}
 		}
 
 		#region Construction
@@ -230,6 +316,12 @@ namespace Slickline
 				{
 					Destroy(_panels[i].Root.gameObject);
 				}
+				// The edge glow is a sibling of the cluster, not a child of it, so it has to be torn
+				// down alongside or a rebuild stacks a second glow on the first.
+				if (_panels[i].EdgeGlow != null)
+				{
+					Destroy(_panels[i].EdgeGlow.gameObject);
+				}
 			}
 			_panels.Clear();
 
@@ -267,8 +359,24 @@ namespace Slickline
 			float direction = leftSide ? 1f : -1f;
 			TextAnchor edgeAligned = leftSide ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
 
+			// Screen-edge glow, behind everything and on this player's own side. Two players share
+			// one screen, so every warning has to say who it is about - here that is the side it
+			// appears on, which peripheral vision reads without leaving the fight.
+			RectTransform glow = CreateRect("EdgeGlow_" + player.DisplayName, _safeArea,
+				corner, new Vector2(corner.x, 0f), Vector2.zero, new Vector2(300f, 0f));
+			glow.anchorMin = new Vector2(corner.x, 0f);
+			glow.anchorMax = new Vector2(corner.x, 1f);
+			glow.sizeDelta = new Vector2(300f, 0f);
+			// The gradient fades to the right as authored; the right-hand player's copy is mirrored.
+			glow.localScale = new Vector3(leftSide ? 1f : -1f, 1f, 1f);
+			panel.EdgeGlow = glow.gameObject.AddComponent<Image>();
+			panel.EdgeGlow.sprite = SlicklineShapes.EdgeGradient();
+			panel.EdgeGlow.raycastTarget = false;
+			panel.EdgeGlow.color = new Color(player.RoleColor.r, player.RoleColor.g, player.RoleColor.b, 0f);
+
 			panel.Root = CreateRect("Panel_" + player.DisplayName, _safeArea, corner, corner,
 				new Vector2(direction * 28f, 24f), new Vector2(560f, 360f));
+			panel.RestPosition = panel.Root.anchoredPosition;
 
 			// Rows, bottom-up. x is measured from the screen-edge side of the cluster.
 			const float cellsY = 0f;
@@ -286,6 +394,7 @@ namespace Slickline
 			panel.HealthFill = BuildFramedBar(panel.Root, "Health", corner, direction,
 				new Vector2(direction * 0f, healthY), HealthFrameSize, HealthFrameSprite,
 				HealthWindowMin, HealthWindowMax, leftSide, player.RoleColor);
+			panel.HealthTrail = BuildTrail(panel.HealthFill);
 
 			panel.HealthLabel = CreateText(panel.Root, "100", corner, corner,
 				new Vector2(direction * (HealthFrameSize.x + 14f), healthY + 14f),
@@ -387,13 +496,43 @@ namespace Slickline
 			return fill;
 		}
 
+		/// <summary>
+		/// A pale bar tucked in behind a fill, in the same track. It holds the value the fill had a
+		/// moment ago and then slides down to meet it, which is what makes the *size* of a hit
+		/// readable rather than only its result.
+		/// </summary>
+		private Image BuildTrail(Image fill)
+		{
+			RectTransform fillRect = (RectTransform)fill.transform;
+
+			RectTransform trailRect = CreateRect("Trail", fillRect.parent, Vector2.zero, Vector2.zero,
+				Vector2.zero, Vector2.zero);
+			trailRect.anchorMin = fillRect.anchorMin;
+			trailRect.anchorMax = fillRect.anchorMax;
+			trailRect.offsetMin = Vector2.zero;
+			trailRect.offsetMax = Vector2.zero;
+
+			Image trail = trailRect.gameObject.AddComponent<Image>();
+			trail.sprite = SlicklineShapes.Square();
+			trail.color = new Color(1f, 1f, 1f, 0.45f);
+			trail.type = Image.Type.Filled;
+			trail.fillMethod = Image.FillMethod.Horizontal;
+			trail.fillOrigin = fill.fillOrigin;
+			trail.raycastTarget = false;
+
+			// Directly behind the fill, and so still in front of nothing but the track - the frame
+			// is the last sibling and keeps masking both.
+			trailRect.SetSiblingIndex(fillRect.GetSiblingIndex());
+			return trail;
+		}
+
 		private AbilityCell BuildCell(RectTransform parent, SlicklineAbility ability, Vector2 corner,
 			float direction, int index, float y)
 		{
 			RectTransform cellRoot = CreateRect("Cell_" + ability.AbilityLabel, parent, corner, corner,
 				new Vector2(direction * index * (CellSize + CellGap), y), new Vector2(CellSize, CellSize));
 
-			AbilityCell cell = new AbilityCell { Ability = ability };
+			AbilityCell cell = new AbilityCell { Ability = ability, Root = cellRoot };
 
 			cell.Background = cellRoot.gameObject.AddComponent<Image>();
 			if (CellSprite != null)
@@ -451,6 +590,14 @@ namespace Slickline
 
 			// Pips are created lazily in UpdateBeacons once the RoundManager knows its beacon
 			// count; the scene builder wires beacons after the HUD exists.
+
+			// Sits above the middle of the arena rather than over it: the fight happens in the
+			// centre of the screen, and a callout drawn across it would hide the thing it is
+			// announcing.
+			_bannerLabel = CreateText(_safeArea, "", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+				new Vector2(0f, 220f), new Vector2(1200f, 90f), 52, TextAnchor.MiddleCenter,
+				new Color(1f, 1f, 1f, 0f));
+			_bannerRect = (RectTransform)_bannerLabel.transform;
 		}
 
 		private void BuildPerformanceReadout()
@@ -532,6 +679,8 @@ namespace Slickline
 						statusColor = new Color(1f, 0.35f, 0.35f);
 						panel.HealthFill.fillAmount = 0f;
 					}
+
+					UpdateHitFeedback(panel, player, panel.HealthFill.fillAmount);
 				}
 
 				// Ammo or oil tank
@@ -621,9 +770,23 @@ namespace Slickline
 						cell.NameLabel.text = cell.Ability.AbilityLabel;
 					}
 
-					cell.Background.color = ready
+					Color background = ready
 						? cell.BackgroundBase
 						: cell.BackgroundBase * new Color(0.75f, 0.75f, 0.75f, 0.9f);
+
+					// A cell that has just come back up flashes for half a second, so a player
+					// watching the arena rather than the HUD still notices the ability return.
+					if (ready && cell.Ability.ReadySince >= 0f)
+					{
+						float sinceReady = Time.time - cell.Ability.ReadySince;
+						if (sinceReady < 0.5f)
+						{
+							background = Color.Lerp(Color.white, background, sinceReady / 0.5f);
+						}
+					}
+
+					cell.Background.color = background;
+					UpdateCellPop(cell);
 					cell.NameLabel.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.55f);
 					cell.HintLabel.color = ready
 						? new Color(1f, 1f, 1f, 0.85f)
@@ -631,6 +794,91 @@ namespace Slickline
 
 				}
 			}
+		}
+
+		/// <summary>Scales a cell up on activation and lets it settle back over a quarter second.</summary>
+		private void UpdateCellPop(AbilityCell cell)
+		{
+			if (cell.Root == null || cell.Ability.LastUsedTime < 0f)
+			{
+				return;
+			}
+
+			float sinceUse = Time.time - cell.Ability.LastUsedTime;
+			float pop = sinceUse < 0.25f ? 1f - sinceUse / 0.25f : 0f;
+			cell.Root.localScale = Vector3.one * (1f + pop * 0.12f);
+		}
+
+		/// <summary>
+		/// Everything the panel does about being hit: the trailing bar, a decaying jolt, and the
+		/// screen-edge glow - which flashes on a hit and stays lit while the player is close to
+		/// death. All driven off one health reading, so the three can never disagree.
+		/// </summary>
+		private void UpdateHitFeedback(PlayerPanel panel, SlicklinePlayer player, float health01)
+		{
+			float current = Mathf.Max(0f, player.Health.CurrentHealth);
+			if (panel.LastHealth < 0f)
+			{
+				panel.LastHealth = current;
+				panel.Trail01 = health01;
+			}
+
+			if (current < panel.LastHealth - 0.01f)
+			{
+				panel.HitAt = Time.unscaledTime;
+			}
+			panel.LastHealth = current;
+
+			if (panel.HealthTrail != null)
+			{
+				// Healing (and a restart) snaps the trail up instantly: a trail that lagged *upward*
+				// would read as damage the player never took.
+				if (panel.Trail01 < health01)
+				{
+					panel.Trail01 = health01;
+				}
+				else if (Time.unscaledTime - panel.HitAt > HealthTrailDelay)
+				{
+					panel.Trail01 = Mathf.MoveTowards(panel.Trail01, health01,
+						HealthTrailSpeed * Time.unscaledDeltaTime);
+				}
+
+				panel.HealthTrail.fillAmount = panel.Trail01;
+			}
+
+			float hit01 = Mathf.Clamp01(1f - (Time.unscaledTime - panel.HitAt)
+				/ Mathf.Max(0.01f, PanelHitDuration));
+
+			if (panel.Root != null)
+			{
+				// A rattle, not a slide: the offset is random each frame and shrinks to nothing, so
+				// the cluster settles exactly where it started.
+				float amplitude = hit01 * hit01 * 12f;
+				panel.Root.anchoredPosition = panel.RestPosition + (amplitude > 0.01f
+					? new Vector2(Random.Range(-amplitude, amplitude), Random.Range(-amplitude, amplitude))
+					: Vector2.zero);
+			}
+
+			if (panel.EdgeGlow == null)
+			{
+				return;
+			}
+
+			float alpha = hit01 * 0.32f;
+			Color color = player.RoleColor;
+
+			if (!player.IsAlive)
+			{
+				alpha = 0f;
+			}
+			else if (health01 <= CriticalHealth01)
+			{
+				float pulse = 0.5f + Mathf.Sin(Time.unscaledTime * 6f) * 0.5f;
+				alpha = Mathf.Max(alpha, 0.1f + pulse * 0.15f);
+				color = new Color(1f, 0.25f, 0.25f);
+			}
+
+			panel.EdgeGlow.color = new Color(color.r, color.g, color.b, alpha);
 		}
 
 		/// <summary>
@@ -698,6 +946,21 @@ namespace Slickline
 
 			int total = round.Beacons.Count;
 			int done = round.ActivatedBeaconCount;
+
+			// Two moments the pips and the clock alone announce too quietly: a beacon landing, and
+			// the Hunters being let off the leash.
+			if (_lastBeaconCount >= 0 && done > _lastBeaconCount)
+			{
+				ShowBanner(done >= total ? "ALL BEACONS ACTIVATED" : "BEACON " + done + " / " + total,
+					new Color(0.4f, 1f, 0.7f));
+			}
+			_lastBeaconCount = done;
+
+			if (_wasInHeadstart && !round.InHeadstart && round.State == RoundState.Playing)
+			{
+				ShowBanner("THE HUNT IS ON", new Color(1f, 0.6f, 0.35f));
+			}
+			_wasInHeadstart = round.InHeadstart;
 
 			if (total > 0)
 			{

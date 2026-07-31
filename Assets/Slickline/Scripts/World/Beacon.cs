@@ -142,6 +142,10 @@ namespace Slickline
 			EffectRing.Spawn(transform.position, Radius * 0.4f, Radius * 1.3f, 0.6f, ActivatedColor);
 			EffectRing.Spawn(transform.position, 0.2f, Radius * 0.9f, 0.3f, new Color(1f, 1f, 1f, 0.8f), 0.4f);
 			ArenaCamera.Shake(0.5f, 0.45f);
+			// Pulls out rather than in: a beacon completing is map information, so the frame it
+			// lands on should show more of the map, not less.
+			ArenaCamera.Punch(0.8f);
+			HitStop.Do(0.07f);
 			UpdateVisuals();
 
 			RoundManager.Instance?.NotifyBeaconActivated(this);

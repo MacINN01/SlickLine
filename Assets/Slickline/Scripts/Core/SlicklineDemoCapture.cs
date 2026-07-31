@@ -28,6 +28,13 @@ namespace Slickline
 		/// <summary>Oil cells forced onto the field during the stress phase.</summary>
 		private const float StressRadius = 13f;
 
+		/// <summary>
+		/// True for a run driven by --capture. Read by presentation code that would otherwise move
+		/// the clock underneath the scripted phases - the round-end slow motion in particular. The
+		/// harness measures the simulation, not the feel.
+		/// </summary>
+		public static bool Capturing { get; private set; }
+
 		private string _outputDirectory;
 		private SlicklinePlayer _hunter;
 		private SlicklinePlayer _slick;
@@ -61,6 +68,8 @@ namespace Slickline
 			{
 				return;
 			}
+
+			Capturing = true;
 
 			GameObject go = new GameObject("SlicklineDemoCapture");
 			SlicklineDemoCapture harness = go.AddComponent<SlicklineDemoCapture>();

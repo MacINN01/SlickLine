@@ -172,6 +172,7 @@ namespace Slickline
 			_oil?.SpendTank(TankCost);
 			EffectRing.Spawn(_origin, 0.3f, 2.2f, 0.3f, RingColor, 0.3f);
 			ArenaCamera.Shake(0.22f, 0.2f);
+			ArenaCamera.Kick(direction.normalized, 0.22f);
 			_nextAfterimageTime = 0f;
 
 			if (_trail != null)
@@ -310,6 +311,7 @@ namespace Slickline
 					targetIsOiled ? new Color(1f, 0.95f, 0.85f, 0.9f) : new Color(1f, 1f, 1f, 0.5f),
 					0.4f);
 				ArenaCamera.Shake(targetIsOiled ? 0.55f : 0.25f, 0.3f);
+				ArenaCamera.Kick(direction, targetIsOiled ? 0.5f : 0.2f);
 				// The oiled hit is the ability's whole payoff, so it earns the longest freeze
 				// in the game; the dry clip barely registers.
 				HitStop.Do(targetIsOiled ? 0.09f : 0.04f);

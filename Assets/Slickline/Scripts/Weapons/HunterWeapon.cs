@@ -538,6 +538,9 @@ namespace Slickline
 			SpawnMuzzleFlash(origin, mode, 0.5f);
 			SlicklineAudio.MaintainLoop("flame_loop", 0.55f);
 			ArenaCamera.Shake(0.045f, 0.09f);
+			// Steady pressure back along the nozzle rather than the single shove a shot gets: held
+			// fire should lean on the view, not rattle it.
+			ArenaCamera.Kick(-AimDirection, 0.02f);
 		}
 
 		/// <summary>One tick's worth of fire puffs, sized to the current mode's reach.</summary>
@@ -607,6 +610,9 @@ namespace Slickline
 			SpawnMuzzleFlash(origin, mode, 1.35f);
 			SlicklineAudio.PlayVaried(mode.PullDistance > 0f ? "shot_harpoon" : "shot_scatter", 0.7f);
 			ArenaCamera.Shake(0.32f, 0.22f);
+			// Recoil: the view is shoved back along the shot, which is the difference between a
+			// weapon that fires and one that kicks.
+			ArenaCamera.Kick(-AimDirection, mode.PullDistance > 0f ? 0.34f : 0.28f);
 		}
 
 		/// <summary>Fast, pale muzzle sparks tracing the pellet fan. Reuses the ember system.</summary>

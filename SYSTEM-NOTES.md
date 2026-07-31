@@ -113,6 +113,28 @@ would compete with `RoundManager` over who ends the round, so the two characters
 directly in the scene with their `PlayerID`s set, which is all the engine needs to link each
 character to its `InputManager`.
 
+## Ambience (`Scripts/World/ArenaAmbience.cs`)
+
+The depot's idle life, spawned at runtime by `SlicklineBootstrap` so the saved scene carries no
+wiring. Three strands, all reading state the game already tracks rather than keeping any of its
+own: **air** (dust motes and a near-invisible haze drifting over the whole arena, prewarmed so a
+restart never shows them starting up), **the slick** (bubbles surfacing on rejection-sampled oiled
+cells, plus a gurgle loop whose volume follows `OilField.OilCellCount` — silence genuinely means
+no oil), and **dread** (an always-on hum-and-wind bed, distant creaks/drips/clanks on a long random
+timer, a beating two-sine drone fading in over the round's last thirty seconds to match the HUD
+clock going red, and a heartbeat rising as either player drops below 35% health). Every loop goes
+through `SlicklineAudio.MaintainLoop`, so the round ending silences everything but the bed by
+starvation — no cleanup code. The loop clips keep their tonal partials at integer cycle counts over
+the buffer length so the loop points can't click; the broken lamp also plays a gated electrical
+buzz each time its flicker state machine enters a sputter, pitched off the lamp's own seeded RNG so
+capture runs stay reproducible.
+
+Audio is **asset-first**: `SlicklineAudio` loads `Resources/Audio/<name>.wav` when the file
+exists and only falls back to its in-code synthesiser for names with no asset. **Slickline →
+Setup → Bake Audio Assets** renders the whole catalogue to those .wav files (committed), so every
+shipped sound can be auditioned in the inspector and replaced by overwriting its file — the
+synthesiser is the generator and the safety net, not the delivery mechanism.
+
 ## Camera and scene generation
 
 `ArenaCamera` frames every living player, zooming out as they separate and clamping to the arena

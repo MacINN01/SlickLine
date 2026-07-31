@@ -40,6 +40,10 @@ namespace Slickline
 		[Tooltip("Length of a round in seconds. When the clock reaches zero the Slick has survived, which is its second win condition.")]
 		public float RoundDuration = 180f;
 
+		[Header("Slick scaling")]
+		[Tooltip("Extra maximum HP the Slick gains for every Hunter beyond the first. The Slick is one monster against a team: its health pool has to grow with the guns pointed at it, or three Hunters simply divide the same fight by three.")]
+		public float SlickHealthPerExtraHunter = 55f;
+
 		public RoundState State { get; private set; } = RoundState.Playing;
 
 		/// <summary>Seconds left on the round clock. Only ever counts down while Playing.</summary>
@@ -120,6 +124,39 @@ namespace Slickline
 			if (player != null && !_players.Contains(player))
 			{
 				_players.Add(player);
+				ApplySlickScaling();
+			}
+		}
+
+		/// <summary>
+		/// Sets every Slick's health pool from the number of Hunters registered. Recomputed on each
+		/// registration rather than once on a delay, because players register from Start in an order
+		/// nothing guarantees; the last registration leaves the final answer. Registration only
+		/// happens during scene load, so resetting CurrentHealth here never erases mid-round damage.
+		/// </summary>
+		private void ApplySlickScaling()
+		{
+			int hunters = 0;
+			for (int i = 0; i < _players.Count; i++)
+			{
+				if (_players[i].Role == PlayerRole.Hunter)
+				{
+					hunters++;
+				}
+			}
+
+			float bonus = SlickHealthPerExtraHunter * Mathf.Max(0, hunters - 1);
+			for (int i = 0; i < _players.Count; i++)
+			{
+				SlicklinePlayer slick = _players[i];
+				if (slick.Role != PlayerRole.Slick || slick.Health == null)
+				{
+					continue;
+				}
+
+				float scaled = slick.Health.InitialHealth + bonus;
+				slick.Health.MaximumHealth = scaled;
+				slick.Health.SetHealth(scaled);
 			}
 		}
 

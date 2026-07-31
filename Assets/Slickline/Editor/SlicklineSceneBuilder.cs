@@ -1494,8 +1494,12 @@ namespace Slickline.EditorTools
 			movement.InterpolateMovementSpeed = true;
 
 			Health health = characterObject.AddComponent<Health>();
-			health.InitialHealth = isHunter ? 100f : 90f;
-			health.MaximumHealth = isHunter ? 100f : 90f;
+			// The Slick is a monster a whole team is meant to fear, not a second player with a
+			// different kit: one Hunter's full harpoon rack (6 x 34) no longer finishes it alone.
+			// RoundManager adds SlickHealthPerExtraHunter on top of this for every Hunter past the
+			// first, so the pool grows with the team size.
+			health.InitialHealth = isHunter ? 100f : 170f;
+			health.MaximumHealth = isHunter ? 100f : 170f;
 			// Eliminated players stay in the scene (disabled) so the HUD can still show them.
 			health.DestroyOnDeath = false;
 			health.DisableControllerOnDeath = true;
@@ -1579,7 +1583,7 @@ namespace Slickline.EditorTools
 
 				SlickBurst burst = characterObject.AddComponent<SlickBurst>();
 				burst.Button = AbilityButton.SecondaryShoot;
-				burst.Cooldown = 6f;
+				burst.Cooldown = 5f;
 				burst.InputHint = "RCtrl";
 
 				SlickCharge charge = characterObject.AddComponent<SlickCharge>();

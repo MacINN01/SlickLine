@@ -31,16 +31,16 @@ namespace Slickline
 		public float TankCost = 15f;
 
 		[Header("Damage")]
-		[Tooltip("Damage dealt to a Hunter hit while it is standing in oil - the payoff for preparing the ground first.")]
-		public float Damage = 32f;
+		[Tooltip("Damage dealt to a Hunter hit while it is standing in oil. DESIGN.md calls this critical: two oiled hits end a Hunter, which is why standing in the Slick's territory should be terrifying.")]
+		public float Damage = 55f;
 
 		[Tooltip("Damage dealt to a Hunter hit on dry ground. Lower on purpose, but not zero: a Charge that connects should always mean something, or the Slick has no answer at all to a Hunter who keeps its feet clean.")]
-		public float DryDamage = 12f;
+		public float DryDamage = 16f;
 
 		public float HitRadius = 1.1f;
 
 		[Tooltip("Knockback applied to a Hunter that gets hit, oiled or not.")]
-		public float KnockbackForce = 12f;
+		public float KnockbackForce = 15f;
 
 		[Header("Scripted control")]
 		[Tooltip("Set by the bot AI (and the capture harness) immediately before UseAbility to steer the dash. Cleared the moment it is used.")]

@@ -17,8 +17,8 @@ namespace Slickline
 	public class OilTraction : CharacterAbility
 	{
 		[Header("On oil")]
-		[Tooltip("Speed multiplier while standing in oil. The Slick is still much faster there - this only stops the Hunter treating a slick as normal ground.")]
-		public float OiledSpeedMultiplier = 0.78f;
+		[Tooltip("Speed multiplier while standing in oil. Oil is the monster's territory: a Hunter caught in it is slow enough that an incoming Charge is a real death sentence, not an inconvenience.")]
+		public float OiledSpeedMultiplier = 0.68f;
 
 		[Tooltip("Acceleration while on oil. Low = the Hunter slides through turns instead of cornering.")]
 		public float OiledAcceleration = 5.5f;

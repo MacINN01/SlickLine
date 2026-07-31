@@ -20,8 +20,8 @@ namespace Slickline
 	public class SlickRegen : CharacterAbility
 	{
 		[Header("Regeneration")]
-		[Tooltip("HP per second while in oil and out of combat.")]
-		public float HealPerSecond = 5f;
+		[Tooltip("HP per second while in oil and out of combat. High enough that letting a wounded Slick slip back into its slick undoes real progress - killing the monster means pressing the advantage, not trading pot-shots.")]
+		public float HealPerSecond = 9f;
 
 		[Tooltip("Seconds after taking damage before healing resumes. The anti-facetank gate.")]
 		public float DelayAfterDamage = 3f;

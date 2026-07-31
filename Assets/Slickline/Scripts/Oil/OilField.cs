@@ -483,6 +483,29 @@ namespace Slickline
 			return true;
 		}
 
+		/// <summary>
+		/// Cell coordinates for a world position, or false outside the grid. Public for ArenaNav,
+		/// which walks this grid as its navigation map.
+		/// </summary>
+		public bool TryGetCellCoordinates(Vector2 worldPosition, out int x, out int y)
+		{
+			return TryGetCell(worldPosition, out x, out y);
+		}
+
+		/// <summary>
+		/// True if this cell exists and no wall was baked into it. The bots' pathfinding reads the
+		/// arena through this - the baked Blocked cells ARE the walls, so the oil grid doubles as
+		/// the walkability map and navigation needs no second bake of its own.
+		/// </summary>
+		public bool IsWalkableCell(int x, int y)
+		{
+			if (_cells == null || x < 0 || y < 0 || x >= Width || y >= Height)
+			{
+				return false;
+			}
+			return _cells[y * Width + x] != CellBlocked;
+		}
+
 		#endregion
 
 		#region Mutations

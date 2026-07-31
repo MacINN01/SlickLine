@@ -166,6 +166,14 @@ It plays whatever kit the loadout picked: the flamethrower presses in, the harpo
 backpedals, deployable gadgets get staked on the beacon it is channelling. Steering is SlickAI's
 whisker fan with the oil bonus inverted into a penalty — oil costs the Hunter speed and grip, so
 it prefers the dry lane but never refuses to wade in after a target.
+
+Goal-directed movement in both bots routes through **`ArenaNav`**, an A* over the oil grid's baked
+Blocked cells — the walls were already a walkability map at half-unit resolution, so navigation
+needed no bake of its own. Whisker steering is purely local and ground into whichever wall stood
+between it and a goal in the next room, at the same spot every round; A* string-pulls the path and
+hands the bots a direction, the whiskers stay on top for smoothing, and the straight line remains
+the fallback when no route exists. Walkable cells are inflated by one cell (about the character
+radius) so a path never hugs a wall the body can't follow.
 `HunterWeapon.ReleaseTrigger` exists because a scripted driver has no trigger to let go of:
 without it a held semi-auto weapon fires exactly once per round.
 

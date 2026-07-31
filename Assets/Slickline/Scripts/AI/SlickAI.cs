@@ -135,6 +135,9 @@ namespace Slickline
 		// Randomised once per bot so two of them would not wander in lockstep.
 		private float _wanderSeed;
 
+		private Vector2 _navDirection;
+		private float _nextNavTime;
+
 		/// <summary>
 		/// Puts a bot on a Slick. Called by the loadout screen when BOT is picked. The rename and
 		/// the hint change happen here, immediately, because the HUD rebuilds its panels in the
@@ -545,13 +548,16 @@ namespace Slickline
 				return;
 			}
 
-			// Phase one: drive straight over the beacon, so its centre gets painted - orbiting the
-			// rim alone leaves a dry heart that RingIsPainted rightly refuses to sign off on.
+			// Phase one: drive over the beacon, so its centre gets painted - orbiting the rim
+			// alone leaves a dry heart that RingIsPainted rightly refuses to sign off on. Routed,
+			// because a beacon dealt into a far room used to mean milling at the near wall until
+			// the blacklist gave up on it; the blacklist stays as the fallback for a genuinely
+			// unreachable target.
 			if (_claimOrbitUntil <= 0f)
 			{
 				if (distance > 0.6f)
 				{
-					Move(toBeacon);
+					Move(NavigateToward(target.transform.position));
 					return;
 				}
 				_claimOrbitUntil = Time.time + 4.5f;
@@ -651,7 +657,7 @@ namespace Slickline
 			// harpoon knockback doesn't bounce the bot out of it.
 			if (toBeacon.magnitude > insideRadius)
 			{
-				Move(toBeacon);
+				Move(NavigateToward(_contestedBeacon.transform.position));
 				return;
 			}
 
@@ -681,7 +687,7 @@ namespace Slickline
 			// of dying on the approach.
 			if (distance > _charge.Distance * 0.85f)
 			{
-				Move(toHunter);
+				Move(NavigateToward(_hunter.Position));
 				return;
 			}
 
@@ -724,7 +730,7 @@ namespace Slickline
 				{
 					_hasRecoverTarget = false; // arrived on a cell that turned out dry: re-probe
 				}
-				Move(toTarget);
+				Move(NavigateToward(_recoverTarget));
 			}
 			else
 			{
@@ -760,6 +766,24 @@ namespace Slickline
 		#endregion
 
 		#region Steering
+
+		/// <summary>
+		/// Routed direction toward a goal, throttled to a few A* queries a second. Falls back to
+		/// the straight line when no route exists, which hands the problem back to the whiskers
+		/// and the claim blacklist - never worse than the pre-pathfinding behaviour.
+		/// </summary>
+		private Vector2 NavigateToward(Vector2 target)
+		{
+			if (Time.time >= _nextNavTime)
+			{
+				_nextNavTime = Time.time + 0.15f;
+				Vector2 position = transform.position;
+				_navDirection = ArenaNav.TryDirection(position, target, out Vector2 routed)
+					? routed
+					: target - position;
+			}
+			return _navDirection;
+		}
 
 		/// <summary>Slow Perlin drift, so wandering and kiting have a hand-driven wobble to them.</summary>
 		private Vector2 WanderDirection()

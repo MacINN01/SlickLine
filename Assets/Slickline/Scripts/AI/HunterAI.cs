@@ -112,6 +112,9 @@ namespace Slickline
 		private Beacon _channelTarget;
 		private bool _stakedAtTarget;
 
+		private Vector2 _navDirection;
+		private float _nextNavTime;
+
 		/// <summary>
 		/// Puts a bot on a Hunter. Called by the loadout screen when BOT is picked for the Hunter's
 		/// control row. The rename and the hint change happen here, immediately, because the HUD
@@ -383,7 +386,7 @@ namespace Slickline
 			{
 				// Walking the memory: push the last known spot; Decide flips to Channel once the
 				// memory expires. Burn a path if the ground underfoot is slowing us down.
-				Move(distance > 0.8f ? toTarget : WanderDirection());
+				Move(distance > 0.8f ? NavigateToward(target) : WanderDirection());
 				BurnPathIfOiled();
 				return;
 			}
@@ -394,7 +397,9 @@ namespace Slickline
 			bool standoff = mode.PullDistance > 0f;
 			if (distance > preferred)
 			{
-				Move(toTarget);
+				// Routed, not straight: a visible Slick can still be on the far side of a sill or
+				// a fence, and walking the wall face is exactly the bug this bot shipped with.
+				Move(NavigateToward(target));
 			}
 			else if (standoff && distance < preferred * 0.7f)
 			{
@@ -469,7 +474,9 @@ namespace Slickline
 
 			Vector2 toTruck = (Vector2)_truck.transform.position - (Vector2)transform.position;
 			// Well inside the radius, so a knockback graze doesn't reset the refill timer.
-			Move(toTruck.magnitude > _truck.Radius * 0.4f ? toTruck : Vector2.zero);
+			Move(toTruck.magnitude > _truck.Radius * 0.4f
+				? NavigateToward(_truck.transform.position)
+				: Vector2.zero);
 		}
 
 		private void ActChannel(RoundManager round)
@@ -493,7 +500,7 @@ namespace Slickline
 
 			if (toBeacon.magnitude > 0.6f)
 			{
-				Move(toBeacon);
+				Move(NavigateToward(target.transform.position));
 				BurnPathIfOiled();
 				return;
 			}
@@ -571,6 +578,24 @@ namespace Slickline
 		#endregion
 
 		#region Steering
+
+		/// <summary>
+		/// Routed direction toward a goal, throttled to a few A* queries a second. Falls back to
+		/// the straight line when no route exists, which hands the problem back to the whiskers -
+		/// never worse than the pre-pathfinding behaviour.
+		/// </summary>
+		private Vector2 NavigateToward(Vector2 target)
+		{
+			if (Time.time >= _nextNavTime)
+			{
+				_nextNavTime = Time.time + 0.15f;
+				Vector2 position = transform.position;
+				_navDirection = ArenaNav.TryDirection(position, target, out Vector2 routed)
+					? routed
+					: target - position;
+			}
+			return _navDirection;
+		}
 
 		/// <summary>Slow Perlin drift for the rare moment with no goal at all.</summary>
 		private Vector2 WanderDirection()

@@ -176,12 +176,40 @@ namespace Slickline.EditorTools
 			new WallSeg("Crate_Yard_B", 20.3f,   3.2f, 1.4f, 1.4f)
 		};
 
-		private static readonly Vector2[] BeaconPositions =
+		/// <summary>
+		/// Every room a beacon can be dealt into, in sketch units like the tables above. Three
+		/// beacons out of five rooms, with BeaconSpawner's group rule keeping at least one in the
+		/// south, gives nine boards. Each anchor is centred in open floor so the 3.5 m capture ring
+		/// clears the walls, sills and crates around it.
+		/// </summary>
+		private static readonly BeaconSpawnSlot[] BeaconRooms =
 		{
-			new Vector2(5.5f, 11f),     // A1, the room with the split south wall
-			new Vector2(-17.5f, 0.5f),  // A3, the western alcove
-			new Vector2(10f, -11.5f)    // B2
+			new BeaconSpawnSlot { Label = "A1", Position = new Vector2(5.5f, 11f) },    // split south wall
+			new BeaconSpawnSlot { Label = "A2", Position = new Vector2(-4.7f, 5.4f) },  // pocket inside the L
+			new BeaconSpawnSlot { Label = "A3", Position = new Vector2(-17.5f, 0.5f) }, // western alcove
+			new BeaconSpawnSlot { Label = "B1", Position = new Vector2(2f, -11.5f) },   // east of the pallet
+			new BeaconSpawnSlot { Label = "B2", Position = new Vector2(10f, -11.5f) }
 		};
+
+		/// <summary>
+		/// Rooms the beacons are parked in inside the saved scene, and where the lighting rig hangs
+		/// their glow and hazard sweep. Runtime redraws the layout every round, so these decide what
+		/// the arena looks like with the scene open in the editor - and nothing else.
+		/// </summary>
+		private static readonly Vector2[] BeaconPositions = { Room("A1"), Room("A3"), Room("B2") };
+
+		private static Vector2 Room(string label)
+		{
+			for (int i = 0; i < BeaconRooms.Length; i++)
+			{
+				if (BeaconRooms[i].Label == label)
+				{
+					return BeaconRooms[i].Position;
+				}
+			}
+
+			throw new System.ArgumentException("No beacon room named " + label, nameof(label));
+		}
 
 		// The truck lives in the yard now - outside, on the asphalt, under the floodlight.
 		// Rotated so the resupply pile reads along the bay instead of across it.
@@ -1239,6 +1267,24 @@ namespace Slickline.EditorTools
 		private static void BuildBeacons()
 		{
 			GameObject root = new GameObject("Beacons");
+
+			// Slots are stored in world space: the component runs at play time, long after the
+			// sketch-unit tables have been scaled away.
+			BeaconSpawner spawner = root.AddComponent<BeaconSpawner>();
+			spawner.Slots = new BeaconSpawnSlot[BeaconRooms.Length];
+			for (int i = 0; i < BeaconRooms.Length; i++)
+			{
+				spawner.Slots[i] = new BeaconSpawnSlot
+				{
+					Label = BeaconRooms[i].Label,
+					Position = S(BeaconRooms[i].Position)
+				};
+			}
+
+			spawner.Randomize = true;
+			spawner.MinimumPerGroup = 1;
+			spawner.Seed = -1;
+			spawner.GizmoRadius = 3.5f;
 
 			for (int i = 0; i < BeaconPositions.Length; i++)
 			{

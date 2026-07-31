@@ -41,6 +41,29 @@ completion the beacon calls `OilField.SealArea`, which both wipes the oil in rad
 those cells Sealed so `AddOil` can never refill them — that is how "permanently removes oil" is
 enforced, rather than by repeatedly clearing.
 
+## Beacon rooms (`Scripts/World/BeaconSpawner.cs`)
+
+Which rooms the three beacons stand in is drawn fresh in `Awake` every round, before
+`Beacon.Start` registers and long before any `Update` reads a position. The draw is over **five
+hand-placed room anchors**, not free coordinates: this arena is a floor plan, and an arbitrary
+point lands inside the wedge, behind the centre room's sill or on a crate, while a 3.5 m capture
+ring has to sit in open floor to be walked into and contested at all. The anchors are `A1`, `A2`
+(the pocket the L cuts out of A2), `A3` (the western alcove), `B1` (east of the pallet) and `B2`.
+
+The leading letter is the group, and `MinimumPerGroup` (1 by default) makes each group contribute
+before the draw is filled out. Without it a plain three-of-five draw can legally return A1+A2+A3
+and put every objective in the northern half, handing the round to whoever starts up there; with
+it there are nine boards, all of them straddling the building. `Seed` is `-1` for a fresh layout
+each round, or any non-negative value to reproduce one exactly — the layout and its seed are
+logged at startup and recorded by the self-test, so a screenshot set can be tied back to the board
+it came from.
+
+The lighting rig hangs an amber glow and a rotating hazard cone on each beacon from its **own**
+hierarchy, not as children of the beacon, so the spawner drags them along by index
+(`BeaconGlow_i` / `BeaconSweep_i` follow `Beacon_(i+1)`, the pairing the scene builder creates
+them in). Without that the rooms would light up where no objective is. The plinth, shadow and core
+sprites are real children and need no help.
+
 ## Abilities (`Scripts/Characters/`)
 
 All four abilities extend the engine's `CharacterAbility` through a shared `SlicklineAbility` base,

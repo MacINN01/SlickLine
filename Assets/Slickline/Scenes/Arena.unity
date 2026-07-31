@@ -35539,6 +35539,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2119577018}
+  - component: {fileID: 2119577019}
   m_Layer: 0
   m_Name: Beacons
   m_TagString: Untagged
@@ -35564,6 +35565,36 @@ Transform:
   - {fileID: 1891127537}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2119577019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2119577017}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4ea2fb8ee254256b79fe434b540f96a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Slots:
+  - Label: A1
+    Position: {x: 11, y: 22}
+  - Label: A2
+    Position: {x: -9.4, y: 10.8}
+  - Label: A3
+    Position: {x: -35, y: 1}
+  - Label: B1
+    Position: {x: 4, y: -23}
+  - Label: B2
+    Position: {x: 20, y: -23}
+  Randomize: 1
+  MinimumPerGroup: 1
+  Seed: -1
+  AttachmentPrefixes:
+  - BeaconGlow_
+  - BeaconSweep_
+  GizmoRadius: 3.5
 --- !u!1 &2120835750
 GameObject:
   m_ObjectHideFlags: 0

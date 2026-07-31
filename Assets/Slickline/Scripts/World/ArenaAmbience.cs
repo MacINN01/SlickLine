@@ -202,6 +202,9 @@ namespace Slickline
 			velocity.space = ParticleSystemSimulationSpace.World;
 			velocity.x = new ParticleSystem.MinMaxCurve(0.08f, 0.2f);
 			velocity.y = new ParticleSystem.MinMaxCurve(-0.06f, 0.06f);
+			// Unity requires all three axes to share a curve mode; a defaulted z (plain constant)
+			// next to the two-constant x/y throws every frame the system simulates.
+			velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
 
 			ParticleSystem.NoiseModule noise = system.noise;
 			noise.enabled = true;

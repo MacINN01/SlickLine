@@ -34,7 +34,9 @@ specified. Occupancy is a **distance check against the registered player list**,
 collider. That is a deliberate choice: trigger-based capture points have a standing bug where a
 missed `OnTriggerExit` (death, teleport, disabled collider) leaves a stale activator channelling
 forever, and with three beacons and two players the distance test costs six comparisons a frame.
-A Slick inside the radius clears the activator, so progress **halts without resetting**. On
+A Slick inside the radius clears the activator, so progress **halts without resetting**. Presence
+also requires line of sight to the beacon — a player inside the radius but behind a wall neither
+channels nor contests, and the ammo truck applies the same rule. On
 completion the beacon calls `OilField.SealArea`, which both wipes the oil in radius and marks
 those cells Sealed so `AddOil` can never refill them — that is how "permanently removes oil" is
 enforced, rather than by repeatedly clearing.
@@ -45,7 +47,10 @@ All four abilities extend the engine's `CharacterAbility` through a shared `Slic
 so the `Character` owns their update order, input routing and freeze-on-round-end — there is no
 parallel update loop. The base adds the two things `CharacterAbility` lacks: a cooldown timer and a
 charge count, both exposed read-only so the HUD can draw any ability without knowing what it does.
-**Burst** floods a radius with oil and applies a slow to Hunters inside. **Charge** follows the same
+**Burst** floods a radius with oil and applies a slow to Hunters inside — but not through a wall:
+damage and slow are gated by the same line-of-sight raycast the Hunter's weapons use, and the oil
+flood itself is painted with per-cell line of sight, so a detonation against a wall floods one
+side of it only. **Charge** follows the same
 movement pattern as the engine's own `CharacterDash2D` (take `FreeMovement`, lerp with
 `MovePosition`, hand control back) so it collides with walls like every other dash, paints oil along
 the way, and only damages a Hunter *standing in oil* — the oil condition is the design, it makes the
@@ -91,7 +96,10 @@ weapon is a `CharacterAbility` with its own four-state machine, and the whole th
 in one file. Both weapons are entries in a `WeaponMode` list (shape, rate, damage, ammo, behaviour,
 colour), so the Scatter Gun is a data entry rather than a second code path — adding a third weapon
 means adding a list element. Damage respects line of sight via a raycast against the Obstacles
-layer.
+layer (the shared `LineOfSight.Blocked` helper), and oil burning respects it separately: each
+candidate cell in the burn cone is checked with a Bresenham walk over the grid's baked Blocked
+cells (`OilField.HasLineOfSight`), so a wall protects the oil behind it without adding a physics
+query per cell per tick.
 
 The flamethrower is deliberately weaker than it was. It used to be a flat 45 dps over a 5 m, 44°
 cone that scrubbed every cell it touched — two seconds to kill, and a Hunter could erase a lane from

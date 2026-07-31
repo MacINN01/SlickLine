@@ -267,6 +267,61 @@ namespace Slickline
 			return _cells[y * Width + x] == CellSealed;
 		}
 
+		/// <summary>
+		/// True if no baked Blocked cell stands between the two points. This is the grid's own
+		/// line-of-sight test - a Bresenham walk over the cell array, no physics - so per-cell
+		/// checks inside the burn loop stay as cheap as the rest of the oil system.
+		/// </summary>
+		public bool HasLineOfSight(Vector2 from, Vector2 to)
+		{
+			if (_cells == null
+			    || !TryGetCell(from, out int fromX, out int fromY)
+			    || !TryGetCell(to, out int toX, out int toY))
+			{
+				return true;
+			}
+			return CellLineClear(fromX, fromY, toX, toY);
+		}
+
+		/// <summary>
+		/// Bresenham over the grid. The starting cell is not tested: whoever is asking is standing
+		/// in it, and colliders keep characters out of Blocked cells anyway. Diagonal corner-cutting
+		/// is possible but harmless - the thinnest wall is 1.6 units, more than three cells, so no
+		/// diagonal step ever crosses one.
+		/// </summary>
+		private bool CellLineClear(int fromX, int fromY, int toX, int toY)
+		{
+			int deltaX = Mathf.Abs(toX - fromX);
+			int deltaY = -Mathf.Abs(toY - fromY);
+			int stepX = fromX < toX ? 1 : -1;
+			int stepY = fromY < toY ? 1 : -1;
+			int error = deltaX + deltaY;
+			int x = fromX;
+			int y = fromY;
+
+			while (x != toX || y != toY)
+			{
+				int doubled = 2 * error;
+				if (doubled >= deltaY)
+				{
+					error += deltaY;
+					x += stepX;
+				}
+				if (doubled <= deltaX)
+				{
+					error += deltaX;
+					y += stepY;
+				}
+
+				if (_cells[y * Width + x] == CellBlocked)
+				{
+					return false;
+				}
+			}
+
+			return true;
+		}
+
 		#endregion
 
 		#region Mutations
@@ -274,8 +329,13 @@ namespace Slickline
 		/// <summary>
 		/// Paints a filled circle of oil. Returns the number of cells that actually became oiled,
 		/// which the Slick uses to decide whether to spend tank fuel.
+		///
+		/// requireLineOfSight makes the paint stop at walls: Burst uses it so a detonation next to
+		/// a wall floods one side only. The trail deposits leave it off - their radius (1.1) is
+		/// smaller than the thinnest wall (1.6), so they cannot reach the far side anyway, and the
+		/// per-cell walk would be pure cost on the hottest path in the oil system.
 		/// </summary>
-		public int AddOil(Vector2 center, float radius)
+		public int AddOil(Vector2 center, float radius, bool requireLineOfSight = false)
 		{
 			if (_cells == null)
 			{
@@ -285,6 +345,9 @@ namespace Slickline
 			GetCircleBounds(center, radius, out int minX, out int maxX, out int minY, out int maxY);
 			float radiusSquared = radius * radius;
 			int added = 0;
+			int centerX = 0;
+			int centerY = 0;
+			bool checkSight = requireLineOfSight && TryGetCell(center, out centerX, out centerY);
 
 			for (int y = minY; y <= maxY; y++)
 			{
@@ -297,6 +360,10 @@ namespace Slickline
 						continue; // already oiled, or sealed by a beacon
 					}
 					if ((CellCenter(x, y) - center).sqrMagnitude > radiusSquared)
+					{
+						continue;
+					}
+					if (checkSight && !CellLineClear(centerX, centerY, x, y))
 					{
 						continue;
 					}
@@ -359,6 +426,7 @@ namespace Slickline
 			float cosHalfAngle = Mathf.Cos(halfAngleDegrees * Mathf.Deg2Rad);
 			float rangeSquared = range * range;
 			int removed = 0;
+			bool originInGrid = TryGetCell(origin, out int originX, out int originY);
 
 			for (int y = minY; y <= maxY; y++)
 			{
@@ -380,6 +448,12 @@ namespace Slickline
 					// Cells right on top of the nozzle always burn - no meaningful angle there.
 					if (distanceSquared > 0.01f &&
 					    Vector2.Dot(toCell / Mathf.Sqrt(distanceSquared), direction) < cosHalfAngle)
+					{
+						continue;
+					}
+					// A wall between the nozzle and the cell protects the oil behind it - the same
+					// rule damage follows, done against the baked Blocked cells so it stays physics-free.
+					if (originInGrid && !CellLineClear(originX, originY, x, y))
 					{
 						continue;
 					}

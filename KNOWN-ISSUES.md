@@ -18,12 +18,14 @@ Honest list. Nothing here is a surprise waiting at handoff.
 
 ## Behaviour worth knowing
 
-- **The flamethrower still burns oil through walls, but far less of it.** Damage respects line of
-  sight (raycast against the Obstacles layer); oil removal still does not — the cone clears cells by
-  geometry alone. Two changes reduced the impact: cells inside a wall are baked `Blocked` at
-  startup, so there is no oil under a wall to burn in the first place, and the burn reach is only
-  70% of the weapon's range. What remains is burning oil on the *far side* of a thin interior wall.
-  A real fix means a per-cell visibility check, still out of scope for a demo.
+- **Line of sight is checked on the oil grid, not with physics, for oil burning and Burst's
+  flood.** Weapon and Burst damage use a raycast against the Obstacles layer; the flamethrower's
+  oil removal and Burst's oil paint check each candidate cell with a Bresenham walk against the
+  baked `Blocked` cells instead, so they cost no physics queries. The practical limit: a wall thinner than one cell (0.5 units) would not bake
+  any `Blocked` cells and would not stop the burn. No such wall exists — the thinnest is 1.6 —
+  but a future map with fences or grates would need either thicker colliders or a raycast here.
+  The Bresenham walk can also step diagonally through a perfectly diagonal one-cell gap; harmless
+  for the same reason.
 - **A cornered player is off-centre, though no longer pinned to the screen edge.** The camera clamp
   allows 4 units of overshoot past the arena bounds, which frames corner fights properly; the cost
   is that a strip of empty background outside the walls is visible when a player is cornered.
@@ -33,9 +35,11 @@ Honest list. Nothing here is a surprise waiting at handoff.
   is no uphill.
 - **Both players share one screen and one keyboard.** No split screen. If the two players run to
   opposite corners the camera zooms out to its maximum and both are small.
-- **Beacon and truck presence use distance checks, not colliders.** A player behind a wall but
-  within the radius still counts. On this map no beacon radius crosses a wall, but a future map
-  would need a line-of-sight test.
+- **Beacon and truck presence use distance checks plus a line-of-sight raycast, not colliders.**
+  A player within the radius but behind a wall does not count — not for channelling, contesting,
+  or refilling. On the shipped map no beacon radius crosses a wall, so the raycast only matters
+  near the truck and on future maps; the self-test proves it works by moving a beacon against a
+  wall and channelling from the far side.
 - **`Health.DestroyOnDeath` is off for players** so the HUD can keep showing an eliminated player's
   panel. The character stays in the scene with its controller, model and collider disabled.
 

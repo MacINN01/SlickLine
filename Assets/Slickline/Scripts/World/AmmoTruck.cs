@@ -1,3 +1,4 @@
+using MoreMountains.TopDownEngine;
 using UnityEngine;
 
 namespace Slickline
@@ -6,12 +7,15 @@ namespace Slickline
 	/// Static resupply point. A Hunter standing inside the radius for a couple of seconds refills
 	/// every weapon it carries. Leaving resets the timer - no partial credit.
 	///
-	/// Same distance-check approach as the Beacon, for the same reason.
+	/// Same distance-check-plus-line-of-sight approach as the Beacon, for the same reasons.
 	/// </summary>
 	public class AmmoTruck : MonoBehaviour
 	{
 		[Header("Resupply")]
 		public float Radius = 2.5f;
+
+		[Tooltip("Layers that block presence. A Hunter behind one of these is not at the truck, whatever the distance says.")]
+		public LayerMask BlockingLayers;
 
 		[Tooltip("Seconds a Hunter must stay inside to get a refill.")]
 		public float RefillTime = 2f;
@@ -33,6 +37,10 @@ namespace Slickline
 
 		private void Awake()
 		{
+			if (BlockingLayers == 0)
+			{
+				BlockingLayers = LayerManager.ObstaclesLayerMask;
+			}
 			BuildVisuals();
 		}
 
@@ -90,7 +98,8 @@ namespace Slickline
 				{
 					continue;
 				}
-				if ((player.Position - center).sqrMagnitude <= radiusSquared)
+				if ((player.Position - center).sqrMagnitude <= radiusSquared
+				    && !LineOfSight.Blocked(center, player.Position, BlockingLayers))
 				{
 					return player;
 				}

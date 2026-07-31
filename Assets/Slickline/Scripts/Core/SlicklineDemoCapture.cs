@@ -96,6 +96,7 @@ namespace Slickline
 			yield return Phase_MotionSensor();
 			yield return Phase_Flamethrower();
 			yield return Phase_AmmoTruck();
+			yield return Phase_LineOfSight();
 			yield return Phase_OilStress();
 			yield return Phase_Beacon();
 			yield return Phase_Elimination();
@@ -667,6 +668,101 @@ namespace Slickline
 			}
 
 			report(healthBefore - _slick.Health.CurrentHealth);
+		}
+
+		/// <summary>
+		/// Line of sight. The interior wall at (0, -15) is 13 x 1.6; Hunter above it, Slick below,
+		/// 3.8 apart - inside flamethrower range (4.2) and Burst radius (4.5), so only the wall can
+		/// stop what follows. Nothing may cross it: no flame damage, no oil burned, no Burst damage
+		/// or slow. Then a beacon is parked on the far side to prove presence needs sight of the
+		/// beacon, not just distance.
+		/// </summary>
+		private IEnumerator Phase_LineOfSight()
+		{
+			OilField field = OilField.Instance;
+			RoundManager round = RoundManager.Instance;
+			if (field == null || _weapon == null || round == null)
+			{
+				yield break;
+			}
+
+			_hunter.transform.position = new Vector3(0f, -13.2f, 0f);
+			_slick.transform.position = new Vector3(0f, -17f, 0f);
+			_hunterMovement.SetMovement(Vector2.zero);
+			yield return SettleSlick();
+
+			// Clean ground on both sides, then oil only under the Slick: any cell burned from here
+			// on had to be burned through the wall.
+			field.RemoveOil(new Vector2(0f, -15f), 8f);
+			field.AddOil(_slick.Position, 1.5f);
+			yield return null;
+
+			float slickHealthBefore = _slick.Health.CurrentHealth;
+			int burnedBefore = _weapon.OilCellsBurned;
+
+			float elapsed = 0f;
+			while (elapsed < 1.2f)
+			{
+				_weapon.SetAimDirection(_slick.Position - (Vector2)_hunter.transform.position);
+				_weapon.Fire();
+				elapsed += Time.deltaTime;
+				yield return null;
+			}
+
+			float flameDamage = slickHealthBefore - _slick.Health.CurrentHealth;
+			int burnedThroughWall = _weapon.OilCellsBurned - burnedBefore;
+			bool oilSurvived = field.IsOiled(_slick.Position);
+
+			yield return Shot("line_of_sight_flame");
+
+			// Burst back the other way: the shockwave must not reach the Hunter either.
+			SlickBurst burst = _slick.GetComponent<SlickBurst>();
+			float hunterHealthBefore = _hunter.Health.CurrentHealth;
+			burst?.UseAbility();
+			yield return new WaitForSeconds(0.3f);
+
+			SlowEffect slow = _hunter.GetComponent<SlowEffect>();
+			float burstDamage = hunterHealthBefore - _hunter.Health.CurrentHealth;
+			// (0, -13.9) is on the Hunter's side, just clear of the wall, and inside the Burst
+			// radius - the flood may only reach it by crossing the wall.
+			bool burstOilCrossed = field.IsOiled(new Vector2(0f, -13.9f));
+
+			Log($"LOS: flame through wall - damage {flameDamage:F1} (expected 0), " +
+			    $"cells burned {burnedThroughWall} (expected 0), oil behind wall survived={oilSurvived}");
+			Log($"LOS: burst through wall - damage {burstDamage:F1} (expected 0), " +
+			    $"hunter slowed={slow != null && slow.IsSlowed} (expected False), " +
+			    $"oil crossed the wall={burstOilCrossed} (expected False)");
+
+			// Beacon occupancy. The last beacon is borrowed and put back: Phase_Beacon drives the
+			// first one, so residual progress here (progress never resets by design) affects nothing.
+			if (round.Beacons.Count > 0)
+			{
+				Beacon beacon = (Beacon)round.Beacons[round.Beacons.Count - 1];
+				Vector3 originalPosition = beacon.transform.position;
+				beacon.transform.position = new Vector3(0f, -17f, 0f);
+
+				// The Slick contests any beacon it can see, so park it well outside the radius.
+				_slick.transform.position = new Vector3(15f, -17f, 0f);
+				yield return SettleSlick();
+
+				float progressBefore = beacon.ActivationProgress;
+				_hunter.transform.position = new Vector3(0f, -13.8f, 0f); // 3.2m away, wall between
+				yield return new WaitForSeconds(1.2f);
+				float progressThroughWall = beacon.ActivationProgress - progressBefore;
+
+				float progressAfterWall = beacon.ActivationProgress;
+				_hunter.transform.position = new Vector3(0f, -17.8f, 0f); // 0.8m away, clear sight
+				yield return new WaitForSeconds(1.2f);
+				float progressWithSight = beacon.ActivationProgress - progressAfterWall;
+
+				Log($"LOS: beacon - progress in 1.2s at 3.2m through wall {progressThroughWall:F2} " +
+				    $"(expected 0), with clear sight {progressWithSight:F2} (expected >0)");
+
+				yield return Shot("line_of_sight_beacon");
+				beacon.transform.position = originalPosition;
+			}
+
+			_slick.Health.ResetHealthToMaxHealth();
 		}
 
 		private IEnumerator Phase_OilStress()

@@ -93,6 +93,10 @@ wall across the line, or shoots you down it the whole way in.
 Round ends when one side is wiped out, when all three beacons are activated, or when the
 **3-minute round clock** runs out — surviving to the end of the clock is the Slick's win.
 
+The three beacons are **dealt into three of the depot's five rooms** at the start of every round —
+A1, A2 and A3 across the north and west, B1 and B2 across the south — with at least one southern
+room always in play, so no two rounds open from the same board.
+
 All sound is synthesised in code at runtime — the project ships no audio files.
 
 ## Rebuild the executable

@@ -28,6 +28,14 @@ namespace Slickline
 		/// <summary>Oil cells forced onto the field during the stress phase.</summary>
 		private const float StressRadius = 13f;
 
+		/// <summary>
+		/// Open floor in the east hall, at least 23 m clear of every room a beacon can be dealt
+		/// into. Where the Slick gets parked when a phase needs it outside every capture radius.
+		/// The beacons are drawn into random rooms each round, so this cannot be an offset from
+		/// wherever the beacon under test happens to have landed.
+		/// </summary>
+		private static readonly Vector3 SlickParkSpot = new Vector3(24f, 2f, 0f);
+
 		private string _outputDirectory;
 		private SlicklinePlayer _hunter;
 		private SlicklinePlayer _slick;
@@ -223,6 +231,15 @@ namespace Slickline
 
 			Log($"players resolved: {_hunter.DisplayName} hp={_hunter.Health.CurrentHealth}, " +
 			    $"{_slick.DisplayName} hp={_slick.Health.CurrentHealth}, beacons={round.Beacons.Count}");
+
+			// The rooms are drawn at random, so record which board this run played: a screenshot set
+			// is otherwise impossible to line up against the run that produced it.
+			BeaconSpawner spawner = FindObjectOfType<BeaconSpawner>();
+			if (spawner != null)
+			{
+				Log($"beacon rooms: {string.Join(", ", spawner.Layout)} (seed {spawner.LastSeed})");
+			}
+
 			return true;
 		}
 
@@ -1614,7 +1631,7 @@ namespace Slickline
 				beacon.transform.position = new Vector3(-2.8f, -12.6f, 0f);
 
 				// The Slick contests any beacon it can see, so park it well outside the radius.
-				_slick.transform.position = new Vector3(24f, 2f, 0f);
+				_slick.transform.position = SlickParkSpot;
 				yield return SettleSlick();
 
 				float progressBefore = beacon.ActivationProgress;
@@ -1692,7 +1709,7 @@ namespace Slickline
 
 			// 1. Hunter channels alone.
 			_hunter.transform.position = beacon.transform.position;
-			_slick.transform.position = beacon.transform.position + new Vector3(14f, 0f, 0f);
+			_slick.transform.position = SlickParkSpot;
 			yield return new WaitForSeconds(2f);
 			float progressAlone = beacon.ActivationProgress;
 
@@ -1704,7 +1721,7 @@ namespace Slickline
 			yield return Shot("beacon_contested");
 
 			// 3. Slick leaves, Hunter finishes the channel.
-			_slick.transform.position = beacon.transform.position + new Vector3(16f, 0f, 0f);
+			_slick.transform.position = SlickParkSpot;
 			float timeout = 12f;
 			while (!beacon.IsActivated && timeout > 0f)
 			{

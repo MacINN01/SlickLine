@@ -12,25 +12,30 @@ namespace Slickline
 	/// and reveal rules included. The character's input manager is unlinked, so a human mashing
 	/// the Player 2 keys cannot fight the bot for the wheel.
 	///
-	/// A small state machine rather than a utility scorer: five states, decided a few times a
+	/// A small state machine rather than a utility scorer: seven states, decided a few times a
 	/// second (the interval doubles as the bot's reaction time), acted on every frame. The Slick's
-	/// whole game is positioning - keep distance, hold oil, block beacons - so every state is a
-	/// movement policy, and abilities fire as punctuation inside them.
+	/// whole game is territory - claim ground, vanish into it, ambush out of it, retreat back into
+	/// it - so every state is a movement policy anchored to the oil, and abilities fire as
+	/// punctuation inside them.
 	/// </summary>
 	public class SlickAI : MonoBehaviour
 	{
 		private enum AIState
 		{
-			/// <summary>Default: orbit the Hunter at a respectful range, painting oil the whole way.</summary>
+			/// <summary>Mid-range fallback: orbit the Hunter, painting oil the whole way.</summary>
 			Kite,
-			/// <summary>Hunter too close: run, Burst to slow it, Charge out if cornered.</summary>
+			/// <summary>Hunter too close: run INTO the slick, Burst to slow it, Charge out if cornered.</summary>
 			Flee,
 			/// <summary>A beacon is being channelled: stand in its ring, which halts the channel.</summary>
 			Contest,
 			/// <summary>Commit to a Charge through the Hunter, then break off.</summary>
 			Attack,
-			/// <summary>Park in oil to heal and refill the tank while the Hunter is far away.</summary>
-			Recover
+			/// <summary>Park in oil: heal, refuel, and disappear. Doubles as the ambush setup.</summary>
+			Recover,
+			/// <summary>Paint territory - beacon rings first - while the Hunter is frozen or far.</summary>
+			Claim,
+			/// <summary>Hidden in oil with Charge ready: hold dead still and spring when the Hunter walks in.</summary>
+			Ambush
 		}
 
 		[Header("Ranges")]
@@ -57,18 +62,31 @@ namespace Slickline
 		public float SafeDistanceToSettle = 9f;
 
 		[Header("Aggression")]
-		[Tooltip("Chance per decision tick of a harass Charge at a dry Hunter (an oiled Hunter is always worth it).")]
-		[Range(0f, 1f)] public float DryChargeChance = 0.12f;
+		[Tooltip("Chance per decision tick of a harass Charge at a dry Hunter (an oiled Hunter is always worth it). Kept rare: the monster's real attack is the ambush, not coin-flip rams into the open.")]
+		[Range(0f, 1f)] public float DryChargeChance = 0.05f;
 
 		[Tooltip("Seconds after an attacking Charge before the bot considers another. The hit-and-run rhythm.")]
 		public float PostAttackCooldown = 4.5f;
+
+		[Header("Territory & ambush")]
+		[Tooltip("Hunter farther than this and the monster stops shadowing it: it claims fresh ground or sinks into its oil, instead of pacing the open like a lost chicken.")]
+		public float LurkWhenHunterBeyond = 11f;
+
+		[Tooltip("While hidden in oil with Charge ready, a Hunter inside this range arms an ambush instead of a retreat.")]
+		public float AmbushRange = 8f;
+
+		[Tooltip("Distance at which the ambush springs: a Charge out of concealment, almost always through oiled ground the Hunter is standing on.")]
+		public float AmbushStrikeRange = 4.8f;
+
+		[Tooltip("Concealment level (0-1) the bot needs before it trusts its cover enough to sit still and ambush.")]
+		[Range(0f, 1f)] public float AmbushConcealment = 0.45f;
 
 		[Header("Pacing")]
 		[Tooltip("Seconds between decisions. This is the bot's reaction time - lower is meaner.")]
 		public float DecisionInterval = 0.25f;
 
-		[Tooltip("Length of the obstacle-avoidance feelers, in world units.")]
-		public float WhiskerLength = 1.7f;
+		[Tooltip("Length of the obstacle-avoidance feelers, in world units. At oil speed the bot covers 7-8 units a second, so short feelers notice a wall about a quarter second before wearing it.")]
+		public float WhiskerLength = 2.6f;
 
 		/// <summary>Current state name, for the self-test and debugging overlays.</summary>
 		public string CurrentStateName => _state.ToString();
@@ -83,8 +101,25 @@ namespace Slickline
 		private SlickOil _oil;
 		private SlickBurst _burst;
 		private SlickCharge _charge;
+		private SlickConcealment _conceal;
 		private Health _health;
+		private TopDownController _controller;
 		private LayerMask _obstacleMask;
+
+		private Vector2 _lastDesired;
+		private float _stuckSince = -1f;
+		private float _unstickUntil;
+		private Vector2 _unstickDirection;
+
+		/// <summary>-1 or +1 while rounding an obstacle, 0 in the open. The wall-following memory.</summary>
+		private float _detourSign;
+
+		private Beacon _claimTarget;
+		private float _claimOrbitUntil;
+		private Beacon _claimBlacklisted;
+		private float _claimBlacklistUntil;
+		private float _claimBestDistance;
+		private float _claimLastProgressTime;
 
 		private AIState _state = AIState.Kite;
 		private float _nextDecisionTime;
@@ -134,7 +169,9 @@ namespace Slickline
 			_oil = GetComponent<SlickOil>();
 			_burst = GetComponent<SlickBurst>();
 			_charge = GetComponent<SlickCharge>();
+			_conceal = GetComponent<SlickConcealment>();
 			_health = GetComponent<Health>();
+			_controller = GetComponent<TopDownController>();
 			_obstacleMask = LayerManager.ObstaclesLayerMask;
 			_wanderSeed = Random.Range(0f, 64f);
 
@@ -180,6 +217,7 @@ namespace Slickline
 			}
 
 			Act();
+			CheckStuck();
 		}
 
 		#region Decisions
@@ -197,24 +235,50 @@ namespace Slickline
 				: 1f;
 			float tank01 = _oil != null ? _oil.TankLevel01 : 1f;
 
-			// Priority order is the Slick's rulebook: survive the flame, then hold the objective,
-			// then keep the engine (health and tank) running, then look for a hit, then just play
-			// the map.
-			if (distance < DangerRange)
+			OilField field = OilField.Instance;
+			bool onOil = field != null && field.IsOiled(transform.position);
+			bool ambushArmed = onOil && CanCharge() && health01 > 0.3f
+				&& _conceal != null && _conceal.Concealment01 >= AmbushConcealment;
+
+			// Priority order is the monster's rulebook: use the headstart, spring a set trap,
+			// survive the flame, hold the objective, then keep the engine running, look for a hit,
+			// and - when the Hunter is far - either claim ground or vanish into the slick. Kite is
+			// the fallback, never the plan.
+			if (round.InHeadstart)
 			{
-				SetState(AIState.Flee);
+				SetState(AIState.Claim);
+			}
+			else if (distance < DangerRange)
+			{
+				// A Hunter walking onto a hidden, charged monster is not danger - it is the trap
+				// working. Point blank is still a flee: a Charge needs room to build into a hit.
+				SetState(ambushArmed && distance > 2f ? AIState.Ambush : AIState.Flee);
 			}
 			else if (_contestedBeacon != null && health01 > 0.3f)
 			{
 				SetState(AIState.Contest);
 			}
-			else if ((health01 < HealBelow || tank01 < RefuelBelow) && distance > SafeDistanceToSettle)
+			else if (ambushArmed && distance < AmbushRange)
+			{
+				SetState(AIState.Ambush);
+			}
+			else if (NeedsRecovery(health01, tank01) && distance > SafeDistanceToSettle)
 			{
 				SetState(AIState.Recover);
 			}
 			else if (WantsAttack(distance, health01))
 			{
 				SetState(AIState.Attack);
+			}
+			else if (distance > LurkWhenHunterBeyond)
+			{
+				// Fit and with fresh ground to take: expand the territory. Otherwise sink into the
+				// oil and wait - stillness is the heal, the refuel and the disappearing act at once.
+				// The tank threshold is hysteretic: painting drains fuel, so without the low exit
+				// bar a Claim trip to a far beacon flip-flops into Recover at every second puddle.
+				bool fit = health01 > 0.85f
+					&& tank01 > (_state == AIState.Claim ? 0.2f : 0.6f);
+				SetState(fit && PickClaimBeacon() != null ? AIState.Claim : AIState.Recover);
 			}
 			else
 			{
@@ -241,12 +305,26 @@ namespace Slickline
 			_hasRecoverTarget = false;
 		}
 
+		/// <summary>
+		/// Hysteretic pit-stop rule: enter Recover at the low bars, but once parked, stay until
+		/// genuinely topped up. Without the spread the bot leaves the pit at 51% health, re-enters
+		/// two ticks later, and spends the round commuting.
+		/// </summary>
+		private bool NeedsRecovery(float health01, float tank01)
+		{
+			if (_state == AIState.Recover)
+			{
+				return health01 < 0.9f || tank01 < 0.75f;
+			}
+			return health01 < HealBelow || tank01 < RefuelBelow;
+		}
+
 		private bool WantsAttack(float distance, float health01)
 		{
 			if (_hunter == null || _charge == null || !_charge.IsReady
 			    || Time.time < _noAttackUntil
 			    || distance > ChargeAttackRange
-			    || health01 < 0.35f)
+			    || health01 < 0.45f)
 			{
 				return false;
 			}
@@ -296,6 +374,8 @@ namespace Slickline
 				case AIState.Contest: ActContest(); break;
 				case AIState.Attack: ActAttack(); break;
 				case AIState.Recover: ActRecover(); break;
+				case AIState.Claim: ActClaim(); break;
+				case AIState.Ambush: ActAmbush(); break;
 				default: ActKite(); break;
 			}
 		}
@@ -320,19 +400,228 @@ namespace Slickline
 				_burst.UseAbility();
 			}
 
-			// Cornered or point-blank: Charge straight out. The trail it lays is the road back.
-			if (distance < 3f && CanCharge())
+			// The retreat runs INTO the slick, not merely away: of the escape headings that are
+			// physically clear, the one with the most oil ahead wins. On oil the monster outruns
+			// the Hunter, fades out, and heals - dry retreat is how it used to die.
+			Vector2 escape = OiledEscape(away);
+
+			// Cornered or point-blank: Charge out along the same oiled heading. The trail it lays
+			// is the road back.
+			if (distance < 3f && CanCharge() && escape.sqrMagnitude > 0.01f)
 			{
-				Vector2 exit = SteerAround(away);
-				if (exit.sqrMagnitude > 0.01f)
+				_charge.ScriptDirection = escape;
+				_charge.UseAbility();
+				return;
+			}
+
+			Move(escape);
+		}
+
+		/// <summary>
+		/// Best flee heading: a fan of candidates around straight-away, scored by how well each
+		/// keeps distance and how much oil lies along it. Falls back to reversing when boxed in.
+		/// </summary>
+		private Vector2 OiledEscape(Vector2 away)
+		{
+			OilField field = OilField.Instance;
+			Vector2 position = transform.position;
+			Vector2 best = Vector2.zero;
+			float bestScore = float.MinValue;
+
+			for (int i = 0; i < AvoidanceAngles.Length; i++)
+			{
+				Vector2 candidate = Rotate(away, AvoidanceAngles[i]);
+				if (!IsClear(candidate))
 				{
-					_charge.ScriptDirection = exit;
-					_charge.UseAbility();
-					return;
+					continue;
+				}
+
+				float score = Vector2.Dot(candidate, away) + OilAhead(field, position, candidate) * 1.4f;
+				if (score > bestScore)
+				{
+					bestScore = score;
+					best = candidate;
 				}
 			}
 
-			Move(away);
+			return best.sqrMagnitude > 0.01f ? best : -away;
+		}
+
+		/// <summary>Fraction (0-1) of probe points along `direction` that are oiled.</summary>
+		private static float OilAhead(OilField field, Vector2 from, Vector2 direction)
+		{
+			if (field == null)
+			{
+				return 0f;
+			}
+
+			int hits = 0;
+			for (int i = 1; i <= 3; i++)
+			{
+				if (field.IsOiled(from + direction * (i * 2f)))
+				{
+					hits++;
+				}
+			}
+			return hits / 3f;
+		}
+
+		private void ActAmbush()
+		{
+			if (_hunter == null || !CanCharge())
+			{
+				SetState(AIState.Kite);
+				return;
+			}
+
+			Vector2 toHunter = _hunter.Position - (Vector2)transform.position;
+			float distance = toHunter.magnitude;
+
+			if (distance <= AmbushStrikeRange)
+			{
+				// The spring: a Charge out of near-invisibility, usually through ground the Hunter
+				// is already standing in the Slick's oil on - which is the crit.
+				_charge.ScriptDirection = toHunter.normalized;
+				_charge.UseAbility();
+				_noAttackUntil = Time.time + PostAttackCooldown;
+				SetState(AIState.Flee);
+				return;
+			}
+
+			// Holding dead still IS the ambush: stillness keeps concealment, refuels the tank and
+			// lets the Hunter make the mistake of walking closer.
+			Move(Vector2.zero);
+		}
+
+		private void ActClaim()
+		{
+			Beacon target = PickClaimBeacon();
+			if (target == null)
+			{
+				// Every objective ring painted: spread the web between them.
+				Move(WanderDirection());
+				return;
+			}
+
+			if (target != _claimTarget)
+			{
+				_claimTarget = target;
+				_claimOrbitUntil = 0f;
+				_claimBestDistance = float.MaxValue;
+				_claimLastProgressTime = Time.time;
+			}
+
+			Vector2 position = transform.position;
+			Vector2 toBeacon = (Vector2)target.transform.position - position;
+			float distance = toBeacon.magnitude;
+
+			// Whisker steering has no map: a beacon on the far side of a concave room can trap the
+			// bot milling in a pocket. No real progress toward the target for a while means this
+			// beacon is unreachable from here - shelve it and take whatever is next; painting
+			// nearer ground beats worshipping one doorway.
+			// Progress must beat the milling jitter: steering wobble moves the bot a unit or two
+			// around a point, so anything under two units of gain toward the target is noise.
+			if (distance < _claimBestDistance - 2f)
+			{
+				_claimBestDistance = distance;
+				_claimLastProgressTime = Time.time;
+			}
+			else if (_claimOrbitUntil <= 0f && Time.time - _claimLastProgressTime > 6f)
+			{
+				_claimBlacklisted = target;
+				_claimBlacklistUntil = Time.time + 45f;
+				_claimTarget = null;
+				return;
+			}
+
+			// Phase one: drive straight over the beacon, so its centre gets painted - orbiting the
+			// rim alone leaves a dry heart that RingIsPainted rightly refuses to sign off on.
+			if (_claimOrbitUntil <= 0f)
+			{
+				if (distance > 0.6f)
+				{
+					Move(toBeacon);
+					return;
+				}
+				_claimOrbitUntil = Time.time + 4.5f;
+			}
+
+			// Phase two: one timed lap paints the ring. A timer rather than angle bookkeeping -
+			// RingIsPainted retires the beacon on the next pick either way.
+			if (Time.time >= _claimOrbitUntil)
+			{
+				_claimOrbitUntil = 0f;
+				_claimTarget = null;
+				return;
+			}
+
+			Vector2 inward = distance > 0.01f ? toBeacon / distance : Vector2.right;
+			Vector2 tangent = new Vector2(-inward.y, inward.x) * _orbitSign;
+			float radialError = distance - target.Radius * 0.55f;
+			Move(tangent + inward * Mathf.Clamp(radialError * 0.8f, -1f, 1f));
+		}
+
+		/// <summary>
+		/// Nearest beacon still worth painting: unactivated and with an unoiled ring. Claiming the
+		/// objectives first is what turns the headstart into a power curve rather than ten seconds
+		/// of scribbling in a corner.
+		/// </summary>
+		private Beacon PickClaimBeacon()
+		{
+			RoundManager round = RoundManager.Instance;
+			OilField field = OilField.Instance;
+			if (round == null || field == null)
+			{
+				return null;
+			}
+
+			Beacon best = null;
+			float bestDistance = float.MaxValue;
+			Vector2 position = transform.position;
+
+			for (int i = 0; i < round.Beacons.Count; i++)
+			{
+				Beacon beacon = round.Beacons[i];
+				if (beacon == null || beacon.IsActivated || RingIsPainted(field, beacon))
+				{
+					continue;
+				}
+				if (beacon == _claimBlacklisted && Time.time < _claimBlacklistUntil)
+				{
+					continue;
+				}
+
+				float distance = Vector2.Distance(position, beacon.transform.position);
+				if (distance < bestDistance)
+				{
+					bestDistance = distance;
+					best = beacon;
+				}
+			}
+
+			return best;
+		}
+
+		private static bool RingIsPainted(OilField field, Beacon beacon)
+		{
+			Vector2 center = beacon.transform.position;
+			if (!field.IsOiled(center))
+			{
+				return false;
+			}
+
+			float radius = beacon.Radius * 0.6f;
+			int oiled = 0;
+			for (int step = 0; step < 4; step++)
+			{
+				float angle = step * Mathf.PI * 0.5f;
+				Vector2 point = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+				if (field.IsOiled(point))
+				{
+					oiled++;
+				}
+			}
+			return oiled >= 3;
 		}
 
 		private void ActContest()
@@ -471,40 +760,130 @@ namespace Slickline
 
 		private void Move(Vector2 desired)
 		{
-			if (desired.sqrMagnitude < 0.01f)
+			// A triggered unstick overrides steering for a beat: the bot slides sideways out of
+			// whatever it was grinding against before resuming its goal.
+			if (Time.time < _unstickUntil)
 			{
-				_movement.SetMovement(Vector2.zero);
+				_movement.SetMovement(_unstickDirection);
 				return;
 			}
 
-			_movement.SetMovement(SteerAround(desired.normalized));
+			if (desired.sqrMagnitude < 0.01f)
+			{
+				_movement.SetMovement(Vector2.zero);
+				_lastDesired = Vector2.zero;
+				return;
+			}
+
+			_lastDesired = desired.normalized;
+			_movement.SetMovement(SteerAround(_lastDesired));
 		}
 
 		/// <summary>
-		/// Whisker avoidance: try the desired heading, then fan out until a clear one appears.
-		/// Clear means no wall inside WhiskerLength and still on the arena's oil grid a little
-		/// further out - the grid doubles as the "is this still the playfield" test.
+		/// Watchdog: wanting to move but not moving for half a second means wedged on geometry the
+		/// whiskers didn't resolve. Slide along whichever perpendicular is clear for a moment, then
+		/// hand control back. Cheap insurance - whatever steering misses, this catches.
+		/// </summary>
+		private void CheckStuck()
+		{
+			if (_lastDesired.sqrMagnitude < 0.01f || _controller == null || Time.time < _unstickUntil)
+			{
+				_stuckSince = -1f;
+				return;
+			}
+
+			if (_controller.Speed.magnitude > 0.5f)
+			{
+				_stuckSince = -1f;
+				return;
+			}
+
+			if (_stuckSince < 0f)
+			{
+				_stuckSince = Time.time;
+				return;
+			}
+
+			if (Time.time - _stuckSince > 0.5f)
+			{
+				Vector2 left = new Vector2(-_lastDesired.y, _lastDesired.x);
+				_unstickDirection = IsClear(left) ? left
+					: IsClear(-left) ? -left
+					: -_lastDesired;
+				_unstickUntil = Time.time + 0.7f;
+				_stuckSince = -1f;
+			}
+		}
+
+		/// <summary>
+		/// Whisker avoidance with an oil preference: every clear heading is scored by how close it
+		/// stays to the desired one plus a small bonus for oil ahead. Alignment dominates, so goals
+		/// are never overridden - but among comparable headings the bot always drifts back onto its
+		/// own slick, where it is faster, hidden and healing. Clear means no wall inside
+		/// WhiskerLength and still on the arena's oil grid a little further out - the grid doubles
+		/// as the "is this still the playfield" test.
 		/// </summary>
 		private Vector2 SteerAround(Vector2 desired)
 		{
+			OilField field = OilField.Instance;
+			Vector2 position = transform.position;
+			Vector2 best = Vector2.zero;
+			bool found = false;
+			float bestScore = float.MinValue;
+			float bestAngle = 0f;
+			bool straightClear = IsClear(desired);
+
+			// In the open, forget any detour. Against an obstacle, remember which way we started
+			// rounding it and keep favouring that side: without the memory the symmetric fan picks
+			// left one frame and right the next, and the bot orbits in front of a long wall
+			// forever instead of following it to its end.
+			if (straightClear)
+			{
+				_detourSign = 0f;
+			}
+
 			for (int i = 0; i < AvoidanceAngles.Length; i++)
 			{
-				Vector2 candidate = Rotate(desired, AvoidanceAngles[i]);
-				if (IsClear(candidate))
+				float angle = AvoidanceAngles[i];
+				Vector2 candidate = Rotate(desired, angle);
+				if (!IsClear(candidate))
 				{
-					return candidate;
+					continue;
+				}
+
+				float score = Vector2.Dot(candidate, desired) + OilAhead(field, position, candidate) * 0.35f;
+				if (_detourSign != 0f && angle != 0f && Mathf.Sign(angle) == _detourSign)
+				{
+					score += 0.5f;
+				}
+
+				if (score > bestScore)
+				{
+					bestScore = score;
+					best = candidate;
+					bestAngle = angle;
+					found = true;
 				}
 			}
 
+			if (!straightClear && found && bestAngle != 0f)
+			{
+				_detourSign = Mathf.Sign(bestAngle);
+			}
+
 			// Boxed in on every feeler: back straight out.
-			return -desired;
+			return found ? best : -desired;
 		}
 
 		private bool IsClear(Vector2 direction)
 		{
 			Vector2 position = transform.position;
 
-			if (Physics2D.Raycast(position, direction, WhiskerLength, _obstacleMask).collider != null)
+			// A circle cast, not a ray: a ray fired from a body already pressed against a wall
+			// starts past the collider's surface and sails through it, which reported "clear"
+			// straight into the wall - the bot pinned itself on wall faces for whole rounds. The
+			// cast is the character's own radius, so clear means the body actually fits.
+			if (Physics2D.CircleCast(position, 0.4f, direction, WhiskerLength, _obstacleMask).collider != null)
 			{
 				return false;
 			}

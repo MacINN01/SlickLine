@@ -860,11 +860,15 @@ namespace Slickline.EditorTools
 			// Creep is set here rather than left to the component's defaults. Field defaults only
 			// apply the moment a component is created, so retuning defaults in code changes nothing
 			// in an already-built scene.
+			// Tuned up from 2s / 0.05 / 40: at those numbers a slick barely moved on its own and
+			// ignoring one cost the Hunter nothing. Now unattended oil visibly gains ground, though
+			// distance decay still stops any puddle swallowing the arena by itself.
 			oilField.CreepEnabled = true;
-			oilField.CreepInterval = 2f;
-			oilField.CreepChance = 0.05f;
+			oilField.CreepInterval = 1.5f;
+			oilField.CreepChance = 0.08f;
 			oilField.CreepNeighboursRequired = 3;
-			oilField.CreepMaxCellsPerPass = 40;
+			oilField.CreepMaxCellsPerPass = 70;
+			oilField.CreepMaxDistance = 10;
 
 			oilField.ScorchDuration = 5f;
 			oilField.ScorchSpreadCells = 1;

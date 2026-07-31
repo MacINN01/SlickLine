@@ -41,6 +41,9 @@ namespace Slickline
 		[Tooltip("Uses per round. -1 = unlimited.")]
 		public int MaximumCharges = -1;
 
+		[Tooltip("A press this many seconds before the ability is ready still fires the moment it is, instead of being swallowed. 0 disables the buffer.")]
+		public float InputBufferSeconds = 0.25f;
+
 		/// <summary>Seconds left before the ability is usable. 0 when ready.</summary>
 		public float CooldownRemaining { get; protected set; }
 
@@ -93,12 +96,16 @@ namespace Slickline
 
 		protected SlicklinePlayer _player;
 
+		/// <summary>Time.time until which a press made while not ready is still honoured. 0 = none.</summary>
+		private float _bufferedPressExpires;
+
 		protected override void Initialization()
 		{
 			base.Initialization();
 			_player = GetComponent<SlicklinePlayer>();
 			ChargesRemaining = MaximumCharges;
 			CooldownRemaining = 0f;
+			_bufferedPressExpires = 0f;
 		}
 
 		protected override void HandleInput()
@@ -108,9 +115,22 @@ namespace Slickline
 				return;
 			}
 
-			if (ButtonWasPressedThisFrame() && IsReady)
+			if (!ButtonWasPressedThisFrame())
 			{
+				return;
+			}
+
+			if (IsReady)
+			{
+				_bufferedPressExpires = 0f;
 				UseAbility();
+			}
+			else if (InputBufferSeconds > 0f)
+			{
+				// A press on the tail of a cooldown is intent, not noise. Remember it briefly and
+				// fire in ProcessAbility the frame the ability comes ready, so mashing the key half
+				// a beat early does what the player meant instead of eating the input.
+				_bufferedPressExpires = Time.time + InputBufferSeconds;
 			}
 		}
 
@@ -121,6 +141,19 @@ namespace Slickline
 			if (CooldownRemaining > 0f)
 			{
 				CooldownRemaining = Mathf.Max(0f, CooldownRemaining - Time.deltaTime);
+			}
+
+			if (_bufferedPressExpires > 0f)
+			{
+				if (Time.time > _bufferedPressExpires)
+				{
+					_bufferedPressExpires = 0f;
+				}
+				else if (IsReady)
+				{
+					_bufferedPressExpires = 0f;
+					UseAbility();
+				}
 			}
 		}
 

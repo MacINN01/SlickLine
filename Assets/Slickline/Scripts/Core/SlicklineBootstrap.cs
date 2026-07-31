@@ -25,6 +25,13 @@ namespace Slickline
 			Application.targetFrameRate = TargetFrameRate;
 
 			DressSlick();
+
+			// Runtime-spawned like SlicklineAudio, so the saved scene needs no wiring and every
+			// rebuild gets the depot's atmosphere for free.
+			if (GetComponent<ArenaAmbience>() == null)
+			{
+				gameObject.AddComponent<ArenaAmbience>();
+			}
 		}
 
 		/// <summary>

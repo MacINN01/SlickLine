@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MoreMountains.TopDownEngine;
 using UnityEngine;
 
@@ -12,11 +13,18 @@ namespace Slickline
 	/// and reveal rules included. The character's input manager is unlinked, so a human mashing
 	/// the Player 2 keys cannot fight the bot for the wheel.
 	///
-	/// A small state machine rather than a utility scorer: seven states, decided a few times a
+	/// A small state machine rather than a utility scorer: eight states, decided a few times a
 	/// second (the interval doubles as the bot's reaction time), acted on every frame. The Slick's
 	/// whole game is territory - claim ground, vanish into it, ambush out of it, retreat back into
 	/// it - so every state is a movement policy anchored to the oil, and abilities fire as
 	/// punctuation inside them.
+	///
+	/// Long-range movement goes through <see cref="ArenaNav"/>, not through the whiskers. The
+	/// whiskers only ever knew what was within a couple of units of the nose, so in the depot every
+	/// beacon behind a wall was "unreachable", every one of them ended up shelved, and the bot
+	/// finished the round parked in the first puddle it had painted. Routing turns those goals back
+	/// into places the bot can actually get to; Stalk and the settle cap below make sure that when
+	/// it runs out of goals it comes hunting rather than sits down.
 	/// </summary>
 	public class SlickAI : MonoBehaviour
 	{
@@ -35,7 +43,9 @@ namespace Slickline
 			/// <summary>Paint territory - beacon rings first - while the Hunter is frozen or far.</summary>
 			Claim,
 			/// <summary>Hidden in oil with Charge ready: hold dead still and spring when the Hunter walks in.</summary>
-			Ambush
+			Ambush,
+			/// <summary>Nothing left to build and nothing to heal: go and find the Hunter.</summary>
+			Stalk
 		}
 
 		[Header("Ranges")]
@@ -88,12 +98,36 @@ namespace Slickline
 		[Tooltip("Length of the obstacle-avoidance feelers, in world units. At oil speed the bot covers 7-8 units a second, so short feelers notice a wall about a quarter second before wearing it.")]
 		public float WhiskerLength = 2.6f;
 
+		[Tooltip("Longest the bot may hold perfectly still by choice - a topped-up Recover or a laid ambush. Past this it gets up and goes hunting: an ambush nobody walks into is just camping, and a monster that never appears is not a monster.")]
+		public float MaxSettleSeconds = 12f;
+
+		[Tooltip("Seconds the bot must keep moving after outstaying MaxSettleSeconds, before it is allowed to hold still again. Without it the bot simply parks for another full stint the moment the cap resets.")]
+		public float MinRoamSeconds = 8f;
+
 		/// <summary>Current state name, for the self-test and debugging overlays.</summary>
 		public string CurrentStateName => _state.ToString();
+
+		/// <summary>Open cells in the nav bake, or -1 when routing is unavailable. For the self-test.</summary>
+		public int NavOpenCellCount => _nav != null ? _nav.OpenCellCount : -1;
 
 		// The avoidance fan, tried in order: straight, then increasingly sideways. Shared and
 		// static because every bot steers the same way.
 		private static readonly float[] AvoidanceAngles = { 0f, 30f, -30f, 60f, -60f, 100f, -100f };
+
+		/// <summary>The character's own radius. What the whiskers cast and what the nav bake erodes by.</summary>
+		private const float BodyRadius = 0.4f;
+
+		/// <summary>
+		/// Goals nearer than this are steered at directly when the line is clear, so close-quarters
+		/// work keeps the whiskers' fine control instead of snapping to cell centres.
+		/// </summary>
+		private const float DirectSteerRange = 4f;
+
+		/// <summary>How far down the route to aim. Far enough to smooth corners, near enough to hug them.</summary>
+		private const int NavLookaheadCells = 4;
+
+		/// <summary>Seconds a beacon stays shelved after the bot fails to make progress toward it.</summary>
+		private const float BeaconShelfSeconds = 45f;
 
 		private SlicklinePlayer _player;
 		private Character _character;
@@ -105,21 +139,32 @@ namespace Slickline
 		private Health _health;
 		private TopDownController _controller;
 		private LayerMask _obstacleMask;
+		private ArenaNav _nav;
 
 		private Vector2 _lastDesired;
 		private float _stuckSince = -1f;
 		private float _unstickUntil;
 		private Vector2 _unstickDirection;
 
+		/// <summary>When the bot last started holding still, or -1 while it is moving.</summary>
+		private float _stillSince = -1f;
+
+		/// <summary>Time before which holding still is off the table, after outstaying a settle.</summary>
+		private float _settleBlockedUntil;
+
 		/// <summary>-1 or +1 while rounding an obstacle, 0 in the open. The wall-following memory.</summary>
 		private float _detourSign;
 
 		private Beacon _claimTarget;
 		private float _claimOrbitUntil;
-		private Beacon _claimBlacklisted;
-		private float _claimBlacklistUntil;
 		private float _claimBestDistance;
 		private float _claimLastProgressTime;
+
+		// Shelved beacons and their expiry, in step. A list rather than the single slot this used to
+		// be: with one slot, two goals the bot could not reach simply took turns evicting each
+		// other, and it spent the round ping-ponging between the same two walls.
+		private readonly List<Beacon> _shelvedBeacons = new List<Beacon>();
+		private readonly List<float> _shelvedUntil = new List<float>();
 
 		private AIState _state = AIState.Kite;
 		private float _nextDecisionTime;
@@ -182,6 +227,17 @@ namespace Slickline
 				return;
 			}
 
+			// Baked once, here, because every wall in this arena is static scenery placed by the
+			// scene builder. A null grid is survivable - the bot falls back to whiskers, which is
+			// exactly the behaviour it had before routing existed - so this warns rather than fails.
+			_nav = ArenaNav.Build(BodyRadius, _obstacleMask);
+			if (_nav == null || _nav.OpenCellCount == 0)
+			{
+				Debug.LogWarning("SlickAI: no navigation grid (missing OilField or an all-solid bake), "
+					+ "falling back to whisker steering only.");
+				_nav = null;
+			}
+
 			// Same takeover the capture harness performs: movement listens to SetMovement, and
 			// unlinking the input manager makes every ability's HandleInput a no-op.
 			_movement.ScriptDrivenInput = true;
@@ -237,13 +293,31 @@ namespace Slickline
 
 			OilField field = OilField.Instance;
 			bool onOil = field != null && field.IsOiled(transform.position);
-			bool ambushArmed = onOil && CanCharge() && health01 > 0.3f
+
+			// Every state that holds the bot still by choice - a topped-up pit stop, a laid ambush -
+			// is capped by the same clock. Standing in oil is a strong play for a few seconds and an
+			// absent opponent after a minute, and the old code had nothing that could ever get the
+			// bot back up once it was full with no reachable beacon left to paint. The cooldown is
+			// what makes the cap mean anything: without it the bot moves for one tick, the clock
+			// resets, and it settles straight back down for another full stint.
+			//
+			// Only the discretionary parks count. Contest also stands still, for as long as the
+			// Hunter keeps channelling, and that is the bot doing its job - capping it would evict
+			// the Slick from a beacon it is winning and then forbid the ambush that follows.
+			bool discretionaryPark = _state == AIState.Recover || _state == AIState.Ambush;
+			if (discretionaryPark && _stillSince >= 0f && Time.time - _stillSince > MaxSettleSeconds)
+			{
+				_settleBlockedUntil = Time.time + MinRoamSeconds;
+			}
+			bool maySettle = Time.time >= _settleBlockedUntil;
+
+			bool ambushArmed = onOil && CanCharge() && health01 > 0.3f && maySettle
 				&& _conceal != null && _conceal.Concealment01 >= AmbushConcealment;
 
 			// Priority order is the monster's rulebook: use the headstart, spring a set trap,
 			// survive the flame, hold the objective, then keep the engine running, look for a hit,
-			// and - when the Hunter is far - either claim ground or vanish into the slick. Kite is
-			// the fallback, never the plan.
+			// and - when the Hunter is far - claim ground, top up, or go and find it. Kite is the
+			// fallback, never the plan.
 			if (round.InHeadstart)
 			{
 				SetState(AIState.Claim);
@@ -262,8 +336,13 @@ namespace Slickline
 			{
 				SetState(AIState.Ambush);
 			}
-			else if (NeedsRecovery(health01, tank01) && distance > SafeDistanceToSettle)
+			else if (NeedsRecovery(health01, tank01) && distance > SafeDistanceToSettle && maySettle)
 			{
+				// maySettle gates the wounded pit stop too, which makes the cap a guarantee rather
+				// than a suggestion: no bar the bot can fail to clear - a heal ceiling it can never
+				// reach, a tank draining as fast as it fills - is able to hold it still forever.
+				// Twelve seconds of stillness is already a full heal at the regen rate, so anything
+				// past it is the bot waiting on a number that is not coming.
 				SetState(AIState.Recover);
 			}
 			else if (WantsAttack(distance, health01))
@@ -272,13 +351,30 @@ namespace Slickline
 			}
 			else if (distance > LurkWhenHunterBeyond)
 			{
-				// Fit and with fresh ground to take: expand the territory. Otherwise sink into the
-				// oil and wait - stillness is the heal, the refuel and the disappearing act at once.
-				// The tank threshold is hysteretic: painting drains fuel, so without the low exit
-				// bar a Claim trip to a far beacon flip-flops into Recover at every second puddle.
+				// Fit and with fresh ground to take: expand the territory. Short of full, sink into
+				// the oil and wait - stillness is the heal, the refuel and the disappearing act at
+				// once. The tank threshold is hysteretic: painting drains fuel, so without the low
+				// exit bar a Claim trip to a far beacon flip-flops into Recover at every puddle.
+				//
+				// Topped up with the map already painted is the case that used to end the round
+				// early: there was no third option, so the bot fell into Recover and stood in its
+				// puddle until the clock ran out. It stalks now. The arena is claimed, the monster
+				// has nothing left to build, so it goes looking for the thing it built it against.
 				bool fit = health01 > 0.85f
 					&& tank01 > (_state == AIState.Claim ? 0.2f : 0.6f);
-				SetState(fit && PickClaimBeacon() != null ? AIState.Claim : AIState.Recover);
+
+				if (fit && PickClaimBeacon() != null)
+				{
+					SetState(AIState.Claim);
+				}
+				else if (!fit && maySettle)
+				{
+					SetState(AIState.Recover);
+				}
+				else
+				{
+					SetState(AIState.Stalk);
+				}
 			}
 			else
 			{
@@ -303,6 +399,11 @@ namespace Slickline
 
 			_state = state;
 			_hasRecoverTarget = false;
+
+			// The settle clock measures stillness within one state, so entering a new one starts it
+			// over. Otherwise time spent legitimately parked on a contested beacon is charged to the
+			// ambush that follows it, and that ambush is cut short before it has begun.
+			_stillSince = -1f;
 		}
 
 		/// <summary>
@@ -376,6 +477,7 @@ namespace Slickline
 				case AIState.Recover: ActRecover(); break;
 				case AIState.Claim: ActClaim(); break;
 				case AIState.Ambush: ActAmbush(); break;
+				case AIState.Stalk: ActStalk(); break;
 				default: ActKite(); break;
 			}
 		}
@@ -515,21 +617,20 @@ namespace Slickline
 			Vector2 toBeacon = (Vector2)target.transform.position - position;
 			float distance = toBeacon.magnitude;
 
-			// Whisker steering has no map: a beacon on the far side of a concave room can trap the
-			// bot milling in a pocket. No real progress toward the target for a while means this
-			// beacon is unreachable from here - shelve it and take whatever is next; painting
-			// nearer ground beats worshipping one doorway.
-			// Progress must beat the milling jitter: steering wobble moves the bot a unit or two
-			// around a point, so anything under two units of gain toward the target is noise.
-			if (distance < _claimBestDistance - 2f)
+			// Progress is measured along the route, not across the map: rounding the centre room
+			// legitimately takes the bot further from the beacon as the crow flies, and the old
+			// straight-line measure read that as being stuck and shelved a beacon it was walking
+			// straight at. Progress must also beat the steering jitter - wobble moves the bot a unit
+			// or two around a point, so anything under two units of gain is noise.
+			float routeDistance = RouteDistance(target.transform.position);
+			if (routeDistance < _claimBestDistance - 2f)
 			{
-				_claimBestDistance = distance;
+				_claimBestDistance = routeDistance;
 				_claimLastProgressTime = Time.time;
 			}
 			else if (_claimOrbitUntil <= 0f && Time.time - _claimLastProgressTime > 6f)
 			{
-				_claimBlacklisted = target;
-				_claimBlacklistUntil = Time.time + 45f;
+				ShelveBeacon(target);
 				_claimTarget = null;
 				return;
 			}
@@ -540,7 +641,14 @@ namespace Slickline
 			{
 				if (distance > 0.6f)
 				{
-					Move(toBeacon);
+					// No route at all means the bake says this beacon is walled off from here.
+					// Shelving it immediately is the whole difference between moving on and six
+					// seconds of grinding a wall before moving on.
+					if (!MoveTo(target.transform.position))
+					{
+						ShelveBeacon(target);
+						_claimTarget = null;
+					}
 					return;
 				}
 				_claimOrbitUntil = Time.time + 4.5f;
@@ -562,9 +670,13 @@ namespace Slickline
 		}
 
 		/// <summary>
-		/// Nearest beacon still worth painting: unactivated and with an unoiled ring. Claiming the
-		/// objectives first is what turns the headstart into a power curve rather than ten seconds
-		/// of scribbling in a corner.
+		/// Nearest beacon still worth painting: unactivated, with an unoiled ring, and - the part
+		/// that was missing - actually reachable on foot. Claiming the objectives first is what
+		/// turns the headstart into a power curve rather than ten seconds of scribbling in a corner.
+		///
+		/// "Nearest" is route length, not straight-line distance. In a depot those are different
+		/// numbers, and picking on the straight line is how the bot kept choosing the beacon behind
+		/// the wall it was standing against.
 		/// </summary>
 		private Beacon PickClaimBeacon()
 		{
@@ -577,21 +689,25 @@ namespace Slickline
 
 			Beacon best = null;
 			float bestDistance = float.MaxValue;
-			Vector2 position = transform.position;
 
 			for (int i = 0; i < round.Beacons.Count; i++)
 			{
 				Beacon beacon = round.Beacons[i];
-				if (beacon == null || beacon.IsActivated || RingIsPainted(field, beacon))
-				{
-					continue;
-				}
-				if (beacon == _claimBlacklisted && Time.time < _claimBlacklistUntil)
+				if (beacon == null || beacon.IsActivated || RingIsPainted(field, beacon)
+				    || IsShelved(beacon))
 				{
 					continue;
 				}
 
-				float distance = Vector2.Distance(position, beacon.transform.position);
+				// A beacon with no route is not a candidate at all. Without routing every beacon
+				// looked equally available, so the bot committed to one it could never reach and
+				// only discovered the truth six seconds later, over and over.
+				float distance = RouteDistance(beacon.transform.position);
+				if (distance == float.MaxValue)
+				{
+					continue;
+				}
+
 				if (distance < bestDistance)
 				{
 					bestDistance = distance;
@@ -600,6 +716,60 @@ namespace Slickline
 			}
 
 			return best;
+		}
+
+		/// <summary>
+		/// Walking distance to a point, or float.MaxValue when nothing connects the two. Falls back
+		/// to the straight line when there is no grid, which keeps the bot working - badly, the way
+		/// it always did - on a scene with no oil field to bake bounds from.
+		/// </summary>
+		private float RouteDistance(Vector2 point)
+		{
+			if (_nav == null)
+			{
+				return Vector2.Distance(transform.position, point);
+			}
+
+			return _nav.TryGetPathDistance(transform.position, point, out float distance)
+				? distance
+				: float.MaxValue;
+		}
+
+		private void ShelveBeacon(Beacon beacon)
+		{
+			if (beacon == null)
+			{
+				return;
+			}
+
+			float until = Time.time + BeaconShelfSeconds;
+			int existing = _shelvedBeacons.IndexOf(beacon);
+			if (existing >= 0)
+			{
+				_shelvedUntil[existing] = until;
+				return;
+			}
+
+			_shelvedBeacons.Add(beacon);
+			_shelvedUntil.Add(until);
+		}
+
+		private bool IsShelved(Beacon beacon)
+		{
+			int index = _shelvedBeacons.IndexOf(beacon);
+			if (index < 0)
+			{
+				return false;
+			}
+
+			if (Time.time >= _shelvedUntil[index])
+			{
+				_shelvedBeacons.RemoveAt(index);
+				_shelvedUntil.RemoveAt(index);
+				return false;
+			}
+
+			return true;
 		}
 
 		private static bool RingIsPainted(OilField field, Beacon beacon)
@@ -708,17 +878,50 @@ namespace Slickline
 
 			if (_hasRecoverTarget)
 			{
-				Vector2 toTarget = _recoverTarget - position;
-				if (toTarget.magnitude < 0.4f)
+				if ((_recoverTarget - position).magnitude < 0.4f)
 				{
 					_hasRecoverTarget = false; // arrived on a cell that turned out dry: re-probe
 				}
-				Move(toTarget);
+				else if (!MoveTo(_recoverTarget))
+				{
+					// Oil on the wrong side of a wall. Drop it and probe again next tick rather
+					// than walk into the wall between here and it.
+					_hasRecoverTarget = false;
+				}
 			}
-			else
+
+			if (!_hasRecoverTarget)
 			{
 				// No oil worth reaching: keep moving, which lays the puddle to park in next tick.
 				ActKite();
+			}
+		}
+
+		/// <summary>
+		/// Nothing to claim, nothing to heal: close the distance. The Slick wins by attrition inside
+		/// its own territory, so this is a walk toward the Hunter and no further than the comfort
+		/// ring - at which point Kite takes over and the usual orbit-and-ambush game resumes.
+		/// Routed, because "walk toward the Hunter" across a depot is a walk into a wall otherwise.
+		/// </summary>
+		private void ActStalk()
+		{
+			if (_hunter == null)
+			{
+				Move(WanderDirection());
+				return;
+			}
+
+			if (Vector2.Distance(transform.position, _hunter.Position) <= ComfortRange)
+			{
+				ActKite();
+				return;
+			}
+
+			if (!MoveTo(_hunter.Position))
+			{
+				// No route to the Hunter - it is in the yard behind a closed shell, or the bake is
+				// wrong. Keep painting rather than stand there.
+				Move(WanderDirection());
 			}
 		}
 
@@ -758,6 +961,45 @@ namespace Slickline
 			return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
 		}
 
+		/// <summary>
+		/// Steer at a world goal, through the arena rather than at it. Close up, or with the goal in
+		/// plain sight, the whiskers keep doing their job - they turn tighter than cell centres do.
+		/// Anything further goes through the nav grid, so a beacon two rooms away is a route through
+		/// the doorways instead of a heading into the wall between here and there.
+		///
+		/// Returns false when nothing connects the bot to the goal, which is the caller's cue to
+		/// pick a different one. That return is the fix for the camping: unreachable used to be
+		/// indistinguishable from far, so the bot committed to goals it could never satisfy until
+		/// every one of them was shelved and standing still was all it had left.
+		/// </summary>
+		private bool MoveTo(Vector2 goal)
+		{
+			Vector2 position = transform.position;
+			Vector2 direct = goal - position;
+
+			if (direct.sqrMagnitude <= DirectSteerRange * DirectSteerRange && IsClear(direct.normalized))
+			{
+				Move(direct);
+				return true;
+			}
+
+			if (_nav == null)
+			{
+				Move(direct);
+				return true;
+			}
+
+			if (_nav.TryGetWaypoint(position, goal, NavLookaheadCells, out Vector2 waypoint))
+			{
+				// Still steered through the whiskers: the grid picks the doorway, the whiskers keep
+				// the body off its frame and off anything the bake never knew about.
+				Move(waypoint - position);
+				return true;
+			}
+
+			return false;
+		}
+
 		private void Move(Vector2 desired)
 		{
 			// A triggered unstick overrides steering for a beat: the bot slides sideways out of
@@ -765,6 +1007,7 @@ namespace Slickline
 			if (Time.time < _unstickUntil)
 			{
 				_movement.SetMovement(_unstickDirection);
+				_stillSince = -1f;
 				return;
 			}
 
@@ -772,9 +1015,14 @@ namespace Slickline
 			{
 				_movement.SetMovement(Vector2.zero);
 				_lastDesired = Vector2.zero;
+				if (_stillSince < 0f)
+				{
+					_stillSince = Time.time;
+				}
 				return;
 			}
 
+			_stillSince = -1f;
 			_lastDesired = desired.normalized;
 			_movement.SetMovement(SteerAround(_lastDesired));
 		}
@@ -883,7 +1131,7 @@ namespace Slickline
 			// starts past the collider's surface and sails through it, which reported "clear"
 			// straight into the wall - the bot pinned itself on wall faces for whole rounds. The
 			// cast is the character's own radius, so clear means the body actually fits.
-			if (Physics2D.CircleCast(position, 0.4f, direction, WhiskerLength, _obstacleMask).collider != null)
+			if (Physics2D.CircleCast(position, BodyRadius, direction, WhiskerLength, _obstacleMask).collider != null)
 			{
 				return false;
 			}
@@ -920,6 +1168,13 @@ namespace Slickline
 					}
 					if (_hunter != null
 					    && Vector2.Distance(point, _hunter.Position) < SafeDistanceToSettle * 0.8f)
+					{
+						continue;
+					}
+					// Oil two metres away through a wall is not a pit stop. The ring probe is blind
+					// to geometry, so the reachability check is what stops the bot walking at its
+					// own puddle in the next room and calling that a plan.
+					if (RouteDistance(point) == float.MaxValue)
 					{
 						continue;
 					}

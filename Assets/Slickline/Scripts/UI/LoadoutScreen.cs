@@ -25,7 +25,9 @@ namespace Slickline
 			Weapon,
 			Gadget,
 			/// <summary>Who drives the Slick: the second player, or the bot.</summary>
-			Opponent
+			Opponent,
+			/// <summary>Who drives the Hunter: the first player, or the bot.</summary>
+			HunterControl
 		}
 
 		[Header("Colours")]
@@ -99,6 +101,7 @@ namespace Slickline
 		private Text _primaryStat;
 		private Text _gadgetStat;
 		private Text _opponentStat;
+		private Text _hunterControlStat;
 		private Text _summary;
 		private HunterWeapon _weapon;
 		private SlicklinePlayer _hunter;
@@ -303,13 +306,15 @@ namespace Slickline
 		}
 
 		/// <summary>
-		/// Hands the Slick to the bot when BOT was picked. Runs on the applying close, before the
-		/// HUD rebuild, so the rebuilt panel already carries the bot's name and hints. Restart
-		/// reloads the scene and reopens this screen, so the choice re-applies itself every round.
+		/// Hands each side to its bot when BOT was picked for it. Runs on the applying close,
+		/// before the HUD rebuild, so the rebuilt panels already carry the bots' names and hints.
+		/// Restart reloads the scene and reopens this screen, so the choices re-apply themselves
+		/// every round. Both rows on BOT is allowed - the round runs itself and the camera falls
+		/// back to group framing, which makes a perfectly good demo reel.
 		/// </summary>
 		private void ApplyOpponentMode()
 		{
-			if (!MatchMode.SoloVsBot)
+			if (!MatchMode.SoloVsBot && !MatchMode.HunterIsBot)
 			{
 				return;
 			}
@@ -323,9 +328,18 @@ namespace Slickline
 			for (int i = 0; i < round.PlayerCount; i++)
 			{
 				SlicklinePlayer player = round.GetPlayer(i);
-				if (player != null && player.Role == PlayerRole.Slick)
+				if (player == null)
+				{
+					continue;
+				}
+
+				if (MatchMode.SoloVsBot && player.Role == PlayerRole.Slick)
 				{
 					SlickAI.Activate(player);
+				}
+				else if (MatchMode.HunterIsBot && player.Role == PlayerRole.Hunter)
+				{
+					HunterAI.Activate(player);
 				}
 			}
 		}
@@ -391,6 +405,10 @@ namespace Slickline
 				case Row.Opponent:
 					MatchMode.SoloVsBot = value == 1;
 					break;
+
+				case Row.HunterControl:
+					MatchMode.HunterIsBot = value == 1;
+					break;
 			}
 
 			Refresh();
@@ -443,6 +461,12 @@ namespace Slickline
 					? "THE BOT DRIVES THE SLICK - PLAY THE HUNTER SOLO"
 					: "SECOND PLAYER   |   ARROWS TO MOVE   |   RIGHT-SIDE KEYS";
 			}
+			if (_hunterControlStat != null)
+			{
+				_hunterControlStat.text = MatchMode.HunterIsBot
+					? "THE BOT DRIVES THE HUNTER, USING THE KIT ABOVE - PLAY THE SLICK SOLO"
+					: "PLAYER 1   |   WASD TO MOVE   |   MOUSE TO AIM AND FIRE";
+			}
 			_summary.text = HunterLoadout.Describe(_weapon);
 		}
 
@@ -453,6 +477,7 @@ namespace Slickline
 				case Row.Weapon: return HunterLoadout.Weapon == chip.Value;
 				case Row.Gadget: return (int)HunterLoadout.Gadget == chip.Value;
 				case Row.Opponent: return (MatchMode.SoloVsBot ? 1 : 0) == chip.Value;
+				case Row.HunterControl: return (MatchMode.HunterIsBot ? 1 : 0) == chip.Value;
 				default: return false;
 			}
 		}
@@ -579,14 +604,21 @@ namespace Slickline
 			BuildWeaponChips(column, -150f);
 			_primaryStat = CreateStat(column, -206f);
 
-			CreateLabel(column, "GADGET", -286f);
+			CreateLabel(column, "GADGET", -266f);
 			BuildChip(column, Row.Gadget, (int)HunterLoadout.GadgetKind.MotionSensor,
-				"MOTION SENSOR", 0, -336f);
+				"MOTION SENSOR", 0, -316f);
 			BuildChip(column, Row.Gadget, (int)HunterLoadout.GadgetKind.Dragline,
-				"DRAGLINE", 1, -336f);
+				"DRAGLINE", 1, -316f);
 			BuildChip(column, Row.Gadget, (int)HunterLoadout.GadgetKind.OilBurner,
-				"OIL BURNER", 2, -336f);
-			_gadgetStat = CreateStat(column, -392f);
+				"OIL BURNER", 2, -316f);
+			_gadgetStat = CreateStat(column, -372f);
+
+			// The Hunter's driver, mirroring the Slick column's CONTROL row. This is the chip that
+			// makes the game playable solo as the monster: the bot takes the kit picked above.
+			CreateLabel(column, "CONTROL", -426f);
+			BuildChip(column, Row.HunterControl, 0, "PLAYER 1", 0, -476f);
+			BuildChip(column, Row.HunterControl, 1, "BOT", 1, -476f);
+			_hunterControlStat = CreateStat(column, -532f);
 		}
 
 		private void BuildWeaponChips(RectTransform column, float y)

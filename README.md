@@ -62,6 +62,10 @@ and pad, then `START ROUND` or `Enter`.
 Picks are remembered across restarts, and the defaults are the kit the demo shipped with, so `Enter`
 straight away changes nothing.
 
+Each column also has a **CONTROL** row: either side can be handed to a bot. `BOT` on the Slick
+column plays the Hunter solo; `BOT` on the Hunter column plays the Slick solo (the bot Hunter uses
+whatever kit you picked above it). Both on `BOT` runs the round as a spectator match.
+
 You carry **one** weapon and **one** gadget.
 
 | Slot | Options |

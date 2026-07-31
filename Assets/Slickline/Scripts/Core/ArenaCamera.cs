@@ -250,7 +250,9 @@ namespace Slickline
 			center = Vector2.zero;
 			targetSize = 0f;
 
-			if (!MatchMode.SoloVsBot)
+			// Exactly one human: the screen is theirs whichever side they play. Two bots fall
+			// through to group framing below.
+			if (!MatchMode.SoloHuman)
 			{
 				return false;
 			}

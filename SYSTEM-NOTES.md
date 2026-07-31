@@ -147,6 +147,28 @@ ground under the Slick, burning from 4 m does not. The hot inner cone drawn insi
 exactly that burn volume, so the limit is visible rather than a tooltip. Ammo dropped 120 → 90 and
 the truck refill went 2 s → 3 s, which makes holding ground cost something.
 
+## Bots (`Scripts/AI/SlickAI.cs`, `Scripts/AI/HunterAI.cs`)
+
+Either side can be handed to a bot on the loadout screen's CONTROL rows; `MatchMode` carries the
+choice across the scene reload a restart does, and the camera gives the screen to whichever side is
+still human (both bots falls back to group framing). Both bots puppet their character exactly the
+way the capture harness does — `ScriptDrivenInput` + `SetMovement`, the abilities' public
+`UseAbility`, the weapon's `SetAimDirection`/`Fire`/`ReleaseTrigger` — and unlink the input
+manager, so they can do nothing a human couldn't and a human can't fight them for the wheel.
+
+The Hunter bot is three states, because the Hunter's game is a checklist: **Hunt** when the Slick
+is known, **Channel** the nearest beacon when it is not, **Refill** when the current weapon drops
+below a quarter. It cannot cheat concealment — its sight range collapses with
+`SlickConcealment.Concealment01`, so a submerged Slick is as invisible to it as to a person — and
+its honest answers are the human ones: the Motion Sensor's charges after six blind seconds, a
+dragline's ping, or sweeping the flame through a contested ring it knows the Slick is hiding in.
+It plays whatever kit the loadout picked: the flamethrower presses in, the harpoon stands off and
+backpedals, deployable gadgets get staked on the beacon it is channelling. Steering is SlickAI's
+whisker fan with the oil bonus inverted into a penalty — oil costs the Hunter speed and grip, so
+it prefers the dry lane but never refuses to wade in after a target.
+`HunterWeapon.ReleaseTrigger` exists because a scripted driver has no trigger to let go of:
+without it a held semi-auto weapon fires exactly once per round.
+
 ## Round flow (`Scripts/Core/RoundManager.cs`)
 
 `RoundManager` owns `Playing / HuntersWin / SlicksWin` and is deliberately separate from the

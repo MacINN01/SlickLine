@@ -399,6 +399,18 @@ namespace Slickline
 		}
 
 		/// <summary>
+		/// Script-side equivalent of letting go of the trigger: re-arms semi-auto weapons and
+		/// settles the state, exactly like the not-pressed branch of HandleInput. Scripted drivers
+		/// (HunterAI, the capture harness) have no real trigger to release, so without this a
+		/// semi-auto weapon they hold fires exactly once and never again.
+		/// </summary>
+		public void ReleaseTrigger()
+		{
+			_triggerHeldSinceLastShot = false;
+			UpdateState();
+		}
+
+		/// <summary>
 		/// Overrides the aim direction. Used by the scripted capture harness, which has no mouse.
 		/// </summary>
 		public void SetAimDirection(Vector2 direction)

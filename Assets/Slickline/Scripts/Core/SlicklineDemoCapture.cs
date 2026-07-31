@@ -1429,11 +1429,12 @@ namespace Slickline
 		}
 
 		/// <summary>
-		/// Line of sight. Wall_Centre_South runs through (-1.4, -5.5), 17 x 1.0; Hunter above it,
-		/// Slick below, 3.0 apart - inside flamethrower range (4.2) and Burst radius (4.5), so only
-		/// the wall can stop what follows. Nothing may cross it: no flame damage, no oil burned, no
-		/// Burst damage or slow. Then a beacon is parked on the far side to prove presence needs
-		/// sight of the beacon, not just distance.
+		/// Line of sight. The scene is built at twice the sketch scale, so Wall_Centre_South sits
+		/// at (-2.8, -11), 34 x 1.0 in world units; Hunter above it, Slick below, 3.2 apart -
+		/// inside flamethrower range (4.2) and Burst radius (4.5), so only the wall can stop what
+		/// follows. Nothing may cross it: no flame damage, no oil burned, no Burst damage or slow.
+		/// Then a beacon is parked on the far side to prove presence needs sight of the beacon,
+		/// not just distance.
 		/// </summary>
 		private IEnumerator Phase_LineOfSight()
 		{
@@ -1444,14 +1445,14 @@ namespace Slickline
 				yield break;
 			}
 
-			_hunter.transform.position = new Vector3(-1.4f, -4.3f, 0f);
-			_slick.transform.position = new Vector3(-1.4f, -7.3f, 0f);
+			_hunter.transform.position = new Vector3(-2.8f, -9.4f, 0f);
+			_slick.transform.position = new Vector3(-2.8f, -12.6f, 0f);
 			_hunterMovement.SetMovement(Vector2.zero);
 			yield return SettleSlick();
 
 			// Clean ground on both sides, then oil only under the Slick: any cell burned from here
 			// on had to be burned through the wall.
-			field.RemoveOil(new Vector2(-1.4f, -5.5f), 8f);
+			field.RemoveOil(new Vector2(-2.8f, -11f), 10f);
 			field.AddOil(_slick.Position, 1.5f);
 			yield return null;
 
@@ -1481,9 +1482,9 @@ namespace Slickline
 
 			SlowEffect slow = _hunter.GetComponent<SlowEffect>();
 			float burstDamage = hunterHealthBefore - _hunter.Health.CurrentHealth;
-			// (-1.4, -4.4) is on the Hunter's side, just clear of the wall, and inside the Burst
+			// (-2.8, -10.2) is on the Hunter's side, just clear of the wall, and inside the Burst
 			// radius - the flood may only reach it by crossing the wall.
-			bool burstOilCrossed = field.IsOiled(new Vector2(-1.4f, -4.4f));
+			bool burstOilCrossed = field.IsOiled(new Vector2(-2.8f, -10.2f));
 
 			Log($"LOS: flame through wall - damage {flameDamage:F1} (expected 0), " +
 			    $"cells burned {burnedThroughWall} (expected 0), oil behind wall survived={oilSurvived}");
@@ -1497,23 +1498,23 @@ namespace Slickline
 			{
 				Beacon beacon = (Beacon)round.Beacons[round.Beacons.Count - 1];
 				Vector3 originalPosition = beacon.transform.position;
-				beacon.transform.position = new Vector3(-1.4f, -7.3f, 0f);
+				beacon.transform.position = new Vector3(-2.8f, -12.6f, 0f);
 
 				// The Slick contests any beacon it can see, so park it well outside the radius.
-				_slick.transform.position = new Vector3(12f, 1f, 0f);
+				_slick.transform.position = new Vector3(24f, 2f, 0f);
 				yield return SettleSlick();
 
 				float progressBefore = beacon.ActivationProgress;
-				_hunter.transform.position = new Vector3(-1.4f, -4.6f, 0f); // 2.7m away, wall between
+				_hunter.transform.position = new Vector3(-2.8f, -9.8f, 0f); // 2.8m away, wall between
 				yield return new WaitForSeconds(1.2f);
 				float progressThroughWall = beacon.ActivationProgress - progressBefore;
 
 				float progressAfterWall = beacon.ActivationProgress;
-				_hunter.transform.position = new Vector3(-1.4f, -8.1f, 0f); // 0.8m away, clear sight
+				_hunter.transform.position = new Vector3(-2.8f, -13.4f, 0f); // 0.8m away, clear sight
 				yield return new WaitForSeconds(1.2f);
 				float progressWithSight = beacon.ActivationProgress - progressAfterWall;
 
-				Log($"LOS: beacon - progress in 1.2s at 2.7m through wall {progressThroughWall:F2} " +
+				Log($"LOS: beacon - progress in 1.2s at 2.8m through wall {progressThroughWall:F2} " +
 				    $"(expected 0), with clear sight {progressWithSight:F2} (expected >0)");
 
 				yield return Shot("line_of_sight_beacon");

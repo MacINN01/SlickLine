@@ -330,12 +330,22 @@ namespace Slickline
 			}
 
 			WeaponMode mode = CurrentMode;
+			// The visible cone stops at the first wall, exactly like the damage and the burn do.
+			// Without this clamp the sprite pokes through and the weapon looks like it ignores
+			// line of sight even though every hit already respects it.
+			float visibleRange = mode.Range;
+			RaycastHit2D wallHit = Physics2D.Raycast(transform.position, AimDirection, mode.Range, BlockingLayers);
+			if (wallHit.collider != null)
+			{
+				visibleRange = Mathf.Max(0.4f, wallHit.distance);
+			}
+
 			// The cone sprite is 1x1 with its pivot on the tip, so scaling by (range, width)
 			// makes it match the angles the damage code actually uses.
-			float width = 2f * mode.Range * Mathf.Tan(mode.HalfAngle * Mathf.Deg2Rad);
+			float width = 2f * visibleRange * Mathf.Tan(mode.HalfAngle * Mathf.Deg2Rad);
 			// Breathes a little each tick so a held trigger looks alive rather than stamped.
 			float pulse = Random.Range(0.93f, 1.06f);
-			_coneRenderer.transform.localScale = new Vector3(mode.Range * pulse, width * pulse, 1f);
+			_coneRenderer.transform.localScale = new Vector3(visibleRange * pulse, width * pulse, 1f);
 
 			Color color = mode.Color;
 			// Cheap flicker so a continuous beam doesn't look like a static triangle.
@@ -347,7 +357,7 @@ namespace Slickline
 				return;
 			}
 
-			float coreRange = mode.Range * mode.BurnRange01;
+			float coreRange = Mathf.Min(mode.Range * mode.BurnRange01, visibleRange);
 			float coreWidth = 2f * coreRange * Mathf.Tan(mode.HalfAngle * mode.BurnAngle01 * Mathf.Deg2Rad);
 			_coreRenderer.transform.localScale =
 				new Vector3(coreRange * pulse, coreWidth * Random.Range(0.85f, 1.05f), 1f);

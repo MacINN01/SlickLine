@@ -102,6 +102,14 @@ Honest list. Nothing here is a surprise waiting at handoff.
   the oil goes, so it is the Slick's own paint that arms the ambush — but the Hunter who placed it
   loses sight of it too. The HUD chip is what tells the owner a trap is still live. A split screen
   or a per-player render layer is the real fix, and neither is in scope.
+- **The Slick's Pull ends on a clock, not a struggle.** The Dragline can be fought; the Pull
+  cannot — the doc gives it a fixed four seconds and the Hunter's outs are geometry instead:
+  break line of sight with a wall (the line snaps the instant one crosses it), or knock either
+  end hard enough that the separation speed passes `SnapSpeed` — a harpoon yank on the Slick
+  frees the Hunter. Shooting back down the line is always available, which is the intended
+  trade. One asymmetry worth knowing: the leash holds through the Slick's own oil being burned
+  away only for a half-second grace, so an Oil Burner dropped on the anchor point is also an
+  escape.
 - **The Dragline's leash has a hard time limit as well as a struggle threshold.** The doc says the
   Slick "must pull to break it", and pulling is much the faster escape, but a Slick that does
   nothing at all is still released when the limit expires. That cap exists so a bug in the struggle
@@ -121,7 +129,8 @@ Honest list. Nothing here is a surprise waiting at handoff.
 ## Not built (out of scope per the brief)
 
 Networking, matchmaking, mobile touch controls, animation beyond the static sprite, main
-menu, AI/bots, the Slick's Pull ability, more than three beacons, and any level selection.
+menu, more than three beacons, and any level selection. (The Slick's Pull ability and the solo
+bot, both once on this list, are built.)
 
 Sound **is** built, with one caveat: every clip is synthesised in code at runtime
 (`SlicklineAudio`), so the project ships no audio assets and nothing can be missing on a fresh

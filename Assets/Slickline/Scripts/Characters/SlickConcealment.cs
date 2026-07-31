@@ -90,7 +90,10 @@ namespace Slickline
 
 		private void LateUpdate()
 		{
-			bool submerged = _oil != null && _oil.IsOnOil && !IsRevealed;
+			// Swim mode rather than raw oil contact, so hiding, healing and Pull all share one
+			// definition of "submerged". The swim delay replaces most of what FadeInDuration was
+			// doing alone: crossing a puddle mid-chase still does not blink the Slick out.
+			bool submerged = _oil != null && _oil.IsSwimming && !IsRevealed;
 
 			float target = submerged ? 1f : 0f;
 			float duration = submerged ? FadeInDuration : FadeOutDuration;

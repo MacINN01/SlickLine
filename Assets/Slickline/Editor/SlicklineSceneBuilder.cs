@@ -1594,6 +1594,13 @@ namespace Slickline.EditorTools
 				charge.Button = AbilityButton.Dash;
 				charge.Cooldown = 10f;
 				charge.InputHint = "RShift";
+
+				// The leash. Interact is free on the Slick's side (Enter on keyboard 2), and the
+				// long cooldown is the doc's: Burst short, Charge medium, Pull long.
+				SlickPull pull = characterObject.AddComponent<SlickPull>();
+				pull.Button = AbilityButton.Interact;
+				pull.Cooldown = 16f;
+				pull.InputHint = "Enter";
 			}
 		}
 

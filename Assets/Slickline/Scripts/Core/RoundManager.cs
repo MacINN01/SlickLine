@@ -18,8 +18,9 @@ namespace Slickline
 	/// stays responsible for pause/points/lives - this one only answers "is the round over, and
 	/// who won".
 	///
-	/// Win conditions are only ever evaluated in reaction to two events, exactly as specified:
-	/// a player being eliminated, and a beacon finishing activation. There is no round timer.
+	/// Win conditions are evaluated in reaction to three events: a player being eliminated, a
+	/// beacon finishing activation, and the round clock reaching zero - which is the Slick's
+	/// "survives until the round ends" win.
 	/// </summary>
 	public class RoundManager : MonoBehaviour
 	{

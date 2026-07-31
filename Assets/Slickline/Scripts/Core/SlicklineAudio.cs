@@ -189,6 +189,7 @@ namespace Slickline
 				case "sensor": return SonarPing();
 				case "dragline_set": return Click(0.6f, 480f);
 				case "dragline_hit": return DraglineSnap();
+				case "pull": return PullGrab();
 				case "burner": return Whoosh(0.8f, 60f, crackle: true);
 				case "burner_loop": return BurnerLoop();
 
@@ -391,6 +392,28 @@ namespace Slickline
 					? Mathf.Sin(2f * Mathf.PI * 880f * (t - 0.22f)) * Mathf.Exp(-(t - 0.22f) * 14f) * 0.4f
 					: 0f;
 				buffer[i] = (first + second) * 0.55f;
+			}
+			return buffer;
+		}
+
+		/// <summary>
+		/// The Slick's leash landing: the Charge riser played backwards in spirit - a tone falling
+		/// as the line takes hold, with a wet noise floor. Descending on purpose, so the two grab
+		/// sounds in the game point opposite ways: the Dragline's snap is the Hunter catching the
+		/// monster, this is the monster catching the Hunter.
+		/// </summary>
+		private static float[] PullGrab()
+		{
+			float[] buffer = NewBuffer(0.45f, out int count);
+			System.Random random = new System.Random(9);
+			for (int i = 0; i < count; i++)
+			{
+				float t = i / (float)SampleRate;
+				float progress = t / 0.45f;
+				float frequency = Mathf.Lerp(460f, 130f, progress * progress);
+				float noise = ((float)random.NextDouble() * 2f - 1f) * 0.2f * (1f - progress);
+				buffer[i] = (Mathf.Sin(2f * Mathf.PI * frequency * t) * 0.55f + noise)
+					* Mathf.Sin(progress * Mathf.PI);
 			}
 			return buffer;
 		}

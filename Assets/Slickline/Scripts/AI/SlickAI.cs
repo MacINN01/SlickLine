@@ -101,6 +101,7 @@ namespace Slickline
 		private SlickOil _oil;
 		private SlickBurst _burst;
 		private SlickCharge _charge;
+		private SlickPull _pull;
 		private SlickConcealment _conceal;
 		private Health _health;
 		private TopDownController _controller;
@@ -169,6 +170,7 @@ namespace Slickline
 			_oil = GetComponent<SlickOil>();
 			_burst = GetComponent<SlickBurst>();
 			_charge = GetComponent<SlickCharge>();
+			_pull = GetComponent<SlickPull>();
 			_conceal = GetComponent<SlickConcealment>();
 			_health = GetComponent<Health>();
 			_controller = GetComponent<TopDownController>();
@@ -486,6 +488,15 @@ namespace Slickline
 				_noAttackUntil = Time.time + PostAttackCooldown;
 				SetState(AIState.Flee);
 				return;
+			}
+
+			// A Hunter hovering outside the spring but inside the leash doesn't get to hover:
+			// Pull reels it into strike range, and the Charge fires on a later frame the moment
+			// the distance closes. IsReady carries the whole gate - swim mode, range, line of
+			// sight - so the bot cannot waste the long cooldown on a grab through a wall.
+			if (_pull != null && _pull.IsReady && distance <= _pull.Range * 0.9f)
+			{
+				_pull.UseAbility();
 			}
 
 			// Holding dead still IS the ambush: stillness keeps concealment, refuels the tank and

@@ -64,7 +64,9 @@ namespace Slickline
 			}
 			_lastHealth = current;
 
-			bool wants = _oil.IsOnOil
+			// Swim mode, not raw oil contact: the heal is a submerged power, and SlickOil's swim
+			// gate is the one place "submerged" is defined.
+			bool wants = _oil.IsSwimming
 			             && Time.time >= _blockedUntil
 			             && current > 0f
 			             && current < _health.MaximumHealth;

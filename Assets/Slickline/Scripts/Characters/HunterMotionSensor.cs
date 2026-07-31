@@ -58,6 +58,13 @@ namespace Slickline
 					continue;
 				}
 
+				// The half of the gadget that matters. A ping ring drawn over a Slick that is faded
+				// to 6% alpha in its own oil marks a spot with nothing visible on it - which is what
+				// this did for as long as concealment has existed: rings, no reveal. The sensor is
+				// the designed counter to hiding, so it strips the concealment for as long as the
+				// ping lasts.
+				target.GetComponent<SlickConcealment>()?.Reveal(RevealDuration);
+
 				GameObject ping = new GameObject("MotionPing");
 				SpriteRenderer renderer = ping.AddComponent<SpriteRenderer>();
 				renderer.sprite = SlicklineShapes.Ring(64, 0.22f);

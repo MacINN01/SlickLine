@@ -10,13 +10,13 @@ exist; the second group needs new systems or a different player setup.
 
 | Item | What changes | Where |
 |---|---|---|
-| Flamethrower is too lethal | Doc says **low** damage to the Slick; current build takes it 90 → 18 HP in 1.6 s. Cut its damage, raise its oil clearing, so it reads as area denial rather than a killing weapon | `HunterWeapon.Modes[0]` |
+| ~~Flamethrower is too lethal~~ | **Resolved by the combat retune** (after this list was written): 25 dps point blank falling to 12.5 at the tip, against the 45 flat it shipped with — time to kill went ~2 s → 3.6 s close, 7 s at range, and `SlickRegen` undoes pot-shots between fights. Reads as area denial now; `SYSTEM-NOTES.md` carries the measured numbers | |
 | ~~Slick heals in oil~~ | **Built.** `SlickRegen` — 5 HP/s in oil, paused 3 s after any hit. Its own component (like `SlickConcealment`) because it talks only to `Health` |
 | ~~Slick hides in oil~~ | **Built.** `SlickConcealment` — separate component, not `SlickOil`, because it has to run in `LateUpdate` to compose with the slow tint and the hit flash instead of fighting them |
-| Swim-mode oil regen | Tank should refill only while **stationary in oil**, not continuously | `SlickOil.RefillPerSecond` logic |
+| ~~Swim-mode oil regen~~ | **Built** (in the tank rework): the tank refills only while parked in oil — a stillness run past `StillDelayBeforeRefill`, any movement resets it. Off oil it does not recover at all bar the anti-softlock trickle | |
 | ~~Motion Sensor ammo 2~~ | **Built.** 2 charges with a 12 s cooldown between them, so both cannot be dumped into one chase |
 | ~~Scatter Gun oil damage~~ | **Built.** `WeaponMode.ImpactBurnRadius` scrubs oil where a hitscan shot lands — 0.5 m for the Scatter Gun ("low"), 1.3 m for the Harpoon ("medium"). `BurnsOil` stays the flamethrower's cone flag |
-| Critical damage on Charge | Doc calls it critical; currently a flat 34 | `SlickCharge.Damage` |
+| ~~Critical damage on Charge~~ | **Built** (in the combat retune): 55 on an oiled Hunter — two oiled hits end one — against 16 dry, so the doc's "critical … to hunters standing in oil" is the actual shape of the number | |
 
 ## 2. New systems
 
@@ -25,8 +25,8 @@ exist; the second group needs new systems or a different player setup.
 | ~~**Harpoon Gun**~~ | **Built.** One catalogue entry, `Spread` kind with a single pellet — a harpoon is a spread of exactly one, so it needed no new weapon kind. Bolt action is the 1.1 s between shots rather than a reload state machine; the truck remains where ammo comes from. The pull is `WeaponMode.PullForce`, an impulse *towards* the shooter |
 | ~~**Oil Burner**~~ (hunter, ammo 1) | **Built.** `HunterOilBurner` — third loadout gadget. Burns a 4.5 m radius as an expanding wave over 0.8 s and refills the weapon instantly. Reuses `OilField.RemoveOil` + `HunterWeapon.RefillAllAmmo` exactly as predicted |
 | ~~**Dragline** (hunter, ammo 1)~~ | **Built.** See `SYSTEM-NOTES.md`. One deviation from the doc: concealment is a world state, not a per-player one, because both players share a screen |
-| **Pull** (Slick, long cooldown) | Leash that drags a hunter 4 s with medium damage, swim mode only. Needs a sustained-attachment state on both characters |
-| **Swim mode as a real state** | Currently "on oil" is a boolean that changes speed. The doc treats swim mode as a distinct mode gating Pull, regen and stealth — worth making an explicit state before building anything that depends on it |
+| ~~**Pull** (Slick, long cooldown)~~ | **Built.** `SlickPull` — the Dragline's tether inverted: a clamp radius around the Slick shrinking at reel speed, written to the Hunter's rigidbody on the physics clock (the one write the controller doesn't overwrite). 4 s, ~4.5 dps in ticks, 16 s cooldown, swim mode only, and `IsReady` carries the whole gate (swim + range + line of sight) so a press can never spend the long cooldown on a whiff. Breaks on a wall crossing the line or on violent separation (`SnapSpeed`), so a Charge away cannot tow the Hunter and a harpoon yank on the Slick is a rescue |
+| ~~**Swim mode as a real state**~~ | **Built.** `SlickOil.IsSwimming` — earned by `SwimEnterDelay` seconds of continuous oil contact, lost the frame the Slick leaves it. Concealment, regen and Pull all read this one gate, so "submerged" cannot mean three different things |
 | ~~**Round timer**~~ | **Built.** 3-minute clock in `RoundManager`; zero is the Slick's win ("survives until the round ends"). Drawn under the beacon counter, pulses red in the last 30 s. The self-test runs it to zero for real after a scene restart |
 
 ## 3. Blocked on player setup

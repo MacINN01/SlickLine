@@ -617,12 +617,15 @@ namespace Slickline
 			CreateLabel(column, "FIXED KIT", -286f);
 
 			Text burst = CreateStat(column, -336f);
-			burst.text = "BURST   |   RIGHT CTRL   |   6s   |   OIL BLAST THAT COATS AND SLOWS";
+			burst.text = "BURST   |   RIGHT CTRL   |   5s   |   OIL BLAST THAT COATS AND SLOWS";
 
 			Text charge = CreateStat(column, -378f);
 			charge.text = "CHARGE   |   RIGHT SHIFT   |   10s   |   DASHES, LAYS OIL, HITS HARD IN OIL";
 
-			Text oil = CreateStat(column, -420f);
+			Text pull = CreateStat(column, -420f);
+			pull.text = "PULL   |   ENTER   |   16s   |   LEASH A HUNTER AND REEL - SWIM MODE ONLY";
+
+			Text oil = CreateStat(column, -462f);
 			oil.text = "OIL TANK   |   REFILLS ONLY WHILE PARKED IN YOUR OWN OIL";
 		}
 

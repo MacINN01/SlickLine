@@ -66,6 +66,10 @@ namespace Slickline
 		[Tooltip("Acceleration on dry ground. High = immediate, grippy.")]
 		public float DryAcceleration = 14f;
 
+		[Header("Swim mode")]
+		[Tooltip("Seconds of continuous contact with oil before the Slick counts as swimming. The delay is what makes swim a state rather than a boolean: skimming across a puddle mid-chase does not grant the submerged powers, settling into one does. Exit is instant - the moment the Slick leaves oil it is a land animal again.")]
+		public float SwimEnterDelay = 0.35f;
+
 		[Header("Feedback")]
 		[Tooltip("Seconds between the little spray puffs thrown out while driving on oil.")]
 		public float SprayInterval = 0.13f;
@@ -77,6 +81,16 @@ namespace Slickline
 		public float TankLevel01 => TankCapacity <= 0f ? 0f : Mathf.Clamp01(_tank / TankCapacity);
 
 		public bool IsOnOil { get; private set; }
+
+		/// <summary>
+		/// Swim mode, the doc's explicit state: the Slick has been in oil for SwimEnterDelay and is
+		/// still there. This is the single gate for everything oil grants - concealment, regen and
+		/// Pull all ask this one question, so "submerged" cannot mean three different things.
+		/// </summary>
+		public bool IsSwimming { get; private set; }
+
+		/// <summary>Seconds of continuous contact with oil. Feeds the swim gate and the HUD.</summary>
+		public float OnOilFor { get; private set; }
 
 		/// <summary>True while the tank is actually gaining fuel. Drives the HUD readout.</summary>
 		public bool IsRefueling { get; private set; }
@@ -128,6 +142,11 @@ namespace Slickline
 
 			Vector2 position = transform.position;
 			IsOnOil = field.IsOiled(position);
+
+			// Entry is earned, exit is immediate: a leash or a heal that lingered for a beat after
+			// the Slick was burned out of its oil would read as a bug, not as grace.
+			OnOilFor = IsOnOil ? OnOilFor + Time.deltaTime : 0f;
+			IsSwimming = IsOnOil && OnOilFor >= SwimEnterDelay;
 
 			ApplySurfaceSpeed();
 			RefillTank();

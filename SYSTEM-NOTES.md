@@ -57,7 +57,20 @@ the way, and only damages a Hunter *standing in oil* — the oil condition is th
 Slick prepare ground instead of ramming freely. **Motion Sensor** is one use per round and its pings
 follow their target for the reveal duration rather than freezing at the activation position.
 
-Both Slick abilities deal damage, which they did not originally: **Burst** hits for 16 at the centre
+**Swim mode** (`SlickOil.IsSwimming`) is the doc's "in oil the Slick can hide, heal, and kill more
+effectively" made into one explicit state instead of three readings of the same boolean: earned by
+a third of a second of continuous oil contact, lost the frame the Slick leaves it, and read by
+concealment, regen and Pull alike. **Pull** is the third Slick ability and the Dragline's tether
+inverted — a clamp radius around the Slick itself, shrinking at reel speed, written to the Hunter's
+`Rigidbody2D.position` on the physics clock because that is the only write `TopDownController2D`
+does not overwrite. Four seconds, ticking damage (~4.5/s), 16 s cooldown, swim mode only. Its
+`IsReady` includes the whole grab test — swim, range, line of sight to a Hunter — so the HUD cell
+lights exactly when a press would land and the long cooldown can never be spent on a whiff. The
+line breaks the frame a wall crosses it, and parts when the separation speed beats `SnapSpeed`, so
+a Charge away cannot tow the Hunter at dash speed and a harpoon yank on the Slick is a rescue. The
+bot uses it from ambush to reel a hovering Hunter into Charge range.
+
+Both Slick attack abilities deal damage, which they did not originally: **Burst** hits for 16 at the centre
 falling to 40% of that at the rim (measured 11 at 2.5 m of a 4.5 m radius), and **Charge** hits for
 32 in oil or 12 on dry ground. The old design — damage only ever landing on an oiled Hunter — left
 the Slick with no answer at all to a Hunter that kept its feet clean, so it could be ignored while
@@ -114,9 +127,9 @@ the truck refill went 2 s → 3 s, which makes holding ground cost something.
 ## Round flow (`Scripts/Core/RoundManager.cs`)
 
 `RoundManager` owns `Playing / HuntersWin / SlicksWin` and is deliberately separate from the
-engine's `GameManager`, which keeps pause and time scale. Win conditions are evaluated only in
-reaction to the two specified events — a player elimination and a beacon activation. There is no
-round timer. The scene contains **no `LevelManager`**: the engine's respawn and game-over flow
+engine's `GameManager`, which keeps pause and time scale. Win conditions are evaluated in reaction
+to three events — a player elimination, a beacon activation, and the 3-minute round clock reaching
+zero, which is the Slick's "survives until the round ends" win. The scene contains **no `LevelManager`**: the engine's respawn and game-over flow
 would compete with `RoundManager` over who ends the round, so the two characters are placed
 directly in the scene with their `PlayerID`s set, which is all the engine needs to link each
 character to its `InputManager`.

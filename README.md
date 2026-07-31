@@ -51,8 +51,9 @@ Gamepads work too: joystick 1 drives the Hunter, joystick 2 the Slick.
 | Aim | Mouse | Right stick / direction of travel |
 | Fire | Left mouse | — |
 | Switch weapon | `Tab` (Flamethrower ↔ Scatter Gun) | — |
-| Gadget | `Q` Motion Sensor / `E` Dragline or Oil Burner — whichever you took | `Right Ctrl` — Burst (6 s) |
+| Gadget | `Q` Motion Sensor / `E` Dragline or Oil Burner — whichever you took | `Right Ctrl` — Burst (5 s) |
 | Ability 2 | — | `Right Shift` — Charge (10 s) |
+| Ability 3 | — | `Enter` — Pull (16 s, swim mode only) |
 | Restart after a round | `R` or the Restart button | same |
 
 Every round opens on the **loadout screen**. The Hunter picks a primary weapon, an optional backup
@@ -76,15 +77,18 @@ Hunter: stand next to the truck for 3 s to refill ammo. Stand in a beacon for 8 
 The flamethrower only burns oil out to 70% of its range, so clearing ground means walking onto it,
 and you are 22% slower while standing in oil yourself.
 
-Slick: **you fade out while standing in your own oil** — not invisible, but hard to track — **and
-you heal in it** (5 HP/s, pausing for 3 s whenever you take a hit). The
+Slick: settling into your own oil for a beat puts you in **swim mode** — you fade out (not
+invisible, but hard to track) **and heal** (9 HP/s, pausing for 3 s whenever you take a hit). The
 Hunter's Motion Sensor cancels that, the Dragline reveals you the moment it catches you, and using
-Burst or Charge gives your position away for a second. Step into a beacon to halt the Hunter's
+any ability gives your position away for a second. Step into a beacon to halt the Hunter's
 channel. Drive to lay oil; you are 63% faster on it
 and slower than the Hunter off it. **The tank only refills while you are standing in oil** — fastest
 when parked in it, nothing at all on dry ground — so expanding the slick means returning to it to
 pay for the next stretch. Oil also creeps outward slowly on its own. Burst and Charge both damage
 the Hunter; Charge hits nearly three times harder if the Hunter is standing in oil when it lands.
+**Pull** only works from swim mode: it leashes a Hunter you can see and reels it towards you for
+4 seconds — into your oil, where everything you do works better. The Hunter escapes by putting a
+wall across the line, or shoots you down it the whole way in.
 
 Round ends when one side is wiped out, when all three beacons are activated, or when the
 **3-minute round clock** runs out — surviving to the end of the clock is the Slick's win.

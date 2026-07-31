@@ -119,33 +119,58 @@ namespace Slickline
 
 			TakeControl();
 
-			yield return Phase_Loadout();
-			yield return Phase_RoundClock();
-			yield return Phase_SpeedComparison();
-			yield return Phase_OilTrail();
-			yield return Phase_TankEconomy();
-			yield return Phase_Creep();
-			yield return Phase_Showcase();
-			yield return Phase_Burst();
-			yield return Phase_Charge();
-			yield return Phase_SlickHides();
-			yield return Phase_Regen();
-			yield return Phase_MotionSensor();
-			yield return Phase_Flamethrower();
-			yield return Phase_AmmoTruck();
-			// Fires the flamethrower, so it has to stay above the loadout phase like the others.
-			yield return Phase_LineOfSight();
-			yield return Phase_Harpoon();
-			// Deliberately after every phase that fires the flamethrower: this one commits a kit
-			// that drops it, and the phases above are measuring the weapon, not the menu.
-			yield return Phase_LoadoutApplied();
-			yield return Phase_Dragline();
-			yield return Phase_OilBurner();
-			yield return Phase_OilStress();
-			yield return Phase_Audio();
-			yield return Phase_Beacon();
-			yield return Phase_Elimination();
-			yield return Phase_RestartAndClockExpiry();
+			// Named pairs rather than a straight run of yields, so the guard below can say *which*
+			// phase ended the round. Order is load-bearing and unchanged; see the notes inline.
+			var phases = new (string Name, System.Func<IEnumerator> Run)[]
+			{
+				("loadout", Phase_Loadout),
+				("round clock", Phase_RoundClock),
+				("speed", Phase_SpeedComparison),
+				("oil trail", Phase_OilTrail),
+				("tank economy", Phase_TankEconomy),
+				("creep", Phase_Creep),
+				("showcase", Phase_Showcase),
+				("burst", Phase_Burst),
+				("charge", Phase_Charge),
+				("pull", Phase_Pull),
+				("slick hides", Phase_SlickHides),
+				("regen", Phase_Regen),
+				("motion sensor", Phase_MotionSensor),
+				("flamethrower", Phase_Flamethrower),
+				("ammo truck", Phase_AmmoTruck),
+				// Fires the flamethrower, so it has to stay above the loadout phase like the others.
+				("line of sight", Phase_LineOfSight),
+				("harpoon", Phase_Harpoon),
+				// Deliberately after every phase that fires the flamethrower: this one commits a kit
+				// that drops it, and the phases above are measuring the weapon, not the menu.
+				("loadout applied", Phase_LoadoutApplied),
+				("dragline", Phase_Dragline),
+				("oil burner", Phase_OilBurner),
+				("oil stress", Phase_OilStress),
+				("audio", Phase_Audio),
+				("beacon", Phase_Beacon),
+				("elimination", Phase_Elimination),
+				("restart and clock expiry", Phase_RestartAndClockExpiry)
+			};
+
+			// Every phase but the last two expects a live round. When one ends it - by killing a
+			// player it only meant to damage - the round manager freezes both characters and every
+			// later phase quietly measures nothing: traps stop arming, beacons stop channelling,
+			// burners stop burning, and the log fills with plausible zeros. That happened, and it
+			// took reading four unrelated failures to find the one cause, so the harness now names
+			// the culprit the moment it happens.
+			for (int i = 0; i < phases.Length; i++)
+			{
+				yield return phases[i].Run();
+
+				bool lastTwo = i >= phases.Length - 2;
+				RoundManager round = RoundManager.Instance;
+				if (!lastTwo && round != null && round.State != RoundState.Playing)
+				{
+					Log($"FAIL: the round ended ({round.State}) during the {phases[i].Name} phase. " +
+					    "Every phase after this one is measuring a finished round - fix this first.");
+				}
+			}
 
 			if (_errorCount == 0)
 			{
@@ -767,9 +792,11 @@ namespace Slickline
 			float dryAlpha = concealment.CurrentAlpha;
 			yield return Shot("slick_visible_dry");
 
-			// Same spot, now oiled, and given long enough to fade all the way down.
+			// Same spot, now oiled, and given long enough to fade all the way down. The fade only
+			// starts once swim mode is earned, so that delay is part of the wait.
 			field.AddOil(spot, 3f);
-			yield return new WaitForSeconds(concealment.FadeInDuration + 0.3f);
+			yield return new WaitForSeconds(_slick.GetComponent<SlickOil>().SwimEnterDelay
+				+ concealment.FadeInDuration + 0.3f);
 
 			float oiledAlpha = concealment.CurrentAlpha;
 			bool onOil = _slick.GetComponent<SlickOil>().IsOnOil;
@@ -1264,6 +1291,92 @@ namespace Slickline
 			    $"cooldown {charge.CooldownRemaining:F1}s of {charge.Cooldown}s");
 
 			yield return Shot("charge");
+		}
+
+		/// <summary>
+		/// The Slick's leash, and the swim gate in front of it. Four rules to prove: dry ground
+		/// never grants the grab, settling into oil does, the held Hunter is genuinely reeled in
+		/// and damaged, and the line lets go on the doc's four-second clock.
+		/// </summary>
+		private IEnumerator Phase_Pull()
+		{
+			SlickPull pull = _slick.GetComponent<SlickPull>();
+			SlickOil oil = _slick.GetComponent<SlickOil>();
+			OilField field = OilField.Instance;
+			if (pull == null || oil == null || field == null)
+			{
+				Log("FAIL: slick has no pull component");
+				yield break;
+			}
+
+			// Phase_Charge hands the Hunter over at 14 HP, and four seconds of leash is worth more
+			// than that. The first run of this phase killed it - which ends the round, and every
+			// phase after this one then measured a finished round and reported zeros. Damage
+			// phases have to hand the next one a live Hunter.
+			_hunter.Health.ResetHealthToMaxHealth();
+			_slick.Health.ResetHealthToMaxHealth();
+
+			// The same clear lane the Burst phase uses, scrubbed dry: the gate has to be measured
+			// on ground that definitely is not oil.
+			Vector2 lane = new Vector2(-4f, -8f);
+			_slick.transform.position = lane;
+			_hunter.transform.position = (Vector3)lane + new Vector3(5f, 0f, 0f);
+			_hunterMovement.SetMovement(Vector2.zero);
+			// Settle before scrubbing: the teleport reads as huge speed for a beat and stamps oil
+			// where the Slick landed, so a scrub done first would be undone a few frames later.
+			yield return SettleSlick();
+			field.RemoveOil(lane, 8f);
+			// Longer than SwimEnterDelay on purpose - proves time alone earns nothing dry.
+			yield return new WaitForSeconds(oil.SwimEnterDelay + 0.4f);
+			bool readyOnDry = pull.IsReady;
+			bool swimmingOnDry = oil.IsSwimming;
+
+			// Oil under the Slick only: the 3m puddle stops short of the Hunter 5m away, so the
+			// grab is measured pulling a dry Hunter towards the slick, which is the ability's job.
+			field.AddOil(lane, 3f);
+			float swimWait = 0f;
+			while (!oil.IsSwimming && swimWait < 3f)
+			{
+				swimWait += Time.deltaTime;
+				yield return null;
+			}
+			bool readyInOil = pull.IsReady;
+
+			float distanceBefore = Vector2.Distance(_slick.Position, _hunter.Position);
+			float hunterHealthBefore = _hunter.Health.CurrentHealth;
+			pull.UseAbility();
+			bool grabbed = pull.IsLeashing;
+
+			// The reel is the feel: the strip has to show the line shortening, not two stills.
+			yield return MotionStrip("pull", 8, 0.1f);
+			yield return new WaitForSeconds(Mathf.Max(0f, 2f - 0.8f));
+
+			float distanceMid = Vector2.Distance(_slick.Position, _hunter.Position);
+			bool stillLeashedMid = pull.IsLeashing;
+			yield return Shot("pull_reeled");
+
+			// Sit out the rest of the four seconds plus a margin, then the line must be gone.
+			yield return new WaitForSeconds(pull.LeashDuration - 2f + 0.4f);
+			bool releasedAfter = !pull.IsLeashing;
+			float hunterDamage = hunterHealthBefore - _hunter.Health.CurrentHealth;
+
+			// Exit is instant by design: burn the oil away and swim mode must drop the same frame
+			// ProcessAbility next runs, not linger like a buff.
+			field.RemoveOil(lane, 8f);
+			yield return null;
+			yield return null;
+			bool swimmingAfterBurn = oil.IsSwimming;
+
+			Log($"PULL: dry ready={readyOnDry} swimming={swimmingOnDry} (want False False) | " +
+			    $"in oil after {swimWait:F1}s ready={readyInOil} (want True) | grabbed={grabbed}, " +
+			    $"hunter {distanceBefore:F1}m -> {distanceMid:F1}m at 2s (reel {pull.ReelSpeed}m/s, " +
+			    $"floor {pull.MinimumDistance}m), leashed={stillLeashedMid} (want True) | " +
+			    $"released after {pull.LeashDuration}s={releasedAfter} (want True), " +
+			    $"damage {hunterDamage:F1} (~{pull.DamagePerSecond}/s), " +
+			    $"cooldown {pull.CooldownRemaining:F1}s of {pull.Cooldown}s | " +
+			    $"swim after oil burned={swimmingAfterBurn} (want False)");
+
+			_hunter.Health.ResetHealthToMaxHealth();
 		}
 
 		private IEnumerator Phase_Flamethrower()

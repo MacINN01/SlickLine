@@ -78,13 +78,14 @@ Honest list. Nothing here is a surprise waiting at handoff.
   out of the Z=0 plane, and 2D lights are evaluated in the plane, so the whole face takes the light
   of the ground line it stands on. It reads acceptably - like a wall lit from the floor - but it is
   not correct shading and it will look wrong if a lamp is ever placed very close to a wall.
-
-- **The flamethrower still burns oil through walls, but far less of it.** Damage respects line of
-  sight (raycast against the Obstacles layer); oil removal still does not — the cone clears cells by
-  geometry alone. Two changes reduced the impact: cells inside a wall are baked `Blocked` at
-  startup, so there is no oil under a wall to burn in the first place, and the burn reach is only
-  70% of the weapon's range. What remains is burning oil on the *far side* of a thin interior wall.
-  A real fix means a per-cell visibility check, still out of scope for a demo.
+- **Line of sight is checked on the oil grid, not with physics, for oil painting and burning.**
+  Weapon and Burst damage use a raycast against the Obstacles layer; the flamethrower's oil
+  removal, Burst's flood and the Slick's trail deposits check each candidate cell with a Bresenham
+  walk against the baked `Blocked` cells instead, so they cost no physics queries. The practical
+  limit: the depot's solid walls (1.0 units) bake a two-cell band the walk can never cross, but a
+  0.6 fence or sill can bake a one-cell band, and a diagonal Bresenham step can slip through a
+  perfectly diagonal staircase of single cells. Oil sight through chain-link was judged
+  acceptable; the damage raycast is unaffected either way.
 - **A cornered player is off-centre, though no longer pinned to the screen edge.** The camera clamp
   allows 4 units of overshoot past the arena bounds, which frames corner fights properly; the cost
   is that a strip of empty background outside the walls is visible when a player is cornered.
@@ -109,9 +110,11 @@ Honest list. Nothing here is a surprise waiting at handoff.
   pad 1's left stick, and `Enter`/`Space` to confirm. The arrow keys are deliberately *not* bound to
   UI navigation even though they would work: they are the Slick's movement, and binding them would
   mean a Slick walking around behind the end screen was also driving the selection on it.
-- **Beacon and truck presence use distance checks, not colliders.** A player behind a wall but
-  within the radius still counts. On this map no beacon radius crosses a wall, but a future map
-  would need a line-of-sight test.
+- **Beacon and truck presence use distance checks plus a line-of-sight raycast, not colliders.**
+  A player within the radius but behind a wall does not count — not for channelling, contesting,
+  or refilling. On the shipped map no beacon radius crosses a wall, so the raycast only matters
+  near the truck and on future maps; the self-test proves it works by moving a beacon against a
+  wall and channelling from the far side.
 - **`Health.DestroyOnDeath` is off for players** so the HUD can keep showing an eliminated player's
   panel. The character stays in the scene with its controller, model and collider disabled.
 

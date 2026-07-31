@@ -151,7 +151,7 @@ namespace Slickline
 		public bool UseMouseAim = true;
 
 		[Header("Line of sight")]
-		[Tooltip("Layers that block damage. Oil is unaffected by walls - see the known issues note.")]
+		[Tooltip("Layers that block damage. Oil burning is blocked separately, by the oil grid's baked wall cells.")]
 		public LayerMask BlockingLayers;
 
 		public WeaponState State { get; private set; } = WeaponState.Idle;
@@ -791,8 +791,7 @@ namespace Slickline
 
 		private bool IsBlocked(Vector2 from, Vector2 to)
 		{
-			Vector2 delta = to - from;
-			return Physics2D.Raycast(from, delta.normalized, delta.magnitude, BlockingLayers).collider != null;
+			return LineOfSight.Blocked(from, to, BlockingLayers);
 		}
 
 		private static Vector2 Rotate(Vector2 vector, float degrees)

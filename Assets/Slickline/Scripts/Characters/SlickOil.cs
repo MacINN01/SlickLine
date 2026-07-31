@@ -243,7 +243,7 @@ namespace Slickline
 
 			int cellsAdded = continuous
 				? PaintSegment(field, _lastDepositPosition, position, TrailRadius)
-				: field.AddOil(position, TrailRadius);
+				: field.AddOil(position, TrailRadius, requireLineOfSight: true);
 
 			_tank = Mathf.Max(0f, _tank - cellsAdded * CostPerCell);
 			_lastDepositPosition = position;
@@ -263,7 +263,9 @@ namespace Slickline
 			for (int i = 1; i <= steps; i++)
 			{
 				Vector2 point = Vector2.Lerp(from, to, i / (float)steps);
-				added += field.AddOil(point, radius);
+				// Line-of-sight paint: the depot's fences and sills are 0.6 units thick, thinner
+				// than the deposit radius, so an unchecked stamp would bleed through them.
+				added += field.AddOil(point, radius, requireLineOfSight: true);
 			}
 
 			return added;

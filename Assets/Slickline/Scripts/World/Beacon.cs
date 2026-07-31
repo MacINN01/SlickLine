@@ -1,3 +1,4 @@
+using MoreMountains.TopDownEngine;
 using UnityEngine;
 
 namespace Slickline
@@ -14,6 +15,8 @@ namespace Slickline
 	/// Presence is a distance check, not a trigger collider: with three beacons and two players
 	/// that's six comparisons a frame, and it removes any chance of a missed OnTriggerExit
 	/// leaving a stale activator behind - the exact bug trigger-based capture points always have.
+	/// A player also has to have line of sight to the beacon: within the radius but behind a wall
+	/// does not count, for channelling or for contesting.
 	/// </summary>
 	public class Beacon : MonoBehaviour
 	{
@@ -23,6 +26,9 @@ namespace Slickline
 
 		[Tooltip("Radius Hunters must stand inside, and the radius cleaned on activation.")]
 		public float Radius = 3.5f;
+
+		[Tooltip("Layers that block presence. A player behind one of these is not at the beacon, whatever the distance says.")]
+		public LayerMask BlockingLayers;
 
 		[Header("Look")]
 		public Color IdleColor = new Color(0.55f, 0.78f, 0.95f, 0.85f);
@@ -46,6 +52,10 @@ namespace Slickline
 
 		private void Awake()
 		{
+			if (BlockingLayers == 0)
+			{
+				BlockingLayers = LayerManager.ObstaclesLayerMask;
+			}
 			BuildVisuals();
 		}
 
@@ -98,6 +108,10 @@ namespace Slickline
 					continue;
 				}
 				if ((player.Position - center).sqrMagnitude > radiusSquared)
+				{
+					continue;
+				}
+				if (LineOfSight.Blocked(center, player.Position, BlockingLayers))
 				{
 					continue;
 				}

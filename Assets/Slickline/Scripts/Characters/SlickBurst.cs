@@ -29,6 +29,10 @@ namespace Slickline
 
 		public float SlowDuration = 3f;
 
+		[Header("Line of sight")]
+		[Tooltip("Layers that block the shockwave. A Hunter behind a wall takes no damage and no slow - same rule the Hunter's own weapons follow.")]
+		public LayerMask BlockingLayers;
+
 		[Header("Feedback")]
 		public Color RingColor = new Color(0.55f, 0.35f, 0.95f, 0.9f);
 
@@ -39,6 +43,11 @@ namespace Slickline
 		{
 			base.Initialization();
 			_oil = GetComponent<SlickOil>();
+
+			if (BlockingLayers == 0)
+			{
+				BlockingLayers = MoreMountains.TopDownEngine.LayerManager.ObstaclesLayerMask;
+			}
 
 			AbilityLabel = "BURST";
 			if (string.IsNullOrEmpty(InputHint))
@@ -102,7 +111,8 @@ namespace Slickline
 
 			if (field != null)
 			{
-				field.AddOil(origin, Radius);
+				// Line-of-sight paint: a Burst against a wall floods this side of it only.
+				field.AddOil(origin, Radius, requireLineOfSight: true);
 			}
 
 			_oil?.SpendTank(TankCost);
@@ -141,6 +151,10 @@ namespace Slickline
 
 				Vector2 toPlayer = player.Position - origin;
 				if (toPlayer.sqrMagnitude > radiusSquared)
+				{
+					continue;
+				}
+				if (LineOfSight.Blocked(origin, player.Position, BlockingLayers))
 				{
 					continue;
 				}

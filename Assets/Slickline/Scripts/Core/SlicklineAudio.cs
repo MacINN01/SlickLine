@@ -180,7 +180,7 @@ namespace Slickline
 		{
 			"flame_loop", "shot_scatter", "shot_harpoon",
 			"hit", "death", "refill", "ui_click",
-			"burst", "charge", "sensor", "dragline_set", "dragline_hit", "burner", "burner_loop",
+			"burst", "charge", "sensor", "dragline_set", "dragline_hit", "pull", "burner", "burner_loop",
 			"beacon_done", "win_hunters", "win_slicks",
 			"ambience_bed", "oil_loop", "oil_bubble", "creak", "drip", "clank_distant",
 			"lamp_buzz", "tension_loop", "heartbeat"

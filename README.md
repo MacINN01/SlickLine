@@ -62,3 +62,9 @@ Build\Windows\Slickline.exe --capture --captureDir "C:\some\folder"
 ```
 
 See `KNOWN-ISSUES.md` for current limitations and `SYSTEM-NOTES.md` for how each system works.
+
+## Engine reference notes
+
+[`docs/topdown-engine/`](docs/topdown-engine/README.md) holds condensed notes on all 33 pages of the
+TopDown Engine documentation, one file per page. Most end with a section on what Slickline actually
+uses from that system — and what it deliberately does not.

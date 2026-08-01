@@ -469,7 +469,10 @@ namespace Slickline
 				}
 
 				float damage = mode.Damage * FalloffMultiplier(mode, Mathf.Sqrt(distanceSquared));
-				target.Health.Damage(damage, gameObject, 0.05f, 0f, toTarget.normalized);
+				// Typed Fire, with no base component, so the Slick's resistance rig decides what a
+				// weapon hit is worth against it (see SlicklineDamage).
+				target.Health.Damage(0f, gameObject, 0.05f, 0f, toTarget.normalized,
+					SlicklineDamage.Payload(SlicklineDamage.Fire, damage));
 			}
 		}
 
@@ -518,7 +521,8 @@ namespace Slickline
 			if (closest != null)
 			{
 				float damage = mode.Damage * FalloffMultiplier(mode, closestDistance);
-				closest.Health.Damage(damage, gameObject, 0.05f, 0f, direction);
+				closest.Health.Damage(0f, gameObject, 0.05f, 0f, direction,
+					SlicklineDamage.Payload(SlicklineDamage.Fire, damage));
 			}
 		}
 

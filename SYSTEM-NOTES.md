@@ -59,6 +59,29 @@ the Slick with no answer at all to a Hunter that kept its feet clean, so it coul
 it painted. Oiled ground is still worth nearly three times a dry hit, so preparing the ground
 remains the point.
 
+## Damage typing (`Scripts/Characters/SlicklineDamage.cs`)
+
+Damage does not travel as a bare number. Every source sends a **typed** payload — the Slick's Burst
+and Charge send `Oil`, the Hunter's weapons send `Fire` — and each character carries a
+`DamageResistanceProcessor` that decides what that type is worth against it. The rig is built in
+`SlicklinePlayer.Awake` rather than saved into the scene, so it exists for any character however it
+was placed, and the saved scene did not have to grow four objects.
+
+The single resistance on each character is an `OilStateDamageResistance`: the engine's
+`DamageResistance` is static by design, but the thing that decides how much a hit hurts here is the
+ground under the *target*, and the target is the only object that can answer that. Overriding
+`ProcessDamage` keeps the answer exact at the instant of the hit and costs one array lookup per
+damage event instead of one per frame. **Both multipliers ship at 1, so no damage number changed** —
+this is the lever, not a rebalance. Raising the Hunter's turns oiled ground into a bad place to be
+caught (`DESIGN.md`'s "spread + weaken"); raising the Slick's is what would let the flamethrower's
+base damage come down without the weapon going limp (`BACKLOG.md`). Charge keeps its own 32-in-oil /
+12-dry split because it asks the same question again for its ring and shake — the two multiply, so
+flatten Charge first if one place should own it.
+
+`SlowEffect` deliberately did **not** move onto `TypedDamage.ApplyMovementMultiplier`, which looked
+like a free consolidation: the engine's version has no equivalent of the sprite tint, which is the
+only reason a slowed player can see they are slowed.
+
 ## Slick movement and the oil tank (`Scripts/Characters/SlickOil.cs`, `OilTraction.cs`)
 
 Terrain speed is applied through `CharacterMovement.MovementSpeedMultiplier`, while temporary

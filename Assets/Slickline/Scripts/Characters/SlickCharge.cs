@@ -185,7 +185,10 @@ namespace Slickline
 				float damage = targetIsOiled ? Damage : DryDamage;
 				if (damage > 0f && target.Health != null)
 				{
-					target.Health.Damage(damage, gameObject, 0.1f, 0.4f, direction);
+					// Sent as Oil damage with no base component, so the Hunter's resistance rig gets
+					// a say in what a Slick hit is worth against it (see SlicklineDamage).
+					target.Health.Damage(0f, gameObject, 0.1f, 0.4f, direction,
+						SlicklineDamage.Payload(SlicklineDamage.Oil, damage));
 				}
 
 				TopDownController targetController = target.GetComponent<TopDownController>();

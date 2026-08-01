@@ -139,7 +139,35 @@ namespace Slickline
 
 			Log($"players resolved: {_hunter.DisplayName} hp={_hunter.Health.CurrentHealth}, " +
 			    $"{_slick.DisplayName} hp={_slick.Health.CurrentHealth}, beacons={round.Beacons.Count}");
+			LogDamageRig();
 			return true;
+		}
+
+		/// <summary>
+		/// Reports the typed-damage rig on both characters. Damage is routed through resistances
+		/// rather than applied raw, and a rig that failed to build would silently change every
+		/// damage number in the run - so it is worth one line at startup.
+		/// </summary>
+		private void LogDamageRig()
+		{
+			Log($"damage rig: {Describe(_hunter)} | {Describe(_slick)}");
+		}
+
+		private static string Describe(SlicklinePlayer player)
+		{
+			DamageResistanceProcessor processor = player.Health.TargetDamageResistanceProcessor;
+			if (processor == null)
+			{
+				return $"{player.DisplayName} has NO resistance processor";
+			}
+
+			OilStateDamageResistance resistance = processor.GetComponent<OilStateDamageResistance>();
+			string detail = resistance == null
+				? "no oil-state resistance"
+				: $"{resistance.Label} x{resistance.MultiplierWhenOiled} oiled / " +
+				  $"x{resistance.MultiplierWhenDry} dry";
+
+			return $"{player.DisplayName}: {processor.DamageResistanceList.Count} resistance(s), {detail}";
 		}
 
 		private void TakeControl()

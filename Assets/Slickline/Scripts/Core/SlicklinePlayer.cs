@@ -58,6 +58,12 @@ namespace Slickline
 			Health = GetComponent<Health>();
 			Movement = Character.FindAbility<CharacterMovement>();
 
+			// Damage arrives typed (Oil from the Slick, Fire from the Hunter); this is the rig that
+			// decides what that type is worth against this character. Built here rather than saved
+			// into the scene so it exists for any character, however it was placed.
+			SlicklineDamage.Install(gameObject, Role, Health);
+			SlicklineFeedbacks.Install(gameObject, Health);
+
 			// The role disc under the sprite is the one thing on a character that is a flat colour,
 			// which makes it the readable surface to flash. Found by name because the scene builder
 			// creates it there; a missing disc just means no flash, never an error.

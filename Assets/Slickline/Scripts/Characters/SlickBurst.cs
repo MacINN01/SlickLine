@@ -103,7 +103,8 @@ namespace Slickline
 					float distance01 = Radius <= 0f ? 0f : Mathf.Clamp01(toPlayer.magnitude / Radius);
 					float damage = Damage * Mathf.Lerp(1f, DamageAtEdge, distance01);
 					Vector2 direction = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.right;
-					player.Health.Damage(damage, gameObject, 0.15f, 0.15f, direction);
+					player.Health.Damage(0f, gameObject, 0.15f, 0.15f, direction,
+						SlicklineDamage.Payload(SlicklineDamage.Oil, damage));
 				}
 			}
 		}

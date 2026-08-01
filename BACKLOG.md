@@ -10,7 +10,7 @@ exist; the second group needs new systems or a different player setup.
 
 | Item | What changes | Where |
 |---|---|---|
-| Flamethrower is too lethal | Doc says **low** damage to the Slick; current build takes it 90 → 18 HP in 1.6 s. Cut its damage, raise its oil clearing, so it reads as area denial rather than a killing weapon | `HunterWeapon.Modes[0]` |
+| Flamethrower is too lethal | Doc says **low** damage to the Slick; current build takes it 90 → 18 HP in 1.6 s. Cut its damage, raise its oil clearing, so it reads as area denial rather than a killing weapon. Damage is now typed `Fire`, so `SlicklineDamage.SlickOiledDamageMultiplier` can keep it dangerous against a Slick sitting in its own oil while the base number drops | `HunterWeapon.Modes[0]`, `SlicklineDamage` |
 | Slick heals in oil | Regenerate HP while submerged | `SlickOil` |
 | Slick hides in oil | Fade the sprite toward the oil colour while submerged, so Motion Sensor has a job | `SlickOil` + model renderer |
 | Swim-mode oil regen | Tank should refill only while **stationary in oil**, not continuously | `SlickOil.RefillPerSecond` logic |

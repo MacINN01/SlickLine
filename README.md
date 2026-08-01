@@ -34,10 +34,13 @@ Gamepads work too: joystick 1 drives the Hunter, joystick 2 the Slick.
 
 Hunter: stand next to the truck for 3 s to refill ammo. Stand in a beacon for 8 s to activate it.
 The flamethrower only burns oil out to 70% of its range, so clearing ground means walking onto it,
-and you are 22% slower while standing in oil yourself.
+and you are 22% slower while standing in oil yourself. Neither the flame nor the burn reaches
+through walls. The faint wedge in front of you is your line of sight: a Slick lying low in oil
+fades out unless it is inside that wedge, pinged by the Motion Sensor, or hit.
 
 Slick: step into a beacon to halt the Hunter's channel. Drive to lay oil; you are 63% faster on it
-and slower than the Hunter off it. **The tank only refills while you are standing in oil** — fastest
+and slower than the Hunter off it. While on oil you fade into the slick — stay out of the Hunter's
+sight wedge and you are hard to track; getting spotted, pinged or hit snaps you back to visible. **The tank only refills while you are standing in oil** — fastest
 when parked in it, nothing at all on dry ground — so expanding the slick means returning to it to
 pay for the next stretch. Oil also creeps outward slowly on its own. Burst and Charge both damage
 the Hunter; Charge hits nearly three times harder if the Hunter is standing in oil when it lands.

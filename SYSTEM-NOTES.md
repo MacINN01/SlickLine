@@ -91,7 +91,10 @@ weapon is a `CharacterAbility` with its own four-state machine, and the whole th
 in one file. Both weapons are entries in a `WeaponMode` list (shape, rate, damage, ammo, behaviour,
 colour), so the Scatter Gun is a data entry rather than a second code path — adding a third weapon
 means adding a list element. Damage respects line of sight via a raycast against the Obstacles
-layer.
+layer, and since the vision-cone work the oil burn does too: `RemoveOilInCone` linecasts each
+surviving cell, so a wall protects the oil behind it. The flame cones themselves are raycast-clipped
+meshes (`WallClippedCone`, over the engine's `MMConeOfVision2D`) instead of scaled sprites, so what
+the player sees stop at a wall is exactly where the damage and the burn stop.
 
 The flamethrower is deliberately weaker than it was. It used to be a flat 45 dps over a 5 m, 44°
 cone that scrubbed every cell it touched — two seconds to kill, and a Hunter could erase a lane from
@@ -102,6 +105,22 @@ cone angle. The self-test asserts the consequence directly: burning from point b
 ground under the Slick, burning from 4 m does not. The hot inner cone drawn inside the flame is
 exactly that burn volume, so the limit is visible rather than a tooltip. Ammo dropped 120 → 90 and
 the truck refill went 2 s → 3 s, which makes holding ground cost something.
+
+## Line of sight and camouflage (`Scripts/Characters/HunterVision.cs`, `SlickCamouflage.cs`, `Scripts/Visuals/WallClippedCone.cs`)
+
+All three sit on the engine's `MMConeOfVision2D`: a fan of raycasts against the Obstacles layer,
+triangulated into a mesh, plus a periodic target scan (angle test + one raycast per candidate).
+`WallClippedCone` wraps it with a renderer and a Show/Hide API and is used twice — for the flame
+cones, and for the Hunter's **vision cone**: a faint 84°, 9-unit wedge following the mouse aim.
+The cone is deliberately visible to both players; on a shared screen hidden information is mostly
+fiction anyway, so the design leans spatial instead. `SlickCamouflage` fades the Slick toward the
+oil colour while it stands on oil (floor of 30% opacity, tinted toward the slick), and three things
+break it: the Hunter's cone gaining line of sight (via the scan's `VisibleTargets`), the Motion
+Sensor reveal, and taking a hit (1.2 s of forced visibility, which also keeps the camouflage from
+fighting the hit flash for the role disc). Both components are attached at runtime by
+`SlicklinePlayer.AttachRoleComponents`, the same pattern as the weapon building its own visuals,
+so the saved scene did not need regenerating. Net effect: the Motion Sensor finally has a job,
+parking in a big slick is genuinely sneaky, and the Hunter's facing matters.
 
 ## Round flow (`Scripts/Core/RoundManager.cs`)
 

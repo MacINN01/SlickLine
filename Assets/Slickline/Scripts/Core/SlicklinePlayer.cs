@@ -44,6 +44,9 @@ namespace Slickline
 		/// <summary>False once this player has been eliminated (0 HP).</summary>
 		public bool IsAlive { get; private set; } = true;
 
+		/// <summary>True while the role disc is flashing from a hit. SlickCamouflage keeps its hands off the disc during it.</summary>
+		public bool IsHitFlashing => _flashRemaining > 0f;
+
 		public Vector2 Position => transform.position;
 
 		private SpriteRenderer _discRenderer;
@@ -67,6 +70,26 @@ namespace Slickline
 			{
 				_discColor = _discRenderer.color;
 				_discScale = disc.localScale;
+			}
+
+			AttachRoleComponents();
+		}
+
+		/// <summary>
+		/// Passive role components (vision, camouflage) are attached here in code rather than
+		/// saved in the scene, the same way HunterWeapon builds its visuals at runtime: the
+		/// already-built Arena.unity picks them up without regeneration, and there is exactly one
+		/// place that decides what a role comes with.
+		/// </summary>
+		private void AttachRoleComponents()
+		{
+			if (Role == PlayerRole.Hunter && GetComponent<HunterVision>() == null)
+			{
+				gameObject.AddComponent<HunterVision>();
+			}
+			else if (Role == PlayerRole.Slick && GetComponent<SlickCamouflage>() == null)
+			{
+				gameObject.AddComponent<SlickCamouflage>();
 			}
 		}
 

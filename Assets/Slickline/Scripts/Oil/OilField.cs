@@ -346,8 +346,13 @@ namespace Slickline
 		/// Burns oil inside a cone - the flamethrower's only job as far as the oil layer is
 		/// concerned. Walks the cone's bounding box and rejects cells by angle; still bounded by
 		/// range, so cost is constant regardless of how much oil exists on the map.
+		///
+		/// Pass `blockingLayers` and each surviving cell is also linecast from the origin, so the
+		/// flame cannot burn oil on the far side of a wall. Only cells that are oiled AND inside
+		/// the cone pay for a raycast, which keeps the count per tick in the low tens.
 		/// </summary>
-		public int RemoveOilInCone(Vector2 origin, Vector2 direction, float range, float halfAngleDegrees)
+		public int RemoveOilInCone(Vector2 origin, Vector2 direction, float range, float halfAngleDegrees,
+			LayerMask blockingLayers = default)
 		{
 			if (_cells == null || direction.sqrMagnitude < 0.0001f)
 			{
@@ -371,7 +376,8 @@ namespace Slickline
 						continue;
 					}
 
-					Vector2 toCell = CellCenter(x, y) - origin;
+					Vector2 cellCenter = CellCenter(x, y);
+					Vector2 toCell = cellCenter - origin;
 					float distanceSquared = toCell.sqrMagnitude;
 					if (distanceSquared > rangeSquared)
 					{
@@ -380,6 +386,11 @@ namespace Slickline
 					// Cells right on top of the nozzle always burn - no meaningful angle there.
 					if (distanceSquared > 0.01f &&
 					    Vector2.Dot(toCell / Mathf.Sqrt(distanceSquared), direction) < cosHalfAngle)
+					{
+						continue;
+					}
+					if (blockingLayers.value != 0 && distanceSquared > 0.01f &&
+					    Physics2D.Linecast(origin, cellCenter, blockingLayers.value).collider != null)
 					{
 						continue;
 					}

@@ -18,12 +18,18 @@ Honest list. Nothing here is a surprise waiting at handoff.
 
 ## Behaviour worth knowing
 
-- **The flamethrower still burns oil through walls, but far less of it.** Damage respects line of
-  sight (raycast against the Obstacles layer); oil removal still does not — the cone clears cells by
-  geometry alone. Two changes reduced the impact: cells inside a wall are baked `Blocked` at
-  startup, so there is no oil under a wall to burn in the first place, and the burn reach is only
-  70% of the weapon's range. What remains is burning oil on the *far side* of a thin interior wall.
-  A real fix means a per-cell visibility check, still out of scope for a demo.
+- **The flamethrower no longer burns oil through walls.** Oil removal now runs the same
+  line-of-sight rule as damage: each oiled cell inside the burn cone is linecast against the
+  Obstacles layer and skipped if a wall stands in the way (`OilField.RemoveOilInCone`). The flame
+  cones are also drawn as raycast-clipped meshes (built on the engine's `MMConeOfVision2D`), so the
+  visual stops at the wall exactly where the burn does. Cost is one raycast per oiled-and-in-cone
+  cell per tick — low tens at 10 Hz.
+- **Camouflage and the vision cone are shared-screen mechanics.** The Slick fades toward the oil
+  colour while on oil, and the Hunter carries a faint vision cone; both players can see both. The
+  stealth is spatial rather than informational: a faded Slick is still on screen, just easy to lose
+  inside a big slick, and the cone tells the Slick exactly where not to be. The Slick is never
+  fully invisible (floor of 30% opacity), and taking a hit, the Motion Sensor, or being caught in
+  the cone with line of sight snaps it back to visible.
 - **A cornered player is off-centre, though no longer pinned to the screen edge.** The camera clamp
   allows 4 units of overshoot past the arena bounds, which frames corner fights properly; the cost
   is that a strip of empty background outside the walls is visible when a player is cornered.

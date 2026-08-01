@@ -12,7 +12,7 @@ exist; the second group needs new systems or a different player setup.
 |---|---|---|
 | Flamethrower is too lethal | Doc says **low** damage to the Slick; current build takes it 90 → 18 HP in 1.6 s. Cut its damage, raise its oil clearing, so it reads as area denial rather than a killing weapon | `HunterWeapon.Modes[0]` |
 | Slick heals in oil | Regenerate HP while submerged | `SlickOil` |
-| Slick hides in oil | Fade the sprite toward the oil colour while submerged, so Motion Sensor has a job | `SlickOil` + model renderer |
+| ~~Slick hides in oil~~ | **Built** (2026-07-31): `SlickCamouflage` fades the sprite toward the oil colour while on oil; broken by the Hunter's new `HunterVision` cone, the Motion Sensor, or taking a hit | done — see `SYSTEM-NOTES.md` |
 | Swim-mode oil regen | Tank should refill only while **stationary in oil**, not continuously | `SlickOil.RefillPerSecond` logic |
 | Motion Sensor ammo 2 | Currently 1 charge (the contract asked for single use; the doc says 2) | `HunterMotionSensor.MaximumCharges` |
 | Scatter Gun oil damage | Doc gives it *low* oil destruction; currently exactly zero | `WeaponMode.BurnsOil` needs a strength value, not a bool |

@@ -128,8 +128,8 @@ namespace Slickline
 		private bool _triggerHeldSinceLastShot;
 		private Camera _camera;
 		private Transform _muzzle;
-		private SpriteRenderer _coneRenderer;
-		private SpriteRenderer _coreRenderer;
+		private WallClippedCone _coneMesh;
+		private WallClippedCone _coreMesh;
 		private SpriteRenderer _aimRenderer;
 		private float _coneVisibleUntil;
 
@@ -162,21 +162,14 @@ namespace Slickline
 			muzzle.transform.SetParent(transform, false);
 			_muzzle = muzzle.transform;
 
-			GameObject cone = new GameObject("FlameCone");
-			cone.transform.SetParent(_muzzle, false);
-			_coneRenderer = cone.AddComponent<SpriteRenderer>();
-			_coneRenderer.sprite = SlicklineShapes.Cone();
-			_coneRenderer.sortingOrder = 5;
-			_coneRenderer.enabled = false;
+			// The cones are raycast-clipped meshes rather than scaled sprites, so the flame stops
+			// at a wall exactly where the damage and the burn do. Parented to the character root,
+			// not the muzzle: the vision component works in world angles and aims itself.
+			_coneMesh = WallClippedCone.Create(transform, BlockingLayers, 5, 1.4f);
 
 			// The hot core doubles as a readout: it is exactly the part of the cone that burns oil,
 			// so a player can see where the flame stops cleaning ground without reading a tooltip.
-			GameObject core = new GameObject("FlameCore");
-			core.transform.SetParent(_muzzle, false);
-			_coreRenderer = core.AddComponent<SpriteRenderer>();
-			_coreRenderer.sprite = SlicklineShapes.Cone();
-			_coreRenderer.sortingOrder = 6;
-			_coreRenderer.enabled = false;
+			_coreMesh = WallClippedCone.Create(transform, BlockingLayers, 6, 1.4f);
 
 			GameObject marker = new GameObject("AimMarker");
 			marker.transform.SetParent(_muzzle, false);
@@ -194,47 +187,32 @@ namespace Slickline
 			_muzzle.rotation = Quaternion.Euler(0f, 0f, angle);
 
 			bool showCone = Time.time < _coneVisibleUntil;
-			bool showCore = showCone && CurrentMode.BurnsOil;
-			if (_coneRenderer.enabled != showCone)
-			{
-				_coneRenderer.enabled = showCone;
-			}
-			if (_coreRenderer.enabled != showCore)
-			{
-				_coreRenderer.enabled = showCore;
-			}
-
 			if (!showCone)
 			{
+				_coneMesh.Hide();
+				_coreMesh.Hide();
 				return;
 			}
 
 			WeaponMode mode = CurrentMode;
-			// The cone sprite is 1x1 with its pivot on the tip, so scaling by (range, width)
-			// makes it match the angles the damage code actually uses.
-			float width = 2f * mode.Range * Mathf.Tan(mode.HalfAngle * Mathf.Deg2Rad);
 			// Breathes a little each tick so a held trigger looks alive rather than stamped.
 			float pulse = Random.Range(0.93f, 1.06f);
-			_coneRenderer.transform.localScale = new Vector3(mode.Range * pulse, width * pulse, 1f);
 
 			Color color = mode.Color;
 			// Cheap flicker so a continuous beam doesn't look like a static triangle.
 			color.a *= Random.Range(0.75f, 1f);
-			_coneRenderer.color = color;
+			_coneMesh.Show(mode.Range * pulse, mode.HalfAngle * 2f, AimDirection, color);
 
-			if (!_coreRenderer.enabled)
+			if (!mode.BurnsOil)
 			{
+				_coreMesh.Hide();
 				return;
 			}
 
-			float coreRange = mode.Range * mode.BurnRange01;
-			float coreWidth = 2f * coreRange * Mathf.Tan(mode.HalfAngle * mode.BurnAngle01 * Mathf.Deg2Rad);
-			_coreRenderer.transform.localScale =
-				new Vector3(coreRange * pulse, coreWidth * Random.Range(0.85f, 1.05f), 1f);
-
 			// Whiter and much denser than the outer cone: without the contrast the two cones blend
 			// into one flat brown triangle and the burn reach stops being readable.
-			_coreRenderer.color = new Color(1f, 0.95f, 0.78f, 0.85f * Random.Range(0.8f, 1f));
+			_coreMesh.Show(mode.Range * mode.BurnRange01 * pulse, mode.HalfAngle * mode.BurnAngle01 * 2f,
+				AimDirection, new Color(1f, 0.95f, 0.78f, 0.85f * Random.Range(0.8f, 1f)));
 		}
 
 		#endregion
@@ -369,8 +347,9 @@ namespace Slickline
 			{
 				// Deliberately shorter and narrower than the damage cone: the flame protects the
 				// ground the Hunter is standing on, it does not clear a lane from across the room.
+				// BlockingLayers makes the burn respect walls the same way the damage always has.
 				OilCellsBurned += OilField.Instance.RemoveOilInCone(origin, AimDirection,
-					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01);
+					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01, BlockingLayers);
 			}
 
 			DamagePlayersInCone(origin, mode);

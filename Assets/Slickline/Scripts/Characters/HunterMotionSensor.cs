@@ -25,6 +25,9 @@ namespace Slickline
 		private readonly List<SlicklinePlayer> _pingTargets = new List<SlicklinePlayer>(4);
 		private float _revealEndsAt;
 
+		/// <summary>True while the pings are on screen. SlickCamouflage drops the fade during it.</summary>
+		public bool RevealActive => _pings.Count > 0 && Time.time < _revealEndsAt;
+
 		protected override void Initialization()
 		{
 			base.Initialization();

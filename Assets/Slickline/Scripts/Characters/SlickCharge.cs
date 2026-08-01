@@ -31,8 +31,8 @@ namespace Slickline
 		public float TankCost = 15f;
 
 		[Header("Damage")]
-		[Tooltip("Damage dealt to a Hunter hit while it is standing in oil - the payoff for preparing the ground first.")]
-		public float Damage = 32f;
+		[Tooltip("Critical damage dealt to a Hunter hit while it is standing in oil - the payoff for preparing the ground first. Over half the Hunter's health, per DESIGN.md's 'critical'.")]
+		public float Damage = 55f;
 
 		[Tooltip("Damage dealt to a Hunter hit on dry ground. Lower on purpose, but not zero: a Charge that connects should always mean something, or the Slick has no answer at all to a Hunter who keeps its feet clean.")]
 		public float DryDamage = 12f;

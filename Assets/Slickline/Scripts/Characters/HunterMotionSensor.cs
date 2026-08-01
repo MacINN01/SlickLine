@@ -5,7 +5,7 @@ namespace Slickline
 {
 	/// <summary>
 	/// Hunter ability - Motion Sensor.
-	/// One use per round. Drops a ping on every living Slick for a couple of seconds.
+	/// Two uses per round (DESIGN.md). Drops a ping on every living Slick for a couple of seconds.
 	///
 	/// The markers track their target for the duration rather than freezing at the position the
 	/// Slick held at activation. A frozen snapshot reads as a bug the moment the Slick moves, and
@@ -34,9 +34,10 @@ namespace Slickline
 			{
 				InputHint = "Q";
 			}
-			// Single use per round, regardless of what the inspector says about cooldown.
-			MaximumCharges = 1;
-			ChargesRemaining = 1;
+			// Two charges per round (DESIGN.md), regardless of what the inspector says about
+			// cooldown. Now that the Slick fades into its own oil, one reveal is not enough.
+			MaximumCharges = 2;
+			ChargesRemaining = 2;
 		}
 
 		protected override void OnAbilityUsed()

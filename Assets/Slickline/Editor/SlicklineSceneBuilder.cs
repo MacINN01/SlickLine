@@ -349,7 +349,7 @@ namespace Slickline.EditorTools
 				HunterMotionSensor sensor = characterObject.AddComponent<HunterMotionSensor>();
 				sensor.Button = AbilityButton.SecondaryShoot;
 				sensor.Cooldown = 0f;
-				sensor.MaximumCharges = 1;
+				sensor.MaximumCharges = 2;
 				sensor.InputHint = "Q";
 			}
 			else

@@ -391,7 +391,7 @@ namespace Slickline
 			float soakGain = (oil.TankLevel01 - soakBefore) * oil.TankCapacity;
 
 			Log($"TANK: dry gain {dryGain:F1}/s (expected 0) | parked on oil {soakGain:F1}/s " +
-			    $"(base {oil.RefillOnOilPerSecond:F0} x soak {oil.SoakRefillMultiplier:F1}), " +
+			    $"(parked rate {oil.RefillOnOilPerSecond:F0}, moving on oil expected 0), " +
 			    $"refuelling={oil.IsRefueling}");
 
 			yield return Shot("tank_refuel");

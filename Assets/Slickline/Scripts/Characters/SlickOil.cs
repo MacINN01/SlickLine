@@ -15,10 +15,14 @@ namespace Slickline
 	/// slippery (low acceleration, drifts). That contrast is what makes the Slick feel unlike the
 	/// Hunter beyond the raw speed numbers.
 	///
-	/// The tank is a loop, not a trickle: it ONLY refills while the Slick is standing in oil, and
-	/// fastest when it parks there. Painting new ground costs fuel, so the Slick has to come home to
-	/// its own slick to pay for the next expansion - which is what makes burning that slick away
-	/// matter to the Hunter.
+	/// The tank is a loop, not a trickle: it ONLY refills while the Slick is parked in oil -
+	/// driving over oil no longer counts. Painting new ground costs fuel, so the Slick has to come
+	/// home to its own slick and sit still to pay for the next expansion - which is what makes
+	/// burning that slick away matter to the Hunter.
+	///
+	/// Oil is also home in two more ways (DESIGN.md): the Slick slowly regenerates health while
+	/// submerged, and its sprite fades toward the oil colour so a parked Slick is genuinely hard
+	/// to spot - which is what gives the Hunter's Motion Sensor a job.
 	/// </summary>
 	public class SlickOil : CharacterAbility
 	{
@@ -38,14 +42,27 @@ namespace Slickline
 		[Tooltip("Tank units spent per newly oiled cell. Only new cells cost anything, so driving over your own slick is free.")]
 		public float CostPerCell = 0.35f;
 
-		[Tooltip("Tank units regained per second while driving over oil. This is the only real refuel: off oil the tank does not recover.")]
-		public float RefillOnOilPerSecond = 13f;
+		[Tooltip("Tank units regained per second while PARKED in oil. This is the only real refuel: driving over oil does not count, and off oil the tank does not recover. Refuelling always costs the Slick tempo.")]
+		public float RefillOnOilPerSecond = 26f;
 
-		[Tooltip("Multiplier on the refill rate while parked in oil. Standing still is the fast way to refuel, and it costs the Slick tempo to do it.")]
-		public float SoakRefillMultiplier = 2.2f;
-
-		[Tooltip("Speed below which the Slick counts as parked, for the soak bonus.")]
+		[Tooltip("Speed below which the Slick counts as parked, for refuelling and for the deep-hide fade.")]
 		public float SoakSpeedThreshold = 1.2f;
+
+		[Header("Oil as home")]
+		[Tooltip("Health regained per second while on oil. Slow on purpose: it rewards escaping into the slick, it does not out-heal a flamethrower to the face.")]
+		public float HealOnOilPerSecond = 3f;
+
+		[Tooltip("Colour the sprite fades toward while submerged. Should sit close to the oil colour so a hidden Slick reads as part of the slick.")]
+		public Color HiddenColor = new Color(0.16f, 0.13f, 0.24f, 0.85f);
+
+		[Tooltip("How far toward HiddenColor the sprite fades while MOVING on oil (0 = fully visible, 1 = fully blended).")]
+		[Range(0f, 1f)] public float MovingHideStrength = 0.45f;
+
+		[Tooltip("How far toward HiddenColor the sprite fades while PARKED in oil. Kept below 1 so a sharp eye can still find the Slick without the sensor.")]
+		[Range(0f, 1f)] public float ParkedHideStrength = 0.85f;
+
+		[Tooltip("How fast the fade moves between visible and hidden, in blend units per second.")]
+		public float HideFadePerSecond = 2.5f;
 
 		[Tooltip("Emergency trickle applied only when the tank is empty AND the Slick is on dry ground, so a Slick burned out of every drop of oil can still start a new puddle instead of being dead weight.")]
 		public float StrandedTricklePerSecond = 2.2f;
@@ -84,10 +101,15 @@ namespace Slickline
 		/// <summary>Current refill rate in tank units per second, for the HUD and the self-test.</summary>
 		public float CurrentRefillPerSecond { get; private set; }
 
+		/// <summary>0 = fully visible, 1 = fully blended into the oil. For the sensor and self-test.</summary>
+		public float HideBlend01 { get; private set; }
+
 		private float _tank;
 		private Vector2 _lastDepositPosition;
 		private bool _hasLastPosition;
 		private float _nextSprayTime;
+		private SpriteRenderer _modelRenderer;
+		private Color _visibleColor;
 
 		protected override void Initialization()
 		{
@@ -98,6 +120,16 @@ namespace Slickline
 			{
 				// Interpolated speed is what makes the oil/dry acceleration difference readable.
 				_characterMovement.InterpolateMovementSpeed = true;
+			}
+
+			// The model sprite is what fades toward the oil colour while submerged. Falls back to
+			// any child renderer so a differently assembled character still hides.
+			_modelRenderer = _model != null
+				? _model.GetComponentInChildren<SpriteRenderer>()
+				: GetComponentInChildren<SpriteRenderer>();
+			if (_modelRenderer != null)
+			{
+				_visibleColor = _modelRenderer.color;
 			}
 		}
 
@@ -116,8 +148,51 @@ namespace Slickline
 
 			ApplySurfaceSpeed();
 			RefillTank();
+			HealInOil();
+			UpdateHideFade();
 			HandleDeposit(field, position);
 			HandleSpray(position);
+		}
+
+		/// <summary>
+		/// Oil is home: slow health regen while submerged. Deliberately no parked bonus - healing
+		/// already stacks with refuelling and stealth, it does not need its own incentive too.
+		/// </summary>
+		private void HealInOil()
+		{
+			if (!IsOnOil || HealOnOilPerSecond <= 0f || _health == null)
+			{
+				return;
+			}
+			if (_health.CurrentHealth <= 0f || _health.CurrentHealth >= _health.MaximumHealth)
+			{
+				return;
+			}
+
+			_health.ReceiveHealth(HealOnOilPerSecond * Time.deltaTime, gameObject);
+		}
+
+		/// <summary>
+		/// Fades the sprite toward the oil colour while submerged - deepest while parked - and back
+		/// to full visibility on dry ground. This is what gives the Motion Sensor a job: without it
+		/// a parked Slick is a bright sprite on a dark slick and the reveal has nothing to reveal.
+		/// </summary>
+		private void UpdateHideFade()
+		{
+			if (_modelRenderer == null)
+			{
+				return;
+			}
+
+			float target = 0f;
+			if (IsOnOil)
+			{
+				float speed = _controller != null ? _controller.Speed.magnitude : 0f;
+				target = speed < SoakSpeedThreshold ? ParkedHideStrength : MovingHideStrength;
+			}
+
+			HideBlend01 = Mathf.MoveTowards(HideBlend01, target, HideFadePerSecond * Time.deltaTime);
+			_modelRenderer.color = Color.Lerp(_visibleColor, HiddenColor, HideBlend01);
 		}
 
 		private void ApplySurfaceSpeed()
@@ -139,12 +214,13 @@ namespace Slickline
 			float speed = _controller != null ? _controller.Speed.magnitude : 0f;
 			float rate;
 
-			if (IsOnOil)
+			if (IsOnOil && speed < SoakSpeedThreshold)
 			{
-				bool parked = speed < SoakSpeedThreshold;
-				rate = RefillOnOilPerSecond * (parked ? SoakRefillMultiplier : 1f);
+				// Parked in oil is the ONLY real refuel. Driving over the slick keeps the speed
+				// bonus but no longer pays for itself - filling the tank always costs tempo.
+				rate = RefillOnOilPerSecond;
 			}
-			else if (TankLevel01 <= StrandedThreshold01)
+			else if (!IsOnOil && TankLevel01 <= StrandedThreshold01)
 			{
 				// Anti-softlock only. Slow enough that it is never a strategy - a Slick with no oil
 				// left has to survive long enough to paint a fresh patch.

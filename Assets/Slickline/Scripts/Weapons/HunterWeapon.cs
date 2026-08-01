@@ -63,7 +63,7 @@ namespace Slickline
 			public int AmmoPerUse = 1;
 
 			[Header("Behaviour")]
-			[Tooltip("Cone weapons burn the oil they touch. Spread weapons don't.")]
+			[Tooltip("Whether this weapon burns oil at all. How much is set by BurnRange01 and BurnAngle01 - those two fractions are the oil-destruction strength.")]
 			public bool BurnsOil = true;
 			[Tooltip("Fraction of the weapon's range that actually burns oil. Below 1 the flame kills what's at the Hunter's feet but cannot scrub a whole lane from safety.")]
 			[Range(0.2f, 1f)] public float BurnRange01 = 0.7f;
@@ -83,22 +83,26 @@ namespace Slickline
 		{
 			new WeaponMode
 			{
+				// Low damage on purpose (DESIGN.md): the flamethrower is area denial. It scrubs
+				// oil well and only chips the Slick; the scatter gun is the killing tool.
 				Name = "FLAMETHROWER", Kind = WeaponKind.Cone,
 				Range = 4.2f, HalfAngle = 18f,
-				TimeBetweenUses = 0.1f, Damage = 2.5f,
+				TimeBetweenUses = 0.1f, Damage = 1.1f,
 				DamageAtMaximumRange = 0.45f, FullDamageRange01 = 0.45f,
 				AmmoCapacity = 90, AmmoPerUse = 1,
-				BurnsOil = true, BurnRange01 = 0.7f, BurnAngle01 = 0.8f, SemiAuto = false,
+				BurnsOil = true, BurnRange01 = 0.8f, BurnAngle01 = 1f, SemiAuto = false,
 				Color = new Color(1f, 0.58f, 0.18f, 0.8f)
 			},
 			new WeaponMode
 			{
+				// Low oil destruction (DESIGN.md): each volley punches a small hole in the slick
+				// rather than clearing ground - the burn cone is short and narrow on purpose.
 				Name = "SCATTER GUN", Kind = WeaponKind.Spread,
 				Range = 6.5f, HalfAngle = 13f,
 				TimeBetweenUses = 0.35f, Damage = 9f, PelletCount = 5,
 				DamageAtMaximumRange = 0.55f, FullDamageRange01 = 0.35f,
 				AmmoCapacity = 4, AmmoPerUse = 1,
-				BurnsOil = false, SemiAuto = true,
+				BurnsOil = true, BurnRange01 = 0.35f, BurnAngle01 = 0.5f, SemiAuto = true,
 				Color = new Color(1f, 0.9f, 0.5f, 0.5f)
 			}
 		};
@@ -383,6 +387,14 @@ namespace Slickline
 		private void FireSpread(WeaponMode mode)
 		{
 			Vector2 origin = transform.position;
+
+			if (mode.BurnsOil && OilField.Instance != null)
+			{
+				// Same burn rule as the cone, scaled down by the mode's burn fractions: a volley
+				// blows a pellet-sized hole in the slick rather than sweeping it clean.
+				OilCellsBurned += OilField.Instance.RemoveOilInCone(origin, AimDirection,
+					mode.Range * mode.BurnRange01, mode.HalfAngle * mode.BurnAngle01);
+			}
 
 			// Hitscan: each pellet is an angled cone test of near-zero width. Cheap, and it means
 			// the scatter gun and the flamethrower share one damage path.

@@ -1,22 +1,24 @@
 # Backlog — gap between the demo and `DESIGN.md`
 
-Recorded 2026-07-26. **Nothing here is built.** The demo as it stands is verified and unchanged;
-this is the deferred list, agreed as "later".
+Recorded 2026-07-26. Group 1 built 2026-07-31 (see below); groups 2 and 3 remain deferred.
 
 Ordered roughly by cost. The first group is tuning and small additions to systems that already
 exist; the second group needs new systems or a different player setup.
 
-## 1. Cheap — retunes existing systems
+## 1. Cheap — retunes existing systems — **BUILT 2026-07-31**
 
-| Item | What changes | Where |
+All seven landed in code. The scene has the old values baked in, so a scene rebuild
+(`SlicklineSceneBuilder`) + verify pass is needed before they are live in a player build.
+
+| Item | What was done | Where |
 |---|---|---|
-| Flamethrower is too lethal | Doc says **low** damage to the Slick; current build takes it 90 → 18 HP in 1.6 s. Cut its damage, raise its oil clearing, so it reads as area denial rather than a killing weapon | `HunterWeapon.Modes[0]` |
-| Slick heals in oil | Regenerate HP while submerged | `SlickOil` |
-| Slick hides in oil | Fade the sprite toward the oil colour while submerged, so Motion Sensor has a job | `SlickOil` + model renderer |
-| Swim-mode oil regen | Tank should refill only while **stationary in oil**, not continuously | `SlickOil.RefillPerSecond` logic |
-| Motion Sensor ammo 2 | Currently 1 charge (the contract asked for single use; the doc says 2) | `HunterMotionSensor.MaximumCharges` |
-| Scatter Gun oil damage | Doc gives it *low* oil destruction; currently exactly zero | `WeaponMode.BurnsOil` needs a strength value, not a bool |
-| Critical damage on Charge | Doc calls it critical; currently a flat 34 | `SlickCharge.Damage` |
+| Flamethrower is too lethal | Damage per tick 2.5 → 1.1 (≈11 dps point blank); burn reach 0.7 → 0.8 of range, burn angle 0.8 → 1.0 of cone. Reads as area denial now | `HunterWeapon.Modes[0]` |
+| Slick heals in oil | 3 HP/s while submerged, no parked bonus | `SlickOil.HealOnOilPerSecond` |
+| Slick hides in oil | Sprite fades toward oil colour: 45% blend moving, 85% parked, smooth in/out | `SlickOil.UpdateHideFade` |
+| Swim-mode oil regen | Tank refills **only while parked in oil** (26/s); moving over oil no longer refuels. Stranded trickle unchanged | `SlickOil.RefillTank` |
+| Motion Sensor ammo 2 | 1 → 2 charges | `HunterMotionSensor` + `SlicklineSceneBuilder` |
+| Scatter Gun oil damage | Now burns a small cone per volley (0.35 range, 0.5 angle fractions) — the burn fractions ARE the strength value, no new field needed | `HunterWeapon.FireSpread` |
+| Critical damage on Charge | Oiled-hit damage 32 → 55, over half the Hunter's health | `SlickCharge.Damage` |
 
 ## 2. New systems
 

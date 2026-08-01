@@ -361,14 +361,14 @@ namespace Slickline
 
 			if (oil.IsRefueling && oil.IsOnOil)
 			{
-				state = oil.CurrentRefillPerSecond > oil.RefillOnOilPerSecond
-					? "   [SOAKING - FAST REFUEL]"
-					: "   [ON OIL - REFUELLING]";
+				state = "   [SOAKING - REFUELLING]";
 				color = new Color(0.55f, 1f, 0.75f, 0.95f);
 			}
 			else if (oil.IsOnOil)
 			{
-				state = "   [ON OIL - FULL]";
+				// Parked refuelling is the only refuelling now, so a moving Slick gets told how
+				// to fill up rather than shown a lie.
+				state = level >= 0.999f ? "   [ON OIL - FULL]" : "   [ON OIL - PARK TO REFUEL]";
 				color = new Color(0.55f, 1f, 0.75f, 0.95f);
 			}
 			else
